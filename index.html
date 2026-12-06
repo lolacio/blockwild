@@ -506,12 +506,12 @@ defItem(257, 'coal', 'Coal');
 defItem(258, 'iron_ingot', 'Iron Ingot');
 defItem(259, 'gold_ingot', 'Gold Ingot');
 defItem(260, 'gem', 'Skystone');
-defItem(261, 'raw_meat', 'Raw Meat', { food: 3 });
-defItem(262, 'cooked_meat', 'Roast Meat', { food: 8 });
-defItem(263, 'apple', 'Apple', { food: 4 });
+defItem(261, 'raw_meat', 'Raw Meat', { food: 3, sat: 1.8 });
+defItem(262, 'cooked_meat', 'Roast Meat', { food: 8, sat: 12.8 });
+defItem(263, 'apple', 'Apple', { food: 4, sat: 2.4 });
 defItem(264, 'seeds', 'Wheat Seeds', { places: 48 });
 defItem(265, 'wheat_item', 'Wheat');
-defItem(266, 'bread', 'Bread', { food: 5 });
+defItem(266, 'bread', 'Bread', { food: 5, sat: 6 });
 defItem(267, 'bone', 'Bone');
 defItem(268, 'bone_meal', 'Bone Meal');
 defItem(269, 'string', 'String');
@@ -519,7 +519,7 @@ defItem(270, 'bucket', 'Bucket', { stack: 16 });
 defItem(271, 'water_bucket', 'Water Bucket', { stack: 1 });
 defItem(272, 'lava_bucket', 'Lava Bucket', { stack: 1 });
 defItem(273, 'paper', 'Paper');
-defItem(274, 'golden_apple', 'Golden Apple', { food: 4, heal: 8 });
+defItem(274, 'golden_apple', 'Golden Apple', { food: 4, sat: 9.6, heal: 8 });
 defItem(275, 'door_item', 'Door', { places: 49 });
 
 const TIER_NAMES = ['Wooden', 'Stone', 'Iron', 'Skystone'];
@@ -527,7 +527,7 @@ const TOOL_TYPES = ['pick', 'axe', 'shovel', 'sword', 'hoe'];
 const TOOL_NAMES = ['Pickaxe', 'Axe', 'Shovel', 'Sword', 'Hoe'];
 const TOOL_DUR = [60, 132, 251, 1562];
 const TOOL_SPEED = [2, 4, 6, 8];
-const TOOL_DMG = { pick: [2, 3, 4, 5], axe: [3, 4, 5, 6], shovel: [1.5, 2.5, 3.5, 4.5], sword: [4, 5, 6, 7], hoe: [1, 1, 1, 1] };
+const TOOL_DMG = { pick: [2, 3, 4, 5], axe: [7, 9, 9, 9], shovel: [2.5, 3.5, 4.5, 5.5], sword: [4, 5, 6, 7], hoe: [1, 1, 1, 1] };
 for (let t = 0; t < 4; t++) for (let k = 0; k < 5; k++) {
   const type = TOOL_TYPES[k];
   defItem(280 + t * 5 + k, `${type}_${t}`, `${TIER_NAMES[t]} ${TOOL_NAMES[k]}`, {
@@ -600,7 +600,10 @@ RC(259, 1, [[15, 1]], 'furnace');
 RC(262, 1, [[261, 1]], 'furnace');
 RC(34, 1, [[60, 1]], 'furnace');
 RC(257, 1, [['g:log', 1]], 'furnace');
-const FUELS = [257, 6, 21, 23, 5, 57, 58, 256];
+const FUELS = [257, 6, 21, 23, 5, 57, 58, 256];   // coal first
+const FUEL_SECS = { 256: 5, 5: 15, 57: 15, 58: 15, 6: 15, 21: 15, 23: 15, 257: 80 };   // burn time; one item takes 10 s to smelt
+const SMELT_SECS = 10;
+const ATK_SPEED = { sword: 1.6, axe: 0.9, pick: 1.2, shovel: 1, hoe: 2 };   // swings per second; bare hand 4
 
 // creative palette order
 const CREATIVE = [];
@@ -2220,6 +2223,21 @@ function collide(world, e, dx, dy, dz) {
   e.hitY = dy !== ody; e.hitX = dx !== odx; e.hitZ = dz !== odz;
   return e;
 }
+// like collide(), but a walking body also steps up ledges of 0.6 blocks or less (slabs, beds, stairs-like edges)
+function stepMove(w, e, dx, dy, dz) {
+  const x0 = e.x, y0 = e.y, z0 = e.z, was = e.onGround;
+  collide(w, e, dx, dy, dz);
+  if (!was || dy > 0 || !(e.hitX || e.hitZ)) return e;
+  const r = { x: e.x, y: e.y, z: e.z, hitX: e.hitX, hitY: e.hitY, hitZ: e.hitZ, onGround: e.onGround };
+  e.x = x0; e.y = y0; e.z = z0;
+  collide(w, e, 0, 0.6, 0);
+  collide(w, e, dx, 0, dz);
+  const hx = e.hitX, hz = e.hitZ, rise = e.y - y0;
+  collide(w, e, 0, -rise - 0.01, 0);
+  if (e.onGround && Math.hypot(e.x - x0, e.z - z0) > Math.hypot(r.x - x0, r.z - z0) + 1e-3) { e.hitX = hx; e.hitZ = hz; e.hitY = true; return e; }
+  Object.assign(e, r);
+  return e;
+}
 function inBlock(world, e, pred) {
   const x0 = Math.floor(e.x - e.hw), x1 = Math.floor(e.x + e.hw), y0 = Math.floor(e.y), y1 = Math.floor(e.y + e.h * 0.9), z0 = Math.floor(e.z - e.hw), z1 = Math.floor(e.z + e.hw);
   for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (pred(world.get(x, y, z))) return true;
@@ -2289,12 +2307,12 @@ const MOBS = {
     },
   },
   gloom: {
-    hp: 20, speed: 2.4, hw: 0.3, h: 1.85, hostile: true, dmg: 3, scale: 0.95, burns: true,
+    hp: 20, speed: 3.2, hw: 0.3, h: 1.85, hostile: true, dmg: [0, 2, 3, 4], scale: 0.95, burns: true,
     drops: r => [[267, r() * 3 | 0], [257, r() < 0.2 ? 1 : 0]],
     parts: () => humanoidParts('gl'),
   },
   skitter: {
-    hp: 14, speed: 3.3, hw: 0.65, h: 0.85, hostile: true, dmg: 2, scale: 1, leap: true,
+    hp: 16, speed: 4.2, hw: 0.65, h: 0.85, hostile: true, dmg: [0, 2, 2, 3], scale: 1, leap: true,
     drops: r => [[269, r() * 3 | 0]],
     parts: () => {
       const B = TILE.sk_body, F = TILE.sk_face, L = TILE.sk_leg;
@@ -2353,6 +2371,10 @@ class Mob {
   }
   damage(g, dmg, fx, fz) {
     if (this.dying) return;
+    // after a hit a creature shrugs off weaker hits for half a second
+    if (this.iframe > 0) { if (dmg <= this.lastDmg) return; const extra = dmg - this.lastDmg; this.lastDmg = dmg; dmg = extra; }
+    else this.lastDmg = dmg;
+    this.iframe = 0.5;
     this.hp -= dmg; this.hurt = 0.4;
     const dx = this.x - fx, dz = this.z - fz, d = Math.hypot(dx, dz) || 1;
     this.vx = dx / d * 7; this.vz = dz / d * 7; this.vy = 5.5;
@@ -2368,17 +2390,19 @@ class Mob {
   update(dt, g) {
     const w = g.world, p = g.player;
     if (this.hurt > 0) this.hurt -= dt;
+    if (this.iframe > 0) this.iframe -= dt;
     if (this.dying) { this.dying -= dt; if (this.dying <= 0) { this.dead = true; for (let i = 0; i < 10; i++) g.particle(this.x, this.y + 0.5, this.z, TILE.wool, 0.6); } return; }
     const dx = p.x - this.x, dz = p.z - this.z, dist = Math.hypot(dx, dz), dyp = p.y - this.y;
-    if (dist > (this.T.hostile ? 80 : 110)) { this.dead = true; return; }
+    if (dist > (this.T.hostile ? 96 : 140)) { this.dead = true; return; }
+    if (this.T.hostile && dist > 32 && (this.life = (this.life || 0) + dt) > 30 && Math.random() < dt / 40) { this.dead = true; return; }   // far hostiles fade away
     let mx = 0, mz = 0, speed = this.T.speed;
     this.cool -= dt;
-    const chase = this.T.hostile && p.alive && g.mode === 0 && g.difficulty > 0 && dist < 18 && Math.abs(dyp) < 8;
+    const chase = this.T.hostile && p.alive && g.mode === 0 && g.difficulty > 0 && dist < 32 && Math.abs(dyp) < 10;
     if (chase) {
       mx = dx / (dist || 1); mz = dz / (dist || 1);
       if (dist < this.hw + 0.9 && Math.abs(dyp) < 1.6 && this.cool <= 0) {
         this.cool = 1.0;
-        p.damage(g, this.T.dmg * [0, 0.5, 1, 1.5][g.difficulty], this.x, this.z);
+        p.damage(g, this.T.dmg[g.difficulty], this.x, this.z);
       }
       if (this.T.leap && dist < 4 && dist > 1.5 && this.onGround && this.cool <= 0.3) { this.vy = 6.5; this.vx = mx * 7; this.vz = mz * 7; this.cool = 1.2; }
     } else if (this.panic > 0) {
@@ -2402,7 +2426,7 @@ class Mob {
     // burns in daylight
     if (this.T.burns && g.daylight > 0.6 && this.y + 1.6 > w.topY(Math.floor(this.x), Math.floor(this.z))) {
       this.ambient -= dt;
-      if (this.ambient < 0) { this.ambient = 1; this.damage(g, 2, this.x, this.z); g.particle(this.x, this.y + 1.8, this.z, TILE.gl_head, 0.4); }
+      if (this.ambient < 0) { this.ambient = 1; this.damage(g, 1, this.x, this.z); g.particle(this.x, this.y + 1.8, this.z, TILE.gl_head, 0.4); }
     }
     const inWater = inBlock(w, this, b => BLOCKS[b].fluid);
     if (mx || mz) {
@@ -2519,7 +2543,7 @@ class Player {
       x: 0, y: 80, z: 0, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, yaw: 0, pitch: 0, onGround: false, flying: false,
       sneaking: false, sprinting: false, health: 20, hunger: 20, sat: 5, exhaust: 0, air: 10, alive: true, hurtCD: 0,
       regenT: 0, starveT: 0, burnT: 0, envT: 0, peakY: 80, sel: 0, swing: 0, walk: 0, amt: 0, bob: 0,
-      inv: new Array(36).fill(null), armor: [null, null, null, null], spawn: null, mine: null, attackCD: 0, useCD: 0, blockedT: 0,
+      inv: new Array(36).fill(null), armor: [null, null, null, null], spawn: null, mine: null, attackCD: 0, useCD: 0, blockedT: 0, atkT: 9, mineWait: 0, eating: null, fuel: 0,
     });
   }
   get eye() { return this.y + (this.sneaking && !this.flying ? 1.27 : 1.62); }
@@ -2563,19 +2587,34 @@ class Player {
       amt *= 1 - Math.min(0.8, this.armorPts() * 0.04);
       for (let i = 0; i < 4; i++) { const a = this.armor[i]; if (!a) continue; a.dur = (a.dur || 0) + 1; if (a.dur >= ITEMS[a.id].dur) { this.armor[i] = null; g.toast(nameOf(a.id) + ' broke!'); } }
     }
-    this.health -= amt; this.hurtCD = 0.5; this.exhaust += 0.1;
+    this.health -= amt; this.hurtCD = 0.5; this.exhaust += 0.1; this.eating = null;
     if (fx !== undefined) { const dx = this.x - fx, dz = this.z - fz, d = Math.hypot(dx, dz) || 1; this.vx += dx / d * 6; this.vz += dz / d * 6; if (!this.flying) this.vy = Math.max(this.vy, 4.5); }
     g.ui.hurtFlash(); sfx('hurt');
     if (this.health <= 0) { this.health = 0; g.die(kind); }
   }
+  // eating takes 1.6 seconds (switch slot or take a hit to stop)
   eat(g, s) {
     const it = ITEMS[s.id];
     if (this.hunger >= 20 && !it.heal && g.mode === 0) { g.toast('You are not hungry'); return false; }
-    this.hunger = Math.min(20, this.hunger + it.food); this.sat = Math.min(this.hunger, this.sat + it.food * 0.6);
-    if (it.heal) this.health = Math.min(20, this.health + it.heal);
-    this.useHeld(g); sfx('eat');
-    for (let i = 0; i < 8; i++) g.particle(this.x - Math.sin(this.yaw) * 0.4, this.eye - 0.2, this.z - Math.cos(this.yaw) * 0.4, TILE[it.tex], 0.4);
+    if (!this.eating) this.eating = { id: s.id, t: 1.6, tick: 0 };
     return true;
+  }
+  eatTick(g, dt) {
+    const e = this.eating; if (!e) return;
+    const s = this.held();
+    if (!s || s.id !== e.id || !this.alive) { this.eating = null; return; }
+    const it = ITEMS[s.id];
+    e.t -= dt; e.tick -= dt;
+    if (e.tick <= 0) {
+      e.tick = 0.25; sfx('eat');
+      for (let i = 0; i < 3; i++) g.particle(this.x - Math.sin(this.yaw) * 0.4, this.eye - 0.25, this.z - Math.cos(this.yaw) * 0.4, TILE[it.tex], 0.35);
+    }
+    if (e.t > 0) return;
+    this.eating = null;
+    this.hunger = Math.min(20, this.hunger + it.food);
+    this.sat = Math.min(this.hunger, this.sat + (it.sat !== undefined ? it.sat : it.food * 0.6));
+    if (it.heal) this.health = Math.min(20, this.health + it.heal);
+    this.useHeld(g); g.ui.hotbarDirty = true;
   }
   stats(g, dt) {
     const w = g.world;
@@ -2601,8 +2640,10 @@ class Player {
     const diff = g.difficulty;
     if (diff === 0) { this.hunger = Math.max(this.hunger, 20); this.regenT += dt; if (this.regenT > 1.5) { this.regenT = 0; this.health = Math.min(20, this.health + 1); } return; }
     while (this.exhaust >= 4) { this.exhaust -= 4; if (this.sat > 0) this.sat = Math.max(0, this.sat - 1); else this.hunger = Math.max(0, this.hunger - 1); }
-    if (this.hunger >= 18 && this.health < 20) {
-      this.regenT += dt; if (this.regenT > 4) { this.regenT = 0; this.health = Math.min(20, this.health + 1); this.exhaust += 3; }
+    if (this.health < 20 && this.hunger >= 20 && this.sat > 0) {   // full food bar and spare saturation: fast healing
+      this.regenT += dt; if (this.regenT >= 0.5) { this.regenT = 0; this.health = Math.min(20, this.health + 1); this.exhaust += Math.min(this.sat, 6); }
+    } else if (this.hunger >= 18 && this.health < 20) {
+      this.regenT += dt; if (this.regenT >= 4) { this.regenT = 0; this.health = Math.min(20, this.health + 1); this.exhaust += 6; }
     } else this.regenT = 0;
     if (this.hunger <= 0) {
       this.starveT += dt;
@@ -2623,7 +2664,7 @@ class Player {
     this.sprinting = (inp.sprint || (inp.joySprint && mz > 0.7)) && mz > 0.3 && !this.sneaking && (this.hunger > 6 || creative);
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const wx = -sy * mz + cy * mx, wz = -cy * mz - sy * mx;
-    let speed = this.flying ? (this.sprinting ? 21 : 10.9) : this.sneaking ? 1.31 : this.sprinting ? 5.61 : 4.32;
+    let speed = this.flying ? (this.sprinting ? 21.6 : 10.9) : this.sneaking ? 1.31 : this.sprinting ? 5.61 : 4.32;
     if ((inWater || inLava) && !this.flying) speed = inLava ? 1.4 : (this.sprinting ? 3.2 : 2.2);
     const ice = BLOCKS[w.get(Math.floor(this.x), Math.floor(this.y - 0.1), Math.floor(this.z))].slip;
     const accel = this.flying ? 10 : this.onGround ? (ice ? 2.5 : 18) : (inWater ? 6 : 4.5);
@@ -2665,7 +2706,7 @@ class Player {
       if (dz && !supported(dx, dz)) { dz = 0; this.vz = 0; }
     }
     const wasGround = this.onGround;
-    collide(w, this, dx, dy, dz);
+    stepMove(w, this, dx, dy, dz);
     this.blockedT = (this.hitX || this.hitZ) ? 0.15 : this.blockedT - dt;
     if (this.hitX) this.vx = 0; if (this.hitZ) this.vz = 0;
     if (this.hitY) { if (this.vy < 0 && !wasGround) this.land(g, inWater); this.vy = 0; }
@@ -2677,7 +2718,7 @@ class Player {
     const hs = Math.hypot(this.vx, this.vz);
     if (this.onGround) {
       this.walk += hs * dt * 1.6;
-      this.exhaust += hs * dt * (this.sprinting ? 0.1 : 0.01);
+      if (this.sprinting) this.exhaust += hs * dt * 0.1;
       if (Math.floor(this.walk) !== Math.floor(this.walk - hs * dt * 1.6) && hs > 1) {
         const under = w.get(Math.floor(this.x), Math.floor(this.y - 0.2), Math.floor(this.z));
         if (under) sfx('step', BLOCKS[under].snd);
@@ -2688,9 +2729,9 @@ class Player {
   }
   land(g, inWater) {
     const fall = this.peakY - this.y;
-    if (fall > 3.4 && !inWater && g.mode === 0) {
+    if (fall > 3 && !inWater && g.mode === 0) {
       const under = g.world.get(Math.floor(this.x), Math.floor(this.y - 0.2), Math.floor(this.z));
-      if (BLOCKS[under].fluid !== 1) this.damage(g, Math.floor(fall - 3), undefined, undefined, 'fall');
+      if (BLOCKS[under].fluid !== 1) this.damage(g, Math.ceil(fall - 3), undefined, undefined, 'fall');
     }
     if (fall > 1.2) { const under = g.world.get(Math.floor(this.x), Math.floor(this.y - 0.2), Math.floor(this.z)); if (under) sfx('step', BLOCKS[under].snd); }
     this.peakY = this.y;
@@ -2708,7 +2749,7 @@ class Player {
     if (t && t.type === 'sword' && d.leaf) speed = 3;
     let time = d.hard * (can ? 1.5 : 5) / speed;
     if (BLOCKS[g.world.get(Math.floor(this.x), Math.floor(this.eye), Math.floor(this.z))].fluid) time *= 5;
-    if (!this.onGround && !this.flying) time *= 2.5;
+    if (!this.onGround && !this.flying) time *= 5;
     return time;
   }
   canHarvest(id) {
@@ -2726,7 +2767,7 @@ class Player {
     for (let i = 0; i < 14; i++) g.particle(x + Math.random(), y + Math.random() * 0.8 + 0.1, z + Math.random(), layer, 0.7);
     if (g.mode === 0) {
       if (this.canHarvest(id)) g.dropsFor(id, m, x, y, z);
-      this.wearTool(g); this.exhaust += 0.005;
+      this.wearTool(g); this.exhaust += 0.005; this.mineWait = 0.25;
     }
     g.stats.mined++;
   }
@@ -3233,7 +3274,7 @@ class UI {
       if (tab === 'food' && !(r.o >= 256 && ITEMS[r.o].food)) return;
       const can = g.canCraft(r);
       if (tab === 'can' && !can) return;
-      const stn = r.s === 'bench' ? 'Workbench' : r.s === 'furnace' ? 'Furnace + 1 fuel' : 'Anywhere';
+      const stn = r.s === 'bench' ? 'Workbench' : r.s === 'furnace' ? 'Furnace + fuel (1 coal = 8 items)' : 'Anywhere';
       const ings = r.i.map(([ing, n]) => {
         const id = typeof ing === 'string' ? GROUPS[ing.slice(2)][0] : ing;
         const have = p.count(ing) >= n;
@@ -3546,7 +3587,7 @@ class Game {
     const data = {
       id: this.worldId, name: this.worldName, seed: this.world.seed, mode: this.mode, difficulty: this.difficulty, time: this.time, totalTime: this.totalTime,
       stats: this.stats, edits: this.world.serializeEdits(), chests: [...this.world.chests],
-      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, sat: p.sat, air: p.air, inv: p.inv, armor: p.armor, sel: p.sel, spawn: p.spawn, flying: p.flying },
+      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, sat: p.sat, air: p.air, inv: p.inv, armor: p.armor, sel: p.sel, spawn: p.spawn, flying: p.flying, fuel: p.fuel },
     };
     data.player.inv = p.inv.map(s => s && { ...s }); data.player.armor = p.armor.map(s => s && { ...s });
     data.chests = data.chests.map(([k, v]) => [k, v.map(s => s && { ...s })]);
@@ -3590,7 +3631,7 @@ class Game {
   canCraft(r) {
     const st = this.ui.station || {}, p = this.player;
     if (r.s === 'bench' && !st.bench) return false;
-    if (r.s === 'furnace' && (!st.furnace || !FUELS.some(f => p.count(f) > (r.i.some(([ing]) => ing === f || (typeof ing === 'string' && GROUPS[ing.slice(2)].includes(f))) ? r.i[0][1] : 0)))) return false;
+    if (r.s === 'furnace' && (!st.furnace || (p.fuel < SMELT_SECS && !FUELS.some(f => p.count(f) > (r.i.some(([ing]) => ing === f || (typeof ing === 'string' && GROUPS[ing.slice(2)].includes(f))) ? r.i[0][1] : 0))))) return false;
     return r.i.every(([ing, n]) => p.count(ing) >= n);
   }
   craft(r, max) {
@@ -3599,7 +3640,7 @@ class Game {
     for (let k = 0; k < (max ? 64 : 1); k++) {
       if (!this.canCraft(r)) break;
       for (const [ing, n] of r.i) p.take(ing, n);
-      if (r.s === 'furnace') { const f = FUELS.find(f => p.count(f) > 0); if (f) p.take(f, 1); }
+      if (r.s === 'furnace') { if (p.fuel < SMELT_SECS) { const f = FUELS.find(f => p.count(f) > 0); if (f) { p.take(f, 1); p.fuel += FUEL_SECS[f]; } } p.fuel -= SMELT_SECS; }
       const left = p.give(r.o, r.n);
       if (left) this.items.push(new ItemEnt(r.o, left, 0, p.x, p.y + 1, p.z));
       made += r.n;
@@ -3714,26 +3755,31 @@ class Game {
   pick(pt) {
     const p = this.player, d = this.screenRay(pt), o = [CAM.cx, CAM.cy, CAM.cz];
     const extra = this.camMode ? Math.hypot(CAM.cx - p.x, CAM.cy - p.eye, CAM.cz - p.z) : 0;
-    const reach = (this.mode === 1 ? 6 : 5) + extra;
+    const reach = (this.mode === 1 ? 5 : 4.5) + extra, mreach = (this.mode === 1 ? 5 : 3) + extra;
     let hit = raycast(this.world, o[0], o[1], o[2], d[0], d[1], d[2], reach, false);
     if (hit && extra && hit.t < extra - 0.5) hit = null;
     let best = hit ? hit.t : reach, mob = null;
     for (const m of this.mobs) {
       if (m.dying) continue;
       const t = rayBox(o[0], o[1], o[2], d[0], d[1], d[2], [m.x - m.hw, m.y, m.z - m.hw, m.x + m.hw, m.y + m.h, m.z + m.hw]);
-      if (t >= 0 && t < best) { best = t; mob = m; }
+      if (t >= 0 && t < best && t < mreach) { best = t; mob = m; }
     }
     if (mob) return { mob };
     return hit;
   }
   attack(m) {
     const p = this.player;
-    if (p.attackCD > 0) return;
-    p.attackCD = 0.4; p.swing = 1;
-    const t = p.heldTool();
-    m.damage(this, t ? t.dmg : 1, p.x, p.z);
+    if (p.atkT < 0.12) return;
+    const t = p.heldTool(), speed = t ? ATK_SPEED[t.type] || 1 : 4;
+    const scale = clamp((p.atkT + 0.025) * speed, 0, 1);   // 1 = fully recharged swing
+    let dmg = (t ? t.dmg : 1) * (0.2 + scale * scale * 0.8);
+    const crit = scale > 0.9 && !p.onGround && p.vy < 0 && !p.sprinting && !p.flying;
+    if (crit) { dmg *= 1.5; for (let i = 0; i < 6; i++) this.particle(m.x, m.y + m.h * 0.6, m.z, TILE.snow, 0.6); }
+    p.atkT = 0; p.swing = 1;
+    m.damage(this, dmg, p.x, p.z);
+    if (p.sprinting && scale > 0.9) { const d = Math.hypot(m.x - p.x, m.z - p.z) || 1; m.vx += (m.x - p.x) / d * 4; m.vz += (m.z - p.z) / d * 4; }
     sfx('attack'); p.exhaust += 0.1;
-    if (t) p.wearTool(this);
+    if (t) { p.wearTool(this); if (t.type !== 'sword') p.wearTool(this); }
   }
   attackCenter() { const h = this.pick(null); if (h && h.mob) this.attack(h.mob); }
 
@@ -3744,8 +3790,10 @@ class Game {
     p.yaw -= INP.lookX * k; p.pitch = clamp(p.pitch - INP.lookY * k, -1.55, 1.55);
     INP.lookX = INP.lookY = 0;
     p.update(dt, this, inp);
-    if (p.attackCD > 0) p.attackCD -= dt;
+    p.atkT += dt;
     if (p.useCD > 0) p.useCD -= dt;
+    if (p.mineWait > 0) p.mineWait -= dt;
+    p.eatTick(this, dt);
     // taps: attack a creature or use/place
     while (INP.taps.length) {
       const pt = INP.taps.shift(), h = this.pick(pt);
@@ -3762,7 +3810,8 @@ class Game {
         const m = p.mine;
         if (!m || m.x !== h.x || m.y !== h.y || m.z !== h.z || m.id !== h.id) p.mine = { x: h.x, y: h.y, z: h.z, id: h.id, prog: 0, time: p.breakTime(h.id, this) };
         const mm = p.mine;
-        if (this.mode === 1) { if (p.useCD <= 0) { p.breakBlock(this, h.x, h.y, h.z); p.useCD = 0.22; p.mine = null; } }
+        if (this.mode === 1) { if (p.useCD <= 0) { p.breakBlock(this, h.x, h.y, h.z); p.useCD = 0.25; p.mine = null; } }
+        else if (p.mineWait > 0) { mm.prog = 0; }
         else {
           mm.prog += dt;
           this.digT -= dt;
@@ -3773,36 +3822,46 @@ class Game {
     } else p.mine = null;
     this.target = touchMode ? (INP.breaking ? this.pick(INP.breakAt) : null) : this.pick(null);
   }
+  // Spawning follows the original rules: animals appear on grass in daylight (cap 10) in small herds,
+  // monsters appear in the dark (at night outside, or in unlit caves) at least 24 blocks away, in packs of up to 4.
   spawnMobs() {
     const w = this.world, p = this.player;
     let passive = 0, hostile = 0;
     for (const m of this.mobs) m.T.hostile ? hostile++ : passive++;
-    if (passive < 8 && Math.random() < 0.4) {
-      const a = Math.random() * 6.28, d = 24 + Math.random() * 24;
-      const x = Math.floor(p.x + Math.cos(a) * d), z = Math.floor(p.z + Math.sin(a) * d);
+    const ring = (min, max) => { const a = Math.random() * 6.28, d = min + Math.random() * (max - min); return [Math.floor(p.x + Math.cos(a) * d), Math.floor(p.z + Math.sin(a) * d)]; };
+    if (passive < 10 && this.daylight > 0.5 && Math.random() < 0.25) {
+      const [x, z] = ring(24, 48);
       if (w.loaded(x, z)) {
         const y = w.topY(x, z);
         if (w.get(x, y, z) === 2 && !w.get(x, y + 1, z) && !BLOCKS[w.get(x, y + 2, z)].solid) {
-          const n = 1 + (Math.random() * 3 | 0);
-          for (let i = 0; i < n; i++) this.mobs.push(new Mob('fluffhorn', x + 0.5 + Math.random() - 0.5, y + 1, z + 0.5 + Math.random() - 0.5));
+          const n = 2 + (Math.random() * 3 | 0);
+          for (let i = 0; i < n; i++) this.mobs.push(new Mob('fluffhorn', x + 0.5 + (Math.random() - 0.5) * 4, y + 1, z + 0.5 + (Math.random() - 0.5) * 4));
         }
       }
     }
-    const cap = [0, 5, 8, 12][this.difficulty];
-    if (this.mode === 0 && hostile < cap) for (let tries = 0; tries < 4; tries++) {
-      const a = Math.random() * 6.28, d = 16 + Math.random() * 26;
-      const x = Math.floor(p.x + Math.cos(a) * d), z = Math.floor(p.z + Math.sin(a) * d);
+    if (this.mode !== 0 || this.difficulty === 0) return;
+    const cap = clamp(Math.round(70 * w.chunks.size / 289), 8, 30);
+    if (hostile >= cap) return;
+    // is this a dark, solid-floored, two-block-high spot?
+    const okSpot = (x, y, z) => {
+      if (!w.loaded(x, z) || y < 3 || y > CH - 4) return false;
+      const below = w.get(x, y - 1, z), here = BLOCKS[w.get(x, y, z)], up = BLOCKS[w.get(x, y + 1, z)];
+      if (!BLOCKS[below].solid || below === 12 || here.solid || up.solid || here.fluid || up.fluid) return false;
+      if (y > w.topY(x, z)) { if (this.daylight > 0.3) return false; }   // open sky: only at night
+      if (this.lightSrc.some(l => Math.hypot(l[0] - x, l[1] - y, l[2] - z) < l[3])) return false;   // torches keep it bright
+      return Math.hypot(x - p.x, z - p.z) >= 24 || Math.abs(y - p.y) > 12;
+    };
+    for (let tries = 0; tries < 3; tries++) {
+      const [x, z] = ring(24, 48);
       if (!w.loaded(x, z)) continue;
-      const top = w.topY(x, z);
-      let y = Math.random() < 0.5 ? top + 1 : Math.floor(Math.max(4, p.y - 12 + Math.random() * 24));
-      for (let k = 0; k < 16 && y > 2; k++, y--) if (!BLOCKS[w.get(x, y, z)].solid && !BLOCKS[w.get(x, y + 1, z)].solid && BLOCKS[w.get(x, y - 1, z)].solid && !BLOCKS[w.get(x, y, z)].fluid) break;
-      const below = w.get(x, y - 1, z);
-      if (!BLOCKS[below].solid || BLOCKS[w.get(x, y, z)].solid || BLOCKS[w.get(x, y + 1, z)].solid || BLOCKS[w.get(x, y, z)].fluid || below === 12 && y > 6) continue;
-      const exposed = y > top;
-      if (exposed && this.daylight > 0.35) continue;
-      if (this.lightSrc.some(l => Math.hypot(l[0] - x, l[1] - y, l[2] - z) < 10)) continue;
-      if (Math.hypot(x - p.x, z - p.z) < 14) continue;
-      this.mobs.push(new Mob(Math.random() < 0.65 ? 'gloom' : 'skitter', x + 0.5, y, z + 0.5));
+      let y = Math.random() < 0.5 ? w.topY(x, z) + 1 : Math.floor(Math.max(4, p.y - 14 + Math.random() * 28));
+      for (let k = 0; k < 18 && y > 2; k++, y--) if (okSpot(x, y, z)) break;
+      if (!okSpot(x, y, z)) continue;
+      const type = Math.random() < 0.55 ? 'gloom' : 'skitter', n = 1 + (Math.random() * 4 | 0);
+      for (let i = 0; i < n && hostile + i < cap; i++) {
+        const ox = x + Math.round((Math.random() - 0.5) * 8), oz = z + Math.round((Math.random() - 0.5) * 8);
+        for (let yy = y + 2; yy >= y - 2; yy--) if (okSpot(ox, yy, oz)) { this.mobs.push(new Mob(type, ox + 0.5, yy, oz + 0.5)); break; }
+      }
       break;
     }
   }
