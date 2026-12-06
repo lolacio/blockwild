@@ -143,6 +143,16 @@ input[type=range]{width:12rem;accent-color:var(--leaf);height:2rem}
 #err{position:fixed;left:.5rem;bottom:.5rem;right:.5rem;background:#5a1a14;color:#fff;padding:.5rem .8rem;border-radius:.5rem;font-size:.8rem;display:none;z-index:99;white-space:pre-wrap;pointer-events:none}
 #deathc{color:#ffb4a8;text-align:center}
 @media (max-width:760px){ .grid{grid-template-columns:repeat(9,2.6rem)} .slot{width:2.6rem;height:2.6rem} #palette{grid-template-columns:repeat(auto-fill,2.6rem)} .armorcol{grid-template-columns:2.6rem} }
+/* Crisp, connected slots; touch hit areas retain their full dimensions. */
+#hotbar{gap:0;padding:2px;background:#343536;border:2px solid #a2a3a2;border-radius:0}
+.slot,#hotbar .slot{border-radius:0;border:2px solid;border-color:#424346 #d5d5d2 #d5d5d2 #424346;background:#858584}
+#hotbar .slot{background:rgba(54,54,55,.92);border-color:#858586 #29292a #29292a #858586}
+#hotbar .slot.sel{outline:3px solid #fff;outline-offset:-1px;box-shadow:inset 0 0 0 2px #555;z-index:1}
+#scr-inv .panel,#scr-chest .panel,#scr-furnace .panel{background:#c6c6c4;color:#262625;border:3px solid;border-color:#f2f2ef #505051 #505051 #f2f2ef;border-radius:0;box-shadow:0 4px 0 #252525;--dim:#454545;--leaf:#364f29}
+.grid,.armorcol,#cgrid,#palette{gap:0}
+.slot b,.ing b{color:white}
+.tabs button,.rec,.panel .btn,.hbtn,.fprog,.flame{border-radius:0}
+#craftlist .rec{background:#aaa9a6}#craftlist .rec.ok{border-color:#617a4b}
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
 </head>
@@ -721,10 +731,40 @@ const C = {
   wood: hx('#b58650'), leaf: hx('#3d8a2f'), water: hx('#3a6fd6'), snow: hx('#eef3f7'),
 };
 
-function stoneBase(p) { p.fill(C.stone, 0.07); p.speck(mulc(C.stone, 0.78), 18); p.speck(mulc(C.stone, 1.12), 10); }
-function dirtBase(p) { p.fill(C.dirt, 0.1); p.speck(mulc(C.dirt, 0.7), 22); p.speck(mulc(C.dirt, 1.2), 10); }
+// Tileable clusters keep a material readable when a whole hillside repeats it.
+function strokes(p, count, width, height, color, shade) {
+  for (let i = 0; i < count; i++) {
+    let x = p.r() * 16 | 0, y = p.r() * 16 | 0;
+    const length = 1 + (p.r() * width | 0);
+    const c = mulc(color, shade + p.r() * 0.09);
+    for (let n = 0; n < length; n++) {
+      for (let j = 0; j < height; j++) p.set((x+n)&15, (y+j)&15, c);
+      if (p.r() < 0.28) y += p.r() < 0.5 ? -1 : 1;
+    }
+  }
+}
+function stoneBase(p) {
+  p.fill(hx('#878682'), 0.025);
+  strokes(p, 15, 7, 2, hx('#777875'), 0.98);
+  strokes(p, 10, 6, 1, hx('#969591'), 0.99);
+}
+function dirtBase(p) {
+  p.fill(hx('#896242'), 0.07);
+  strokes(p, 26, 4, 2, hx('#725039'), 0.94);
+  strokes(p, 15, 3, 1, hx('#a47c56'), 0.98);
+  strokes(p, 3, 2, 1, hx('#8d8778'), 0.95);
+}
 function ore(name, col, hi) {
-  tile(name, p => { stoneBase(p); p.blob(col, 4, 5); if (hi) p.speck(hi, 3, 0); });
+  tile(name, p => {
+    stoneBase(p);
+    const spots = [[2,3],[9,1],[6,8],[12,10],[2,13]];
+    for (const [x,y] of spots) {
+      const w = 2 + (p.r()*2|0);
+      p.rect(x, y+1, w, 2, mulc(col,0.67));
+      p.rect(x, y, w-1, 2, col);
+      p.set(x+1, y, hi || mulc(col,1.35));
+    }
+  });
 }
 function planks(name, base) {
   tile(name, p => {
@@ -742,9 +782,15 @@ function planks(name, base) {
 }
 function logSide(name, base, stripe) {
   tile(name, p => {
-    for (let x = 0; x < TS; x++) {
-      const k = (x % 4 === 0 || x % 7 === 3) ? 0.72 : 1;
-      for (let y = 0; y < TS; y++) p.set(x, y, mulc(base, k * (1 + (p.r() - 0.5) * 0.16)));
+    p.fill(base, 0.055);
+    for (let i = 0; i < 26; i++) {
+      let x = p.r()*16|0, y = p.r()*16|0;
+      const len = 3 + (p.r()*8|0), col = mulc(base, 0.56+p.r()*0.28);
+      for (let j = 0; j < len; j++) {
+        p.set(x&15, (y+j)&15, col);
+        p.set((x+1)&15, (y+j)&15, mulc(base,1.13));
+        if (p.r() < 0.14) x += p.r() < 0.5 ? 1 : -1;
+      }
     }
     if (stripe) for (let i = 0; i < 9; i++) { const x = p.r() * 13 | 0, y = p.r() * 16 | 0; p.rect(x, y, 2 + (p.r() * 3 | 0), 1, stripe); }
   });
@@ -760,10 +806,13 @@ function logTop(name, inner, barkc) {
 }
 function leaves(name, base) {
   tile(name, p => {
-    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
-      const r = p.r();
-      if (r < 0.16) { p.set(x, y, [0, 0, 0], 0); continue; }
-      p.set(x, y, mulc(base, r < 0.4 ? 0.72 : r > 0.88 ? 1.25 : 1));
+    p.clear();
+    for (let i = 0; i < 48; i++) {
+      const x = p.r()*16|0, y = p.r()*16|0;
+      const c = mulc(base, 0.65+p.r()*0.46);
+      for (const [dx,dy] of [[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2]]) {
+        p.set((x+dx)&15,(y+dy)&15, mulc(c,dy === 0 ? 1.2 : 1));
+      }
     }
   });
 }
@@ -795,7 +844,7 @@ function metalBlock(name, base) {
 function buildTiles() {
   tile('stone', stoneBase);
   tile('dirt', dirtBase);
-  tile('grass_top', p => { p.fill(C.grass, 0.13); p.speck(mulc(C.grass, 0.78), 26); p.speck(mulc(C.grass, 1.18), 12); });
+  tile('grass_top', p => { p.fill(C.grass, 0.045); strokes(p, 24, 4, 2, C.grass, 0.81); strokes(p, 18, 3, 1, C.grass, 1.07); });
   tile('grass_side', p => {
     dirtBase(p);
     for (let x = 0; x < TS; x++) { const h = 2 + (p.r() * 3.5 | 0); for (let y = 0; y < h; y++) p.set(x, y, mulc(C.grass, (y === h - 1 ? 0.8 : 1) * (0.9 + p.r() * 0.2))); }
@@ -808,7 +857,7 @@ function buildTiles() {
         const d = Math.hypot(x - q[0] - ox, y - q[1] - oy);
         if (d < d1) { d2 = d1; d1 = d; k = q[2]; } else if (d < d2) d2 = d;
       }
-      p.set(x, y, mulc(C.stone, d2 - d1 < 1.1 ? 0.55 : k * (1 + (p.r() - 0.5) * 0.12)));
+      p.set(x, y, mulc(C.stone, d2 - d1 < 0.48 ? 0.66 : d2 - d1 < 1.25 ? k * 0.87 : k * (1 + (p.r() - 0.5) * 0.08)));
     }
   });
   planks('planks', C.wood);
@@ -1004,6 +1053,14 @@ function buildTiles() {
     for (let x = 0; x < TS; x++) if (x % 5 === 2) for (let y = 6; y < 16; y++) p.set(x, y, hx('#8c262c'));
     p.rect(2, 1, 12, 4, hx('#f2efe8'), 0.03);
   });
+  tile('bed_quilt', p => { p.fill(hx('#ac373e'), 0.035); strokes(p, 9, 5, 1, hx('#ac373e'), 0.92); });
+  tile('pig_skin', p => { p.fill(hx('#df9894'), 0.035); strokes(p, 8, 4, 1, hx('#d08483'), 1); });
+  tile('pig_face', p => {
+    p.fill(hx('#e29b98'), 0.03);
+    p.rect(1,6,3,2,hx('#f6eee5')); p.rect(12,6,3,2,hx('#f6eee5'));
+    p.rect(1,6,1,2,hx('#403130')); p.rect(14,6,1,2,hx('#403130'));
+    p.rect(4,9,8,5,hx('#c17678')); p.rect(5,10,2,2,hx('#8c575b')); p.rect(9,10,2,2,hx('#8c575b'));
+  });
   tile('bed_side', p => {
     p.clear(); p.rect(0, 7, 16, 6, hx('#a83238'), 0.05); p.rect(0, 7, 16, 1, hx('#c84a50'));
     p.rect(0, 13, 16, 1, hx('#7a5230')); p.rect(0, 14, 2, 2, hx('#6a4626')); p.rect(14, 14, 2, 2, hx('#6a4626'));
@@ -1191,10 +1248,10 @@ function uiSymbol(kind, state) {
 
 // ---- 04_world.js
 // ---------- world: chunks, generation, block access, fluids, ticking ----------
-const CS = 16, CH = 128, SEA = 48;
+const CS = 16, CH = 224;
 const ck = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const bidx = (x, y, z) => (y << 8) | (z << 4) | x;
-const BIOME_NAMES = ['Ocean', 'Beach', 'Meadow', 'Oakwood', 'Birch Grove', 'Dunes', 'Frost Taiga', 'Peaks'];
+const BIOME_NAMES = ['Ocean', 'Beach', 'Meadow', 'Oakwood', 'Birch Grove', 'Dunes', 'Frost Taiga', 'Peaks', 'Stony Shore', 'Alpine Grove'];
 const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const DIRS6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
@@ -1203,7 +1260,7 @@ class Chunk {
     this.cx = cx; this.cz = cz; this.key = ck(cx, cz);
     this.b = new Uint8Array(CS * CS * CH); this.m = new Uint8Array(CS * CS * CH);
     this.hm = new Uint8Array(CS * CS); this.maxY = 0;
-    this.lights = new Set(); this.dirty = true; this.mesh = null; this.biome = new Uint8Array(CS * CS);
+    this.lightField = null; this.dirty = true; this.mesh = null; this.biome = new Uint8Array(CS * CS);
   }
   calcHM() {
     let maxY = 0;
@@ -1261,13 +1318,15 @@ function treeShape(type, r) {
 }
 
 class World {
-  constructor(seed) {
+  constructor(seed, generation = 2) {
+    this.generation = generation;
+    this.sea = generation === 1 ? 48 : 88;
     this.seed = seed | 0;
     this.nA = makeNoise(this.seed); this.nB = makeNoise(this.seed + 101); this.nC = makeNoise(this.seed + 202);
     this.nD = makeNoise(this.seed + 303); this.nE = makeNoise(this.seed + 404); this.nF = makeNoise(this.seed + 505);
     this.chunks = new Map(); this.edits = new Map(); this.chests = new Map(); this.furnaces = new Map();
     this.updQ = []; this.updSet = new Set(); this.tick = 0; this.leafQ = [];
-    this.onBreak = null; this.lightsDirty = true; this.dirtyCount = 0;
+    this.onBreak = null; this.dirtyCount = 0;
   }
   chunk(cx, cz) { return this.chunks.get(ck(cx, cz)); }
   get(x, y, z) {
@@ -1294,20 +1353,28 @@ class World {
     const temp = this.nD.fbm2(x / 950 + 50, z / 950 - 30, 2) * 1.6;
     const hum = this.nE.fbm2(x / 720 - 200, z / 720 + 120, 2) * 1.6;
     const coast = smooth(-0.08, 0.06, cont);
-    const oceanH = SEA - 4 + cont * 45 + det * 3;
+    const oceanH = this.sea - 4 + cont * 45 + det * 3;
     const m = smooth(0.05, 0.65, mnt);
     const rn = 1 - Math.abs(this.nF.n2(x / 170, z / 170));
-    const landH = SEA + 2 + (det * 0.5 + 0.5) * 9 + m * (14 + 50 * rn * rn);
+    let landH = this.sea + 2 + (det * 0.5 + 0.5) * 9 + m * (14 + 50 * rn * rn);
+    if (this.generation >= 2) {
+      const ridge = 1 - Math.abs(this.nB.n2(x/125, z/125));
+      landH += m*m*(18 + 52*ridge*ridge) + 7*m*this.nE.n2(x/33,z/33);
+    }
     let h = Math.round(lerp(oceanH, landH, coast));
-    h = clamp(h, 6, CH - 12);
+    h = clamp(h, 6, this.generation === 1 ? 116 : CH - 12);
     let b;
-    if (h < SEA - 1) b = 0;
-    else if (h <= SEA + 1 && coast < 0.995) b = temp > 0.3 && hum < 0 ? 5 : 1;
-    else if (h > SEA + 38) b = 7;
+    if (h < this.sea - 1) b = 0;
+    else if (h <= this.sea + 1 && coast < 0.995) b = temp > 0.3 && hum < 0 ? 5 : 1;
+    else if (h > this.sea + 38) b = 7;
     else if (temp > 0.3 && hum < 0.05) b = 5;
     else if (temp < -0.3) b = 6;
     else if (hum > 0.18) b = temp > 0.1 ? 4 : 3;
     else b = 2;
+    if (this.generation >= 2) {
+      if (b === 1 && mnt > 0.15) b = 8;
+      if (h > this.sea+24 && h < this.sea+50 && temp < 0 && hum > -0.18) b = 9;
+    }
     return { h, b, temp };
   }
 
@@ -1327,11 +1394,13 @@ class World {
       const k = (z << 4) | x, h = heights[k], bi = biomes[k], wx = x0 + x, wz = z0 + z;
       const r = hash2(wx, wz, S + 11);
       let top = 2, fill = 3, depth = 3 + (r * 2 | 0);
-      if (bi === 0) { top = h > SEA - 10 ? (r < 0.15 ? 60 : 8) : (r < 0.5 ? 9 : 60); fill = top === 60 ? 60 : 8; }
+      if (bi === 0) { top = h > this.sea - 10 ? (r < 0.15 ? 60 : 8) : (r < 0.5 ? 9 : 60); fill = top === 60 ? 60 : 8; }
       else if (bi === 1) { top = 8; fill = 8; }
       else if (bi === 5) { top = 8; fill = 8; depth = 4; }
+      else if (bi === 8) { top = r < 0.7 ? 1 : 9; fill = 1; }
+      else if (bi === 9) { top = 59; }
       else if (bi === 6) { top = 59; }
-      else if (bi === 7) { top = h > SEA + 52 ? 19 : (h < SEA + 44 && r < 0.6 ? 2 : 1); fill = top === 2 ? 3 : 1; }
+      else if (bi === 7) { top = h > this.sea + 52 ? 19 : (h < this.sea + 44 && r < 0.6 ? 2 : 1); fill = top === 2 ? 3 : 1; }
       for (let y = 0; y <= h; y++) {
         let id;
         if (y === 0 || (y <= 2 && hash3(wx, y, wz, S) < 0.5)) id = 12;
@@ -1341,7 +1410,7 @@ class World {
         b[(y << 8) | (z << 4) | x] = id;
       }
       if (bi === 5) for (let y = Math.max(1, h - 8); y < h - depth; y++) b[(y << 8) | (z << 4) | x] = 18;
-      for (let y = h + 1; y <= SEA; y++) b[(y << 8) | (z << 4) | x] = (y === SEA && temps[k] < -0.45) ? 20 : 10;
+      for (let y = h + 1; y <= this.sea; y++) b[(y << 8) | (z << 4) | x] = (y === this.sea && temps[k] < -0.45) ? 20 : 10;
     }
     // caves: two noise sheets intersect into tunnels, plus deep caverns (sampled on a 4-block grid)
     const GY = Math.ceil((maxH + 2) / 4) + 1, G = 5;
@@ -1360,7 +1429,7 @@ class World {
       return lerp(a, bb, ty);
     };
     for (let z = 0; z < CS; z++) for (let x = 0; x < CS; x++) {
-      const k = (z << 4) | x, h = heights[k], wet = biomes[k] <= 1 || h <= SEA + 2;
+      const k = (z << 4) | x, h = heights[k], wet = biomes[k] <= 1 || h <= this.sea + 2;
       const lim = wet ? h - 6 : h;
       for (let y = 3; y <= lim; y++) {
         const i = (y << 8) | (z << 4) | x, cur = b[i];
@@ -1369,6 +1438,11 @@ class World {
         const w = 0.075 + (y < 30 ? 0.02 : 0);
         let carve = Math.abs(a) < w && Math.abs(bb) < w;
         if (!carve && y < 42) carve = tri(fc, x, y, z) > 0.62 - (42 - y) * 0.004;
+        if (this.generation >= 2 && y < h - 5) {
+          const cavern = tri(fc,x,y,z);
+          const depth = clamp((h-y-5)/24,0,1);
+          carve ||= cavern > 0.72 - 0.32*depth || (Math.abs(a) < 0.16 && Math.abs(bb) < 0.12 && depth > 0.45);
+        }
         if (carve) b[i] = y <= 10 ? 11 : 0;
       }
     }
@@ -1397,8 +1471,8 @@ class World {
       if (r > 0.05) continue;
       const inside = wx >= x0 && wx < x0 + 16 && wz >= z0 && wz < z0 + 16;
       const ci = inside ? { h: heights[((wz - z0) << 4) | (wx - x0)], b: biomes[((wz - z0) << 4) | (wx - x0)] } : this.colInfo(wx, wz);
-      if (ci.h <= SEA) continue;
-      const dens = [0, 0, 0.004, 0.045, 0.04, 0.006, 0.028, 0.003][ci.b];
+      if (ci.h <= this.sea) continue;
+      const dens = [0, 0, 0.004, 0.045, 0.04, 0.006, 0.028, 0.003, 0, 0.024][ci.b];
       if (r > dens) continue;
       if (inside) {
         const g = b[(ci.h << 8) | ((wz - z0) << 4) | (wx - x0)];
@@ -1406,7 +1480,7 @@ class World {
       }
       const tr = mulberry32((Math.imul(wx, 912931) ^ Math.imul(wz, 3214567) ^ S) | 0);
       if (ci.b === 5) { const hh = 1 + (tr() * 3 | 0); for (let y = 1; y <= hh; y++) place(wx, ci.h + y, wz, 25); continue; }
-      const type = ci.b === 6 || ci.b === 7 ? 2 : ci.b === 4 ? (tr() < 0.7 ? 1 : 0) : ci.b === 3 ? (tr() < 0.15 ? 1 : 0) : 0;
+      const type = ci.b === 9 || ci.b === 6 || ci.b === 7 ? 2 : ci.b === 4 ? (tr() < 0.7 ? 1 : 0) : ci.b === 3 ? (tr() < 0.15 ? 1 : 0) : 0;
       for (const [dx, dy, dz, id] of treeShape(type, tr)) place(wx + dx, ci.h + dy, wz + dz, id);
     }
     // ground plants
@@ -1427,13 +1501,12 @@ class World {
     const ed = this.edits.get(c.key);
     if (ed) for (const [i, v] of ed) { b[i] = v & 255; c.m[i] = v >> 8; }
     c.calcHM();
-    for (let i = 0; i < b.length; i++) { const d = BLOCKS[b[i]]; if (d.light && !d.fluid) c.lights.add(i); }
     this.chunks.set(c.key, c);
     this.markNeighborsDirty(cx, cz);
     return c;
   }
   markNeighborsDirty(cx, cz) {
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = this.chunk(cx + dx, cz + dz); if (n) n.dirty = true; }
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = this.chunk(cx + dx, cz + dz); if (n) { n.dirty = true; n.lightField = null; } }
   }
 
   // ---- edits ----
@@ -1441,20 +1514,26 @@ class World {
     if (y < 0 || y >= CH) return false;
     const c = this.chunk(x >> 4, z >> 4); if (!c) return false;
     const lx = x & 15, lz = z & 15, i = (y << 8) | (lz << 4) | lx;
-    const old = c.b[i];
+    const old = c.b[i], previous = c.m[i];
+    if (old === id && previous === meta) return true;
     c.b[i] = id; c.m[i] = meta;
     let ed = this.edits.get(c.key); if (!ed) { ed = new Map(); this.edits.set(c.key, ed); }
     ed.set(i, id | (meta << 8));
+    if (old === 50 && (previous & 4) && id !== 50) {
+      const [dx,dz] = DIRS4[previous & 3], step = previous & 8 ? -1 : 1;
+      const bx = x + dx*step, bz = z + dz*step;
+      if (!this.loaded(bx,bz)) this.generate(bx>>4,bz>>4);
+      if (this.get(bx,y,bz) === 50 && this.getM(bx,y,bz) === (previous ^ 8)) this.set(bx,y,bz,0);
+    }
     const oldTop = c.hm[(lz << 4) | lx];
     if (y >= oldTop) c.colHM(lx, lz);
     if (y >= c.maxY) c.maxY = Math.min(CH - 1, y + 1);
     const od = BLOCKS[old], nd = BLOCKS[id];
-    if (od.light && !od.fluid) { c.lights.delete(i); this.lightsDirty = true; }
-    if (nd.light && !nd.fluid) { c.lights.add(i); this.lightsDirty = true; }
-    const r = c.hm[(lz << 4) | lx] !== oldTop ? 5 : 1;
+    const r = od.opaque !== nd.opaque || od.light !== nd.light ? 15 : 1;
+    c.lightField = null;
     c.dirty = true;
     const wv = lx < r, ev = lx > 15 - r, nv = lz < r, sv = lz > 15 - r;
-    const dirt = (dx, dz) => { const n = this.chunk(c.cx + dx, c.cz + dz); if (n) n.dirty = true; };
+    const dirt = (dx, dz) => { const n = this.chunk(c.cx + dx, c.cz + dz); if (n) { n.dirty = true; n.lightField = null; } };
     if (wv) dirt(-1, 0); if (ev) dirt(1, 0); if (nv) dirt(0, -1); if (sv) dirt(0, 1);
     if (wv && nv) dirt(-1, -1); if (wv && sv) dirt(-1, 1); if (ev && nv) dirt(1, -1); if (ev && sv) dirt(1, 1);
     this.notify(x, y, z);
@@ -1517,6 +1596,9 @@ class World {
       if (m & 8) { if (below !== 49) this.set(x, y, z, 0, 0); }
       else if (this.get(x, y + 1, z) !== 49 || !BLOCKS[below].solid) this.breakNatural(x, y, z);
       return;
+    }
+    if (id === 50 && (this.getM(x,y,z) & 4) && !BLOCKS[below].solid) {
+      this.breakNatural(x,y,z); return;
     }
     if (id === 51) {
       const m = this.getM(x, y, z) & 3, [dx, dz] = DIRS4[m];
@@ -1649,9 +1731,9 @@ class World {
     for (let r = 0; r < 400; r += 8) for (let a = 0; a < 8; a++) {
       const x = Math.round(Math.cos(a * 0.785) * r), z = Math.round(Math.sin(a * 0.785) * r);
       const ci = this.colInfo(x, z);
-      if (ci.h > SEA + 1 && ci.b !== 7) return [x + 0.5, ci.h + 1, z + 0.5];
+      if (ci.h > this.sea + 1 && ci.b !== 7) return [x + 0.5, ci.h + 1, z + 0.5];
     }
-    return [0.5, 80, 0.5];
+    return [0.5, this.colInfo(0,0).h+1, 0.5];
   }
   // ---- save format ----
   serializeEdits() {
@@ -1684,6 +1766,93 @@ function panelBox(id, meta) {
   }
 }
 
+function torchBox(meta) {
+  const [dx,dz] = meta ? DIRS4[meta-1] : [0,0];
+  const lift = meta ? 3/16 : 0;
+  return [(7-5*dx)/16,lift,(7-5*dz)/16,(9-5*dx)/16,lift+10/16,(9-5*dz)/16];
+}
+
+// ---- 04b_light.js
+// Light can travel at most fourteen cells from a source. Include that halo
+// when baking a chunk so removing a source works across chunk boundaries.
+const LW = 48, LS = LW * LW;
+const lightScratch = {
+  solid: new Uint8Array(LS*(CH+3)),
+  sky: new Uint8Array(LS*(CH+3)),
+  block: new Uint8Array(LS*(CH+3)),
+  tops: new Int16Array(LS),
+  skyQueue: Array.from({length:16}, () => []),
+  blockQueue: Array.from({length:16}, () => []),
+};
+const lightSteps = [-1,1,-LW,LW,-LS,LS];
+const lightEmission = Uint8Array.from({length:256}, (_,id) => BLOCKS[id]?.light || 0);
+
+function spreadLight(field, solid, queues) {
+  for (let level=15; level>1; level--) {
+    const entries=queues[level];
+    for (const i of entries) {
+      if (field[i] !== level) continue;
+      for (const step of lightSteps) {
+        const j=i+step;
+        if (!solid[j] && field[j]<level-1) {
+          field[j]=level-1;
+          if (level>2) queues[level-1].push(j);
+        }
+      }
+    }
+    entries.length=0;
+  }
+}
+
+function bakeLight(world, c) {
+  if (c.lightField) return c.lightField;
+  const {solid,sky,block,tops,skyQueue,blockQueue}=lightScratch;
+  let height=c.maxY+1;
+  for (let dz=-1; dz<=1; dz++) for (let dx=-1; dx<=1; dx++)
+    height=Math.max(height,(world.chunk(c.cx+dx,c.cz+dz)?.maxY || 0)+1);
+  height=Math.min(height,CH);
+  const size=(height+3)*LS;
+  solid.fill(1,0,size); sky.fill(0,0,size); block.fill(0,0,size);
+  tops.fill(height);
+  for (let z=1; z<LW-1; z++) for (let x=1; x<LW-1; x++) {
+    const wx=c.cx*16+x-16, wz=c.cz*16+z-16, n=world.chunk(wx>>4,wz>>4);
+    if (!n) continue;
+    const col=(wz&15)*16+(wx&15), pos=z*LW+x, top=n.hm[col];
+    tops[pos]=top;
+    for (let y=0,i=LS+pos; y<=height; y++,i+=LS) {
+      const id=n.b[(y<<8)+col] || 0, emission=lightEmission[id];
+      solid[i]=T_OPQ[id];
+      if (y>top) sky[i]=15;
+      if (emission) { block[i]=emission; blockQueue[emission].push(i); }
+    }
+  }
+  // Only the edge of a sunlit column needs to enter the flood queue.
+  for (let z=1; z<LW-1; z++) for (let x=1; x<LW-1; x++) {
+    const i=z*LW+x, top=tops[i];
+    const low=Math.min(tops[i-1],tops[i+1],tops[i-LW],tops[i+LW]);
+    for (let y=low+1; y<=top; y++) {
+      const j=(y+1)*LS+i;
+      if (!solid[j]) { sky[j]=14; skyQueue[14].push(j); }
+    }
+  }
+  spreadLight(sky,solid,skyQueue);
+  spreadLight(block,solid,blockQueue);
+  const packed=new Uint8Array((height+2)*18*18);
+  for (let y=0; y<=height; y++) for (let z=-1; z<=16; z++) {
+    let out=pidx(-1,y,z), i=(y+1)*LS+(z+16)*LW+15;
+    for (let x=-1; x<=16; x++,i++,out++) packed[out]=sky[i]*16+block[i];
+  }
+  c.lightField=packed;
+  return packed;
+}
+function cellLight(world,x,y,z) {
+  x=Math.floor(x); y=Math.floor(y); z=Math.floor(z);
+  if (y<0) return 0;
+  const c=world.chunk(x>>4,z>>4);
+  if (!c || y>=CH) return 240;
+  return bakeLight(world,c)[pidx(x&15,y,z&15)] ?? 240;
+}
+
 // ---- 05_mesh.js
 // ---------- chunk mesher ----------
 // vertex: pos f32x3 | u16 v16 layer flags (u8x4) | sky ao shade 0 (u8x4)  => 20 bytes
@@ -1695,18 +1864,18 @@ const FL_ANIM = 1, FL_GLOW = 2, FL_SWAY = 4;
 class Emitter {
   constructor(n) { this.buf = new ArrayBuffer(n * VSTRIDE); this.f = new Float32Array(this.buf); this.u = new Uint8Array(this.buf); this.n = 0; }
   grow() { const nb = new ArrayBuffer(this.buf.byteLength * 2); new Uint8Array(nb).set(this.u); this.buf = nb; this.f = new Float32Array(nb); this.u = new Uint8Array(nb); }
-  v(x, y, z, u, v, layer, flags, sky, ao, shade) {
+  v(x, y, z, u, v, layer, flags, sky, ao, shade, block = 0) {
     if ((this.n + 1) * VSTRIDE > this.buf.byteLength) this.grow();
     const o = this.n * 5, b = o * 4 + 12;
     this.f[o] = x; this.f[o + 1] = y; this.f[o + 2] = z;
     this.u[b] = u; this.u[b + 1] = v; this.u[b + 2] = layer; this.u[b + 3] = flags;
-    this.u[b + 4] = sky; this.u[b + 5] = ao; this.u[b + 6] = shade; this.u[b + 7] = 0;
+    this.u[b + 4] = sky; this.u[b + 5] = ao; this.u[b + 6] = shade; this.u[b + 7] = block;
     this.n++;
   }
   take() { return this.u.slice(0, this.n * VSTRIDE); }
 }
 const EM_O = new Emitter(1 << 16), EM_W = new Emitter(1 << 14);
-const PB = new Uint8Array(PSZ), PM = new Uint8Array(PSZ), PS = new Uint8Array(PSZ);
+const PB = new Uint8Array(PSZ), PM = new Uint8Array(PSZ), PL = new Uint8Array(PSZ);
 
 const FACE = [
   { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], s: 0.72 },
@@ -1764,25 +1933,8 @@ function meshChunk(world, c) {
     }
   }
   for (let z = -1; z <= 16; z++) for (let x = -1; x <= 16; x++) PB[pidx(x, -1, z)] = 12;
-  // skylight from height maps (open sky = 15, fading 3 per block sideways under overhangs)
-  const HW = 26, H = new Int16Array(HW * HW);
-  for (let z = -5; z <= 20; z++) for (let x = -5; x <= 20; x++) {
-    const n = world.chunk(cx + Math.floor(x / 16), cz + Math.floor(z / 16));
-    H[(z + 5) * HW + x + 5] = n ? n.hm[(((z + 16) & 15) << 4) | ((x + 16) & 15)] : 0;
-  }
-  for (let z = -1; z <= 16; z++) for (let x = -1; x <= 16; x++) {
-    const th = [H[(z + 5) * HW + x + 5], 999, 999, 999, 999];
-    for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
-      const d = Math.abs(dx) + Math.abs(dz); if (d === 0 || d > 4) continue;
-      const h = H[(z + dz + 5) * HW + x + dx + 5];
-      for (let k = d; k <= 4; k++) if (h < th[k]) th[k] = h;
-    }
-    for (let k = 1; k <= 4; k++) if (th[k] > th[k - 1]) th[k] = th[k - 1];
-    let pi = pidx(x, -1, z);
-    for (let y = -1; y <= CH; y++, pi += PW * PW) {
-      PS[pi] = y > th[0] ? 15 : y > th[1] ? 12 : y > th[2] ? 9 : y > th[3] ? 6 : y > th[4] ? 3 : 0;
-    }
-  }
+  PL.fill(240);
+  PL.set(bakeLight(world,c));
   EM_O.n = 0; EM_W.n = 0;
   const maxY = Math.min(CH - 1, c.maxY + 1);
   for (let y = 0; y <= maxY; y++) for (let z = 0; z < 16; z++) {
@@ -1798,12 +1950,6 @@ function meshChunk(world, c) {
   return { o: EM_O.take(), w: EM_W.take(), no: EM_O.n / 4, nw: EM_W.n / 4 };
 }
 
-function skyAvg(pi, f, k) {
-  let s = PS[pi + f.no], n = 1;
-  const a = f.ao[k];
-  for (let j = 0; j < 3; j++) { const q = pi + a[j]; if (!T_OPQ[PB[q]]) { s += PS[q]; n++; } }
-  return Math.round(s / n * 17);
-}
 function cubeBlock(id, x, y, z, pi, liquid) {
   const faces = FACES_OF[id], meta = PM[pi], flags = T_FLAG[id];
   const em = liquid && T_WATER[id] ? EM_W : EM_O;
@@ -1824,39 +1970,46 @@ function cubeBlock(id, x, y, z, pi, liquid) {
     }
     let layer = faces[fi];
     if (T_FACING[id] && fi !== 2 && fi !== 3) layer = fi === FRONT_FACE[meta & 3] ? faces[4] : faces[0];
-    const ao = [3, 3, 3, 3], sk = [0, 0, 0, 0];
+    const ao = [3, 3, 3, 3], light = PL[pi+f.no];
+    const logAxis = BLOCKS[id].log ? meta : 0;
+    const endFace = logAxis === 1 ? fi < 2 : fi >= 4;
+    if (logAxis) layer = endFace ? faces[2] : faces[0];
     for (let k = 0; k < 4; k++) {
       const a = f.ao[k];
       if (!liquid) {
         const s1 = T_OPQ[PB[pi + a[0]]], s2 = T_OPQ[PB[pi + a[1]]], cr = T_OPQ[PB[pi + a[2]]];
         ao[k] = s1 && s2 ? 0 : 3 - (s1 + s2 + cr);
       }
-      sk[k] = skyAvg(pi, f, k);
     }
     const flip = ao[0] + ao[2] < ao[1] + ao[3];
     for (let j = 0; j < 4; j++) {
       const k = flip ? (j + 1) & 3 : j, c = f.c[k];
       const cy = c[1] ? top : 0;
       const vv = (fi === 2 || fi === 3) ? UVS[k][1] : (c[1] ? top : 0);
-      em.v(x + c[0], y + cy, z + c[2], UVS[k][0] * 16, Math.round(vv * 16), layer, flags, sk[k], ao[k], f.sh);
+      let u = UVS[k][0], v = vv;
+      if (logAxis && !endFace) {
+        v = c[logAxis === 1 ? 0 : 2];
+        u = fi === 2 || fi === 3 ? c[logAxis === 1 ? 2 : 0] : cy;
+      }
+      em.v(x+c[0],y+cy,z+c[2],u*16,Math.round(v*16),layer,flags,(light>>4)*17,ao[k],f.sh,light&15);
     }
   }
 }
 function crossBlock(id, x, y, z, pi) {
   let layer = FACES_OF[id][0];
   if (id === 48) layer = TILE['wheat' + Math.min(3, PM[pi] >> 1)];
-  const sky = PS[pi] * 17, flags = T_FLAG[id];
+  const sky = (PL[pi] >> 4) * 17, flags = T_FLAG[id];
   const quads = [[0.15, 0.15, 0.85, 0.85], [0.85, 0.15, 0.15, 0.85]];
   for (const [ax, az, bx, bz] of quads) {
     const P = [[ax, 0, az, 0, 0], [bx, 0, bz, 16, 0], [bx, 1, bz, 16, 16], [ax, 1, az, 0, 16]];
     for (const order of [[0, 1, 2, 3], [1, 0, 3, 2]]) for (const k of order) {
       const p = P[k];
-      EM_O.v(x + p[0], y + p[1], z + p[2], p[3], p[4], layer, p[1] ? flags : flags & ~FL_SWAY, sky, 3, 230);
+      EM_O.v(x + p[0], y + p[1], z + p[2], p[3], p[4], layer, p[1] ? flags : flags & ~FL_SWAY, sky, 3, 230, PL[pi]&15);
     }
   }
 }
 // boxes with uv taken from position (torch, door, ladder, bed)
-function emitBox(x, y, z, b, layers, sky, flags, pi) {
+function emitBox(x, y, z, b, layers, sky, flags, pi, bedDir = -1) {
   const [x0, y0, z0, x1, y1, z1] = b;
   for (let fi = 0; fi < 6; fi++) {
     const f = FACE[fi];
@@ -1870,15 +2023,19 @@ function emitBox(x, y, z, b, layers, sky, flags, pi) {
       if (fi < 2) { u = fi === 0 ? 1 - pz : pz; v = py; }
       else if (fi < 4) { u = px; v = fi === 2 ? 1 - pz : pz; }
       else { u = fi === 4 ? px : 1 - px; v = py; }
-      EM_O.v(x + px, y + py, z + pz, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh);
+      if (fi === 2 && bedDir >= 0) {
+        const [dx,dz] = DIRS4[bedDir];
+        v = dx > 0 ? px : dx < 0 ? 1-px : dz > 0 ? pz : 1-pz;
+        u = dx ? pz : px;
+      }
+      EM_O.v(x + px, y + py, z + pz, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh, PL[pi]&15);
     }
   }
 }
 function boxBlock(id, x, y, z, pi, shape) {
-  const meta = PM[pi], sky = PS[pi] * 17, flags = T_FLAG[id];
+  const meta = PM[pi], sky = (PL[pi] >> 4) * 17, flags = T_FLAG[id];
   if (shape === 3) {
-    let b = [7 / 16, 0, 7 / 16, 9 / 16, 10 / 16, 9 / 16];
-    if (meta > 0) { const [dx, dz] = DIRS4[meta - 1]; b = [b[0] - dx * 5 / 16, 3 / 16, b[2] - dz * 5 / 16, b[3] - dx * 5 / 16, 13 / 16, b[5] - dz * 5 / 16]; }
+    const b = torchBox(meta);
     const t = TILE.torch;
     emitBox(x, y, z, b, [t, t, t, t, t, t], sky, flags, pi);
   } else if (shape === 4) {
@@ -1887,7 +2044,17 @@ function boxBlock(id, x, y, z, pi, shape) {
     emitBox(x, y, z, b, [t, t, t, t, t, t], sky, flags, pi);
   } else if (shape === 5) {
     const f = FACES_OF[id];
-    emitBox(x, y, z, [0, 0, 0, 1, 9 / 16, 1], f, sky, flags, pi);
+    if (!(meta & 4)) { emitBox(x,y,z,[0,0,0,1,9/16,1],f,sky,flags,pi); return; }
+    const head = !!(meta & 8), dir = meta & 3, [dx,dz] = DIRS4[dir];
+    const sides = Array(6).fill(TILE.bed_quilt);
+    sides[2] = head ? TILE.bed_top : TILE.bed_quilt;
+    emitBox(x,y,z,[0,3/16,0,1,9/16,1],sides,sky,flags,pi,dir);
+    const wood = Array(6).fill(TILE.planks);
+    for (const side of [0,13/16]) {
+      const end = (dx || dz)*(head ? 1 : -1)>0 ? 13/16 : 0;
+      const lx = dx ? end : side, lz = dz ? end : side;
+      emitBox(x,y,z,[lx,0,lz,lx+3/16,3/16,lz+3/16],wood,sky,flags,pi);
+    }
   }
 }
 
@@ -1911,7 +2078,7 @@ const VS_CHUNK = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 a_pos; layout(location=1) in vec4 a_dat; layout(location=2) in vec4 a_lit;
 uniform mat4 u_vp; uniform vec3 u_off; uniform vec3 u_org; uniform float u_time; uniform vec3 u_skyCol;
-uniform vec4 u_lights[24]; uniform int u_nl; uniform float u_fogNear; uniform float u_fogFar; uniform float u_amb;
+uniform float u_fogNear; uniform float u_fogFar; uniform float u_amb;
 out vec3 v_uv; out vec3 v_col; out float v_fog;
 void main(){
   vec3 p = a_pos + u_off;
@@ -1924,9 +2091,7 @@ void main(){
   float sky = a_lit.x / 255.0; sky = sky * sky;
   float ao = 0.42 + 0.58 * (a_lit.y / 3.0);
   float sh = a_lit.z / 255.0;
-  float bl = 0.0;
-  for (int i = 0; i < 24; i++) { if (i >= u_nl) break; float d = distance(p, u_lights[i].xyz); bl = max(bl, clamp(1.0 - d / u_lights[i].w, 0.0, 1.0)); }
-  bl = pow(bl, 1.3);
+  float bl = pow(a_lit.w / 15.0, 1.3);
   vec3 col = max(u_skyCol * sky, vec3(1.0, 0.83, 0.62) * bl);
   col = max(col, vec3(u_amb));
   if ((fl & 2) != 0) { col = vec3(1.0); ao = 1.0; sh = max(sh, 0.9); }
@@ -1968,7 +2133,7 @@ void main(){
     vec3 q = floor(d * 170.0); float hs = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     if (hs > 0.9972) col += vec3(u_night * (hs - 0.9972) * 330.0);
   }
-  float tt = (128.0 - u_cam.y) / d.y;
+  float tt = (224.0 - u_cam.y) / d.y;
   if (tt > 0.0 && tt < 1400.0) {
     vec2 cp = u_cam.xz + d.xz * tt + vec2(u_time * 1.2, u_time * 0.3);
     vec2 cell = floor(cp / 12.0);
@@ -2139,7 +2304,7 @@ function boxVisible(planes, x0, y0, z0, x1, y1, z1) {
 }
 
 // ---- per-frame drawing ----
-const R = { vp: null, proj: null, view: null, planes: null, fogCol: [0, 0, 0], fogNear: 60, fogFar: 90, cam: [0, 0, 0], lights: new Float32Array(24 * 4), nl: 0, skyCol: [1, 1, 1], amb: 0.05 };
+const R = { vp: null, proj: null, view: null, planes: null, fogCol: [0, 0, 0], fogNear: 60, fogFar: 90, cam: [0, 0, 0], skyCol: [1, 1, 1], amb: 0.05 };
 
 function drawWorld(world, cam, env) {
   const { cx, cy, cz } = cam;
@@ -2163,7 +2328,6 @@ function drawWorld(world, cam, env) {
   gl.uniformMatrix4fv(P.u.u_vp, false, R.vp);
   gl.uniform1f(P.u.u_time, env.time);
   gl.uniform3fv(P.u.u_skyCol, R.skyCol);
-  gl.uniform4fv(P.u.u_lights, R.lights); gl.uniform1i(P.u.u_nl, R.nl);
   gl.uniform1f(P.u.u_fogNear, R.fogNear); gl.uniform1f(P.u.u_fogFar, R.fogFar);
   gl.uniform3fv(P.u.u_fogCol, R.fogCol); gl.uniform1f(P.u.u_amb, R.amb);
   gl.uniform1f(P.u.u_alpha, 0.35); gl.uniform1f(P.u.u_opacity, 1);
@@ -2304,17 +2468,8 @@ function inBlock(world, e, pred) {
 // light multiplier for a world position (sky from height maps, torches from the light list)
 let CAM = { cx: 0, cy: 0, cz: 0 };
 function lightAt(world, x, y, z) {
-  const fx = Math.floor(x), fz = Math.floor(z);
-  let s = y >= world.topY(fx, fz) + 1 ? 1 : 0;
-  if (!s) for (const [dx, dz] of DIRS4) if (y >= world.topY(fx + dx * 2, fz + dz * 2) + 1) { s = 0.45; break; }
-  s *= s;
-  let bl = 0;
-  const px = x - CAM.cx, py = y - CAM.cy, pz = z - CAM.cz;
-  for (let i = 0; i < R.nl; i++) {
-    const L = R.lights, d = Math.hypot(px - L[i * 4], py - L[i * 4 + 1], pz - L[i * 4 + 2]);
-    bl = Math.max(bl, clamp(1 - d / L[i * 4 + 3], 0, 1));
-  }
-  bl = Math.pow(bl, 1.3);
+  const packed=cellLight(world,x,y,z);
+  const s=((packed>>4)/15)**2, bl=((packed&15)/15)**1.3;
   return [Math.max(R.skyCol[0] * s, bl, R.amb), Math.max(R.skyCol[1] * s, bl * 0.83, R.amb), Math.max(R.skyCol[2] * s, bl * 0.62, R.amb)];
 }
 
@@ -2347,21 +2502,34 @@ class ItemEnt {
 // ---------- creatures ----------
 const PX = 1 / 16;
 const MOBS = {
-  fluffhorn: {
+  sheep: {
     hp: 8, speed: 1.3, hw: 0.45, h: 1.3, hostile: false, scale: 1,
     drops: r => [[261, 1 + (r() * 2 | 0)], [36, 1]],
     parts: () => {
-      const W = TILE.fh_wool, F = TILE.fh_face, S = TILE.fh_skin, L = TILE.fh_leg, Hn = TILE.fh_horn;
+      const W = TILE.fh_wool, F = TILE.fh_face, S = TILE.fh_skin, L = TILE.fh_leg;
       return [
         { k: 'fh_body', b: [-5, -5, -8, 5, 5, 8], t: [W, W, W, W, W, W], p: [0, 13, 0] },
         { k: 'fh_head', b: [-3.5, -3.5, -6, 3.5, 3.5, 0], t: [S, S, W, S, S, F], p: [0, 16, -7], a: 'head' },
-        { k: 'fh_hornL', b: [-5.5, 1.5, -4, -3.5, 5, -2], t: [Hn, Hn, Hn, Hn, Hn, Hn], p: [0, 16, -7], a: 'head' },
-        { k: 'fh_hornR', b: [3.5, 1.5, -4, 5.5, 5, -2], t: [Hn, Hn, Hn, Hn, Hn, Hn], p: [0, 16, -7], a: 'head' },
         { k: 'fh_leg', b: [-2, -8, -2, 2, 0, 2], t: [L, L, S, L, L, L], p: [-3, 8, -5], a: 'legA' },
         { k: 'fh_leg', b: [-2, -8, -2, 2, 0, 2], t: [L, L, S, L, L, L], p: [3, 8, -5], a: 'legB' },
         { k: 'fh_leg', b: [-2, -8, -2, 2, 0, 2], t: [L, L, S, L, L, L], p: [-3, 8, 5], a: 'legB' },
         { k: 'fh_leg', b: [-2, -8, -2, 2, 0, 2], t: [L, L, S, L, L, L], p: [3, 8, 5], a: 'legA' },
       ];
+    },
+  },
+  pig: {
+    hp: 10, speed: 1.25, hw: 0.44, h: 0.93, hostile: false, scale: 1,
+    drops: r => [[261,1 + (r()*3|0)]],
+    parts: () => {
+      const skin = Array(6).fill(TILE.pig_skin), face = [...skin];
+      face[5] = TILE.pig_face;
+      const parts = [
+        {k:'pig_body', b:[-5,-4,-8,5,4,8], t:skin, p:[0,10,0]},
+        {k:'pig_head', b:[-4,-4,-6,4,4,0], t:face, p:[0,11,-7], a:'head'},
+      ];
+      for (const x of [-3,3]) for (const z of [-5,5])
+        parts.push({k:'pig_leg', b:[-2,-6,-2,2,0,2], t:skin, p:[x,6,z], a:x*z>0?'legA':'legB'});
+      return parts;
     },
   },
   gloom: {
@@ -2554,10 +2722,7 @@ class Particles {
 function selBox(id, meta) {
   const d = BLOCKS[id];
   if (d.shape === 'cross') return [0.15, 0, 0.15, 0.85, id === 26 ? 0.8 : 0.9, 0.85];
-  if (d.shape === 'torch') {
-    if (meta > 0) { const [dx, dz] = DIRS4[meta - 1]; return [0.4 - dx * 0.31, 0.2, 0.4 - dz * 0.31, 0.6 - dx * 0.31, 0.82, 0.6 - dz * 0.31]; }
-    return [0.4, 0, 0.4, 0.6, 0.65, 0.6];
-  }
+  if (d.shape === 'torch') return torchBox(meta);
   if (d.shape === 'panel') return panelBox(id, meta);
   if (d.shape === 'bed') return [0, 0, 0, 1, 0.5625, 1];
   if (d.shape === 'liquid') return [0, 0, 0, 1, 0.875, 1];
@@ -2568,12 +2733,20 @@ function raycast(world, ox, oy, oz, dx, dy, dz, maxD, fluids) {
   const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
   const tdx = Math.abs(1 / dx), tdy = Math.abs(1 / dy), tdz = Math.abs(1 / dz);
   let tx = (sx > 0 ? x + 1 - ox : ox - x) * tdx, ty = (sy > 0 ? y + 1 - oy : oy - y) * tdy, tz = (sz > 0 ? z + 1 - oz : oz - z) * tdz;
+  if (!dx) tx = Infinity; if (!dy) ty = Infinity; if (!dz) tz = Infinity;
   let n = [0, 0, 0], t = 0;
   for (let i = 0; i < 64 && t <= maxD; i++) {
     const id = world.get(x, y, z);
     if (id) {
       const d = BLOCKS[id];
-      if (!d.fluid || (fluids && world.getM(x, y, z) === 0)) return { x, y, z, n, id, t };
+      const meta = world.getM(x, y, z);
+      if (!d.fluid || (fluids && meta === 0)) {
+        if (d.shape === 'cube') return { x, y, z, n, id, t };
+        const box = selBox(id, meta);
+        const face = [...n];
+        const dist = rayBox(ox-x, oy-y, oz-z, dx, dy, dz, box, face);
+        if (dist >= 0 && dist <= maxD) return { x, y, z, n: face, id, t: dist };
+      }
     }
     if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; n = [-sx, 0, 0]; }
     else if (ty < tz) { y += sy; t = ty; ty += tdy; n = [0, -sy, 0]; }
@@ -2581,13 +2754,14 @@ function raycast(world, ox, oy, oz, dx, dy, dz, maxD, fluids) {
   }
   return null;
 }
-function rayBox(ox, oy, oz, dx, dy, dz, b) {
+function rayBox(ox, oy, oz, dx, dy, dz, b, normal) {
   let t0 = 0, t1 = 1e9;
   const o = [ox, oy, oz], d = [dx, dy, dz];
   for (let a = 0; a < 3; a++) {
     if (Math.abs(d[a]) < 1e-9) { if (o[a] < b[a] || o[a] > b[a + 3]) return -1; continue; }
     let ta = (b[a] - o[a]) / d[a], tb = (b[a + 3] - o[a]) / d[a];
     if (ta > tb) [ta, tb] = [tb, ta];
+    if (normal && ta > t0) { normal.fill(0); normal[a] = d[a] > 0 ? -1 : 1; }
     t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
     if (t0 > t1) return -1;
   }
@@ -2894,6 +3068,17 @@ class Player {
     }
     if (id === 51) { if (hit.n[1] !== 0) return false; meta = dirIndex(hit.n[0], hit.n[2]); }
     if (d.facing) meta = towardPlayer();
+    if (d.log) meta = hit.n[0] ? 1 : hit.n[2] ? 2 : 0;
+    let head;
+    if (id === 50) {
+      const [dx,,dz] = this.look();
+      const facing = Math.abs(dx) > Math.abs(dz) ? dirIndex(dx,0) : dirIndex(0,dz);
+      meta = 4 | facing; // bit 2 distinguishes paired beds from legacy single beds
+      const [sx,sz] = DIRS4[facing];
+      head = [x+sx,y,z+sz];
+      if (!w.loaded(head[0],head[2]) || !BLOCKS[w.get(...head)].replace) return false;
+      if (!BLOCKS[below].solid || !BLOCKS[w.get(head[0],y-1,head[2])].solid) return false;
+    }
     if (BLOCKS[id].leaf) meta = 1;
     if (id === 49) {
       if (!BLOCKS[w.get(x, y + 1, z)].replace || !BLOCKS[below].solid) return false;
@@ -2901,10 +3086,12 @@ class Player {
     }
     if (d.solid) { // don't place inside creatures
       const b = id === 49 ? [x, y, z, x + 1, y + 2, z + 1] : [x, y, z, x + 1, y + 1, z + 1];
+      if (head) { b[0] = Math.min(x,head[0]); b[2] = Math.min(z,head[2]); b[3] = Math.max(x,head[0])+1; b[4] = y+0.5625; b[5] = Math.max(z,head[2])+1; }
       const hits = (e) => b[3] > e.x - e.hw && b[0] < e.x + e.hw && b[4] > e.y && b[1] < e.y + e.h && b[5] > e.z - e.hw && b[2] < e.z + e.hw;
       if (hits(this) || g.mobs.some(hits)) return false;
     }
     w.set(x, y, z, id, meta);
+    if (head) w.set(...head, id, meta | 8);
     if (id === 49) w.set(x, y + 1, z, 49, meta | 8);
     this.useHeld(g); sfx('place', d.snd); this.swing = 1;
     return true;
@@ -3538,12 +3725,14 @@ function sfx(kind, arg) {
     case 'craft': nz(0.08, 900, 2, 0.25); tn(600, 800, 0.08, 'triangle', 0.06, 0.04); break;
     case 'attack': nz(0.08, 1800, 0.8, 0.18); break;
     case 'mobhurt':
-      if (arg === 'fluffhorn') tn(420, 300, 0.25, 'triangle', 0.12);
+      if (arg === 'pig') tn(160, 86, 0.16, 'triangle', 0.13);
+      else if (arg === 'sheep') tn(420, 300, 0.25, 'triangle', 0.12);
       else if (arg === 'gloom') tn(160, 80, 0.3, 'sawtooth', 0.08);
       else tn(1200, 700, 0.12, 'square', 0.05);
       break;
     case 'mob':
-      if (arg === 'fluffhorn') { tn(330, 300, 0.35, 'triangle', 0.06); tn(345, 290, 0.3, 'sine', 0.04, 0.12); }
+      if (arg === 'pig') { tn(145, 86, 0.17, 'triangle', 0.1); tn(130, 80, 0.13, 'triangle', 0.08, 0.18); }
+      else if (arg === 'sheep') { tn(330, 300, 0.35, 'triangle', 0.06); tn(345, 290, 0.3, 'sine', 0.04, 0.12); }
       else if (arg === 'gloom') { tn(110, 80, 0.8, 'sawtooth', 0.035); nz(0.6, 200, 1, 0.05, 'lowpass'); }
       else { for (let i = 0; i < 5; i++) tn(2200, 1800, 0.03, 'square', 0.02, i * 0.06); }
       break;
@@ -3651,8 +3840,8 @@ class Game {
     this.world = null; this.player = new Player(); this.mobs = []; this.items = []; this.parts = new Particles();
     this.mode = 0; this.difficulty = 2; this.time = 1000; this.totalTime = 1000; this.daylight = 1;
     this.titleMode = true; this.camMode = 0; this.fps = 60; this.stats = { mined: 0, kills: 0 }; this.worldId = null;
-    this.worldName = ''; this.worldCount = 0; this.tickAcc = 0; this.spawnT = 0; this.saveT = 0; this.lightT = 0; this.unloadT = 0;
-    this.lightSrc = []; this.offsets = []; this.offR = -1; this.loading = null; this.sleeping = 0; this.digT = 0; this.titleAng = 0;
+    this.worldName = ''; this.worldCount = 0; this.tickAcc = 0; this.spawnT = 0; this.saveT = 0; this.unloadT = 0;
+    this.offsets = []; this.offR = -1; this.loading = null; this.sleeping = 0; this.digT = 0; this.titleAng = 0;
     this.ui = new UI(this);
     this.applySettings();
   }
@@ -3676,11 +3865,11 @@ class Game {
   }
 
   // ---- worlds ----
-  setupWorld(seed) {
+  setupWorld(seed, generation = 2) {
     if (this.world) for (const c of this.world.chunks.values()) freeChunk(c);
-    this.world = new World(seed);
+    this.world = new World(seed, generation);
     this.world.onBreak = (x, y, z, id, m) => { if (this.mode === 0) this.dropsFor(id, m, x, y, z); };
-    this.mobs = []; this.items = []; this.parts.list = []; this.lightSrc = [];
+    this.mobs = []; this.items = []; this.parts.list = [];
   }
   startTitle() {
     this.titleMode = true; this.worldId = null;
@@ -3703,7 +3892,7 @@ class Game {
     const d = await Store.get(id);
     if (!d) { this.toast('Could not load that world'); return; }
     this.titleMode = false; this.worldId = d.id; this.worldName = d.name;
-    this.setupWorld(d.seed);
+    this.setupWorld(d.seed, d.generation || 1);
     this.world.loadEdits(d.edits || {});
     for (const [k, v] of d.chests || []) this.world.chests.set(k, v);
     for (const [k, v] of d.furnaces || []) this.world.furnaces.set(k, v);
@@ -3722,7 +3911,7 @@ class Game {
     if (!this.world || this.titleMode || !this.worldId) return;
     const p = this.player;
     const data = {
-      id: this.worldId, name: this.worldName, seed: this.world.seed, mode: this.mode, difficulty: this.difficulty, time: this.time, totalTime: this.totalTime,
+      id: this.worldId, name: this.worldName, seed: this.world.seed, generation: this.world.generation, mode: this.mode, difficulty: this.difficulty, time: this.time, totalTime: this.totalTime,
       stats: this.stats, edits: this.world.serializeEdits(), chests: [...this.world.chests], furnaces: [...this.world.furnaces],
       player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, sat: p.sat, air: p.air, inv: p.inv, armor: p.armor, sel: p.sel, spawn: p.spawn, flying: p.flying },
     };
@@ -3798,7 +3987,7 @@ class Game {
     p.spawn = [x + 0.5, y + 1, z + 0.5];
     if (this.time < 12500 || this.time > 23400) { this.toast('Spawn point set. You can only sleep at night.'); return; }
     if (this.mobs.some(m => m.T.hostile && Math.hypot(m.x - p.x, m.z - p.z) < 8) && this.mode === 0) { this.toast('You may not rest, creatures are nearby'); return; }
-    this.sleeping = 2.6; $('#ov-fade').style.opacity = 1; this.toast('Sweet dreams…');
+    this.sleeping = 2.6; $('#ov-fade').style.opacity = 1; this.toast('Sweet dreamsâ€¦');
   }
   die(kind) {
     const p = this.player;
@@ -3830,7 +4019,7 @@ class Game {
     const ready = (cx, cz) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!w.chunk(cx + dx, cz + dz)) return false; return true; };
     // re-mesh edited chunks near the player first
     for (const [dx, dz, d2] of this.offsets) {
-      if (d2 > 8) break;
+      if (d2 > 8 || performance.now()-t0 > budget) break;
       const c = w.chunk(pcx + dx, pcz + dz);
       if (c && c.dirty && c.mesh && ready(c.cx, c.cz)) { uploadChunk(c, meshChunk(w, c)); c.dirty = false; }
     }
@@ -3856,20 +4045,6 @@ class Game {
     }
     return pending;
   }
-  gatherLights() {
-    const w = this.world, p = this.player, pcx = Math.floor(p.x) >> 4, pcz = Math.floor(p.z) >> 4;
-    const L = [];
-    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
-      const c = w.chunk(pcx + dx, pcz + dz); if (!c || !c.lights.size) continue;
-      for (const i of c.lights) {
-        const x = c.cx * 16 + (i & 15), z = c.cz * 16 + ((i >> 4) & 15), y = i >> 8;
-        L.push([x + 0.5, y + 0.5, z + 0.5, BLOCKS[c.b[i]].light - 1, (x - p.x) ** 2 + (y - p.y) ** 2 + (z - p.z) ** 2]);
-      }
-    }
-    L.sort((a, b) => a[4] - b[4]);
-    this.lightSrc = L.slice(0, 24);
-  }
-
   // ---- rays from the screen ----
   screenRay(pt) {
     let nx = 0, ny = 0;
@@ -3961,7 +4136,12 @@ class Game {
         const y = w.topY(x, z);
         if (w.get(x, y, z) === 2 && !w.get(x, y + 1, z) && !BLOCKS[w.get(x, y + 2, z)].solid) {
           const n = 2 + (Math.random() * 3 | 0);
-          for (let i = 0; i < n; i++) this.mobs.push(new Mob('fluffhorn', x + 0.5 + (Math.random() - 0.5) * 4, y + 1, z + 0.5 + (Math.random() - 0.5) * 4));
+          const type = Math.random() < 0.5 ? 'sheep' : 'pig';
+          for (let i = 0; i < n; i++) {
+            const bx = x + (Math.random()*5|0)-2, bz = z + (Math.random()*5|0)-2, by = w.topY(bx,bz);
+            if (w.get(bx,by,bz) === 2 && !BLOCKS[w.get(bx,by+1,bz)].solid && !BLOCKS[w.get(bx,by+2,bz)].solid)
+              this.mobs.push(new Mob(type,bx+0.5,by+1,bz+0.5));
+          }
         }
       }
     }
@@ -3974,7 +4154,8 @@ class Game {
       const below = w.get(x, y - 1, z), here = BLOCKS[w.get(x, y, z)], up = BLOCKS[w.get(x, y + 1, z)];
       if (!BLOCKS[below].solid || below === 12 || here.solid || up.solid || here.fluid || up.fluid) return false;
       if (y > w.topY(x, z)) { if (this.daylight > 0.3) return false; }   // open sky: only at night
-      if (this.lightSrc.some(l => Math.hypot(l[0] - x, l[1] - y, l[2] - z) < l[3])) return false;   // torches keep it bright
+      const light = cellLight(w,x,y,z);
+      if ((light & 15) > 0 || (light >> 4)*this.daylight > 7) return false;
       return Math.hypot(x - p.x, z - p.z) >= 24 || Math.abs(y - p.y) > 12;
     };
     for (let tries = 0; tries < 3; tries++) {
@@ -4039,9 +4220,6 @@ class Game {
     R.fogNear = env.underwater ? 0 : inLava ? 0 : far * 0.62; R.fogFar = env.underwater ? 18 : inLava ? 2 : far;
     if (inLava) env.underwater = true;
     $('#ov-water').style.opacity = env.underwater && !inLava ? 1 : 0;
-    // lights to camera space
-    R.nl = this.lightSrc.length;
-    for (let i = 0; i < R.nl; i++) { const l = this.lightSrc[i]; R.lights[i * 4] = l[0] - cx; R.lights[i * 4 + 1] = l[1] - cy; R.lights[i * 4 + 2] = l[2] - cz; R.lights[i * 4 + 3] = l[3]; }
     const vis = drawWorld(this.world, CAM, env);
     entBegin();
     for (const m of this.mobs) if (Math.hypot(m.x - cx, m.z - cz) < far) m.draw(this);
@@ -4121,7 +4299,6 @@ class Game {
           let y = Math.floor(p.y);
           while (y < CH - 2 && (BLOCKS[this.world.get(Math.floor(p.x), y, Math.floor(p.z))].solid || BLOCKS[this.world.get(Math.floor(p.x), y + 1, Math.floor(p.z))].solid)) y++;
           p.y = y; p.peakY = y;
-          this.gatherLights();
         }
       } else this.stream(this.titleMode ? 10 : 7);
       if (this.titleMode) {
@@ -4156,8 +4333,6 @@ class Game {
         }
         musicTick(dt, this.daylight < 0.3);
       }
-      this.lightT -= dt;
-      if (this.lightT <= 0 || this.world.lightsDirty) { this.lightT = 0.5; this.world.lightsDirty = false; this.gatherLights(); }
       if (!this.loading) this.render();
     }
     this.ui.update(dt);
