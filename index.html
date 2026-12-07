@@ -878,15 +878,32 @@ function logTop(name, inner, barkc) {
     }
   });
 }
-function leaves(name, base) {
+// Leaves: a deep shaded layer with pinholes of light, then overlapping leaf clusters lit from the top left.
+function leaves(name, base, needles) {
   tile(name, p => {
-    p.clear();
-    for (let i = 0; i < 48; i++) {
-      const x = p.r()*16|0, y = p.r()*16|0;
-      const c = mulc(base, 0.65+p.r()*0.46);
-      for (const [dx,dy] of [[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2]]) {
-        p.set((x+dx)&15,(y+dy)&15, mulc(c,dy === 0 ? 1.2 : 1));
+    const cover = new Uint8Array(TS * TS);
+    const at = (x, y) => (((y + TS) & 15) * TS + ((x + TS) & 15));
+    p.fill(mulc(base, 0.38), 0.12);
+    const stamps = needles ? 40 : 34;
+    for (let i = 0; i < stamps; i++) {
+      const x = p.r() * 16 | 0, y = p.r() * 16 | 0, k = 0.72 + p.r() * 0.5;
+      let c = mulc(base, k);
+      if (p.r() < 0.18) c = mixc(c, [196, 190, 70], 0.3);   // a few sunlit yellow-green leaves
+      const shape = needles ? [[0, 0], [0, 1], [0, 2], [1, 1], [-1, 1]] : [[0, 0], [-1, 1], [0, 1], [1, 1], [-1, 2], [0, 2], [1, 2], [0, 3]];
+      for (const [dx, dy] of shape) {
+        const top = dy === 0 || (dy === 1 && dx < 0), bot = dy >= (needles ? 2 : 3) || (dx > 0 && dy > 1);
+        p.set((x + dx) & 15, (y + dy) & 15, mulc(c, top ? 1.32 : bot ? 0.66 : 1.0));
+        cover[at(x + dx, y + dy)] = 1;
       }
+      if (!needles) { const vi = at(x, y + 1); const vc = p.get(x, y + 1); p.set(x & 15, (y + 1) & 15, mulc(vc, 0.82)); }   // a vein down the middle
+    }
+    // pinholes of sky where nothing grew
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) if (!cover[at(x, y)] && p.r() < 0.5) p.set(x, y, [0, 0, 0], 0);
+    // dark rim around the holes so the leaves read as thick
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      if (p.alpha(x, y) === 0) continue;
+      let hole = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (p.alpha((x + dx) & 15, (y + dy) & 15) === 0) hole++;
+      if (hole) p.set(x, y, mulc(p.get(x, y), 0.8));
     }
   });
 }
@@ -919,7 +936,7 @@ function buildTiles() {
   tile('white', p => p.fill([255, 255, 255], 0));   // vertex-coloured voxel models sample this
   tile('stone', stoneBase);
   tile('dirt', dirtBase);
-  tile('grass_top', p => { p.fill(C.grass, 0.045); strokes(p, 24, 4, 2, C.grass, 0.81); strokes(p, 18, 3, 1, C.grass, 1.07); });
+  tile('grass_top', p => { p.fill(C.grass, 0.05); strokes(p, 24, 4, 2, C.grass, 0.78); strokes(p, 20, 3, 1, C.grass, 1.1); strokes(p, 8, 2, 1, mixc(C.grass, [200, 200, 80], 0.35), 1.0); strokes(p, 6, 2, 2, C.grass, 0.62); });
   tile('grass_side', p => {
     dirtBase(p);
     for (let x = 0; x < TS; x++) { const h = 2 + (p.r() * 3.5 | 0); for (let y = 0; y < h; y++) p.set(x, y, mulc(C.grass, (y === h - 1 ? 0.8 : 1) * (0.9 + p.r() * 0.2))); }
@@ -944,9 +961,9 @@ function buildTiles() {
   logTop('birch_top', hx('#d8c79a'), hx('#e4e0d3'));
   logSide('pine_side', hx('#4b3322'));
   logTop('pine_top', hx('#9c7449'), hx('#4b3322'));
-  leaves('leaves', C.leaf);
-  leaves('birch_leaves', hx('#7aa63c'));
-  leaves('pine_leaves', hx('#2d5b3c'));
+  leaves('leaves', hx('#459a30'));
+  leaves('birch_leaves', hx('#86b43e'));
+  leaves('pine_leaves', hx('#2f6a45'), true);
   tile('sand', p => { p.fill(C.sand, 0.06); p.speck(mulc(C.sand, 0.85), 20); p.speck(mulc(C.sand, 1.08), 12); });
   tile('gravel', p => {
     p.fill(hx('#7d7671'), 0.1);
@@ -1001,23 +1018,54 @@ function buildTiles() {
   });
   tile('tallgrass', p => {
     plantBase(p);
-    for (let i = 0; i < 9; i++) {
-      const x = 1 + (p.r() * 14 | 0), h = 5 + (p.r() * 10 | 0), lean = p.r() < 0.5 ? -1 : 1;
-      for (let y = 0; y < h; y++) p.set(x + (y > h * 0.6 ? lean : 0), 15 - y, mulc(C.grass, 0.75 + y / h * 0.4));
-    }
+    // blades that curve over and lighten toward the tip, front blades brighter than the back ones
+    const blade = (x0, h, lean, shade) => {
+      for (let y = 0; y < h; y++) {
+        const t = y / h, x = x0 + Math.round(lean * t * t * 2.6);
+        const col = mixc(mulc(C.grass, 0.5 * shade), mulc(C.grass, 1.28 * shade), Math.pow(t, 0.8));
+        p.set(x, 15 - y, y > h - 3 ? mixc(col, [214, 214, 96], 0.28) : col);
+        if (t < 0.45) p.set(x + 1, 15 - y, mulc(col, 0.72));
+      }
+    };
+    for (let i = 0; i < 6; i++) blade(1 + (i * 2.6 | 0) + (p.r() * 2 | 0), 6 + (p.r() * 6 | 0), p.r() < 0.5 ? -1 : 1, 0.78);
+    for (let i = 0; i < 7; i++) blade(1 + (i * 2.2 | 0) + (p.r() * 2 | 0), 8 + (p.r() * 7 | 0), p.r() < 0.5 ? -1 : 1, 1.0);
+    for (let i = 0; i < 3; i++) { const x = 3 + (p.r() * 10 | 0), h = 10 + (p.r() * 5 | 0); p.set(x, 15 - h, [196, 176, 96]); p.set(x, 16 - h, [168, 150, 78]); }
   });
-  const stem = (p, x, top) => { for (let y = top; y < 16; y++) p.set(x, y, hx('#3f7f2c')); p.set(x - 1, 12, hx('#4f9a36')); p.set(x + 1, 10, hx('#4f9a36')); };
+  const stem = (p, x, top, bend) => {
+    for (let y = top; y < 16; y++) p.set(x + (y < top + 3 ? bend : 0), y, y > 12 ? hx('#2f6a22') : hx('#3f7f2c'));
+    const lf = (cx, cy, d) => { p.set(cx, cy, hx('#58aa3c')); p.set(cx + d, cy - 1, hx('#6cc04a')); p.set(cx + d * 2, cy - 1, hx('#58aa3c')); p.set(cx + d, cy, hx('#2f6a22')); };
+    lf(x - 1, 13, -1); lf(x + 1, 11, 1);
+  };
+  // a flower head: petals around a centre, lit from the upper left
+  const bloom = (p, cx, cy, n, ra, rp, petal, hi, lo, centre) => {
+    for (let k = 0; k < n; k++) {
+      const ang = k / n * Math.PI * 2 - 1.2, px = cx + Math.cos(ang) * ra, py = cy + Math.sin(ang) * ra;
+      for (let y = -rp; y <= rp; y++) for (let x = -rp; x <= rp; x++) {
+        if (x * x + y * y > rp * rp + 0.3) continue;
+        const X = Math.round(px + x), Y = Math.round(py + y), up = (x + y) < 0;
+        p.set(X, Y, up ? hi : (x + y) > 0 ? lo : petal);
+      }
+    }
+    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (Math.abs(x) + Math.abs(y) < 2) p.set(cx + x, cy + y, centre);
+    p.set(cx - 1, cy - 1, mulc(centre, 1.5));
+  };
   tile('flower_red', p => {
-    plantBase(p); stem(p, 8, 6);
-    p.tpl(['.rr.rr.', 'rRRrRRr', '.rRyRr.', 'rRRrRRr', '.rr.rr.'].map(s => '.....' + s), { r: hx('#b8261d'), R: hx('#e8402f'), y: hx('#2a1a10') });
+    plantBase(p); stem(p, 8, 7, 0);
+    bloom(p, 8, 5, 5, 2.4, 1.6, hx('#d8362a'), hx('#ff6a4d'), hx('#9c1c18'), hx('#2a1a10'));
+    bloom(p, 12, 10, 4, 1.4, 1, hx('#c42d24'), hx('#f2583f'), hx('#8a1a16'), hx('#2a1a10'));
+    p.set(12, 11, hx('#3f7f2c')); p.set(12, 12, hx('#3f7f2c'));
   });
   tile('flower_yellow', p => {
-    plantBase(p); stem(p, 8, 7);
-    p.tpl(['', '', '......yyy', '.....yYYYy', '.....yYYYy', '......yYy', '.......o'], { y: hx('#d9a514'), Y: hx('#ffd84a'), o: hx('#8a5a10') });
+    plantBase(p); stem(p, 8, 7, 0);
+    bloom(p, 8, 5, 8, 2.6, 1.1, hx('#f0b81a'), hx('#ffe66a'), hx('#c98a0c'), hx('#8a5a10'));
+    bloom(p, 4, 10, 6, 1.5, 0.8, hx('#e8ad18'), hx('#ffe060'), hx('#c0820c'), hx('#8a5a10'));
+    p.set(4, 11, hx('#3f7f2c')); p.set(4, 12, hx('#3f7f2c'));
   });
   tile('flower_blue', p => {
-    plantBase(p); stem(p, 8, 7);
-    p.tpl(['', '', '.....b...b', '.....bBbBb', '......BWB', '......bBb', '.......b'], { b: hx('#3a6fd0'), B: hx('#7fb1ff'), W: hx('#f4f8ff') });
+    plantBase(p); stem(p, 8, 7, 1);
+    bloom(p, 9, 5, 6, 2.3, 1.4, hx('#4a7ee0'), hx('#8fbaff'), hx('#2d54b0'), hx('#f4f8ff'));
+    bloom(p, 4, 9, 5, 1.4, 1, hx('#4272d4'), hx('#86b2ff'), hx('#2a4ea8'), hx('#f4f8ff'));
+    p.set(4, 10, hx('#3f7f2c')); p.set(4, 11, hx('#3f7f2c')); p.set(5, 12, hx('#3f7f2c'));
   });
   tile('dead_bush', p => {
     plantBase(p); const c = hx('#7a5a32');
@@ -1934,7 +1982,7 @@ function cellLight(world,x,y,z) {
 const VSTRIDE = 20;
 const PW = 18, PH = CH + 2, PSZ = PW * PW * PH;
 const pidx = (x, y, z) => ((y + 1) * PW + (z + 1)) * PW + (x + 1);
-const FL_ANIM = 1, FL_GLOW = 2, FL_SWAY = 4;
+const FL_ANIM = 1, FL_GLOW = 2, FL_SWAY = 4, FL_LEAF = 8;
 
 class Emitter {
   constructor(n) { this.buf = new ArrayBuffer(n * VSTRIDE); this.f = new Float32Array(this.buf); this.u = new Uint8Array(this.buf); this.n = 0; }
@@ -1978,7 +2026,7 @@ for (const f of FACE) {
   f.sh = Math.round(f.s * 255);
 }
 // per-block lookup tables
-const T_OPQ = new Uint8Array(256), T_SHAPE = new Uint8Array(256), T_WATER = new Uint8Array(256), T_FLAG = new Uint8Array(256), T_FACING = new Uint8Array(256);
+const T_OPQ = new Uint8Array(256), T_SHAPE = new Uint8Array(256), T_WATER = new Uint8Array(256), T_FLAG = new Uint8Array(256), T_OCCL = new Uint8Array(256), T_FACING = new Uint8Array(256);
 const SHAPES = { none: 0, cube: 1, cross: 2, torch: 3, panel: 4, bed: 5, liquid: 6 };
 function initMeshTables() {
   FACES_OF = [];
@@ -1989,7 +2037,8 @@ function initMeshTables() {
     T_OPQ[i] = d.opaque ? 1 : 0;
     T_SHAPE[i] = i === 0 ? 0 : SHAPES[d.shape];
     T_WATER[i] = d.render === 'liquid' ? 1 : 0;
-    T_FLAG[i] = (d.glow ? FL_GLOW : 0) | (d.fluid ? FL_ANIM : 0) | (d.shape === 'cross' ? FL_SWAY : 0);
+    T_FLAG[i] = (d.glow ? FL_GLOW : 0) | (d.fluid ? FL_ANIM : 0) | (d.shape === 'cross' ? FL_SWAY : 0) | (d.leaf ? FL_LEAF : 0);
+    T_OCCL[i] = (d.opaque || d.leaf) ? 1 : 0;   // leaves shade each other, so a canopy has depth inside
     T_FACING[i] = d.facing ? 1 : 0;
   }
 }
@@ -2028,7 +2077,7 @@ function meshChunk(world, c) {
 function cubeBlock(id, x, y, z, pi, liquid) {
   const faces = FACES_OF[id], meta = PM[pi], flags = T_FLAG[id];
   const em = liquid && T_WATER[id] ? EM_W : EM_O;
-  const glass = BLOCKS[id].glass;
+  const glass = BLOCKS[id].glass, OC = BLOCKS[id].leaf ? T_OCCL : T_OPQ;
   let top = 1;
   if (liquid) {
     const above = PB[pi + PW * PW];
@@ -2052,7 +2101,7 @@ function cubeBlock(id, x, y, z, pi, liquid) {
     for (let k = 0; k < 4; k++) {
       const a = f.ao[k];
       if (!liquid) {
-        const s1 = T_OPQ[PB[pi + a[0]]], s2 = T_OPQ[PB[pi + a[1]]], cr = T_OPQ[PB[pi + a[2]]];
+        const s1 = OC[PB[pi + a[0]]], s2 = OC[PB[pi + a[1]]], cr = OC[PB[pi + a[2]]];
         ao[k] = s1 && s2 ? 0 : 3 - (s1 + s2 + cr);
       }
     }
@@ -2168,19 +2217,32 @@ vec3 hazeColour(vec3 dir){
 `;
 
 const GLSL_SHADOW = `
-uniform sampler2DShadow u_shadow; uniform mat4 u_sm; uniform float u_texel;
+uniform sampler2DShadow u_shadow; uniform sampler2DShadow u_shadow1; uniform mat4 u_sm; uniform mat4 u_sm1; uniform float u_texel; uniform float u_texel1;
+const vec2 PD[8] = vec2[8](vec2(-0.613, 0.617), vec2(0.170, -0.040), vec2(-0.299, 0.792), vec2(0.646, 0.493), vec2(-0.652, 0.718), vec2(0.421, 0.027), vec2(-0.817, -0.271), vec2(-0.705, -0.668));
+float pcfNear(vec3 c, float rad, mat2 R){
+  float k = texture(u_shadow, c) * 1.5;
+  for (int i = 0; i < 8; i++) k += texture(u_shadow, vec3(c.xy + R * PD[i] * rad * u_texel, c.z));
+  return k / 9.5;
+}
+float pcfFar(vec3 c, float rad, mat2 R){
+  float k = texture(u_shadow1, c) * 1.5;
+  for (int i = 0; i < 4; i++) k += texture(u_shadow1, vec3(c.xy + R * PD[i * 2] * rad * u_texel1, c.z));
+  return k / 5.5;
+}
 float shadowAt(vec3 q, vec3 n, float ndl){
-  vec4 s = u_sm * vec4(q + n * 0.07, 1.0);
-  vec3 c = s.xyz * 0.5 + 0.5;
-  if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0) return 1.0;
-  c.z -= 0.0005 + 0.0016 * (1.0 - ndl);
-  float t = u_texel;
-  float k = texture(u_shadow, c) * 2.0;
-  k += texture(u_shadow, vec3(c.xy + vec2( 1.3,  0.6) * t, c.z));
-  k += texture(u_shadow, vec3(c.xy + vec2(-1.3, -0.6) * t, c.z));
-  k += texture(u_shadow, vec3(c.xy + vec2(-0.6,  1.3) * t, c.z));
-  k += texture(u_shadow, vec3(c.xy + vec2( 0.6, -1.3) * t, c.z));
-  return k / 6.0;
+  float ang = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  mat2 R = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+  float bias = 0.0005 + 0.0016 * (1.0 - ndl);
+  vec3 c0 = (u_sm * vec4(q + n * 0.07, 1.0)).xyz * 0.5 + 0.5;
+  float e0 = max(abs(c0.x - 0.5), abs(c0.y - 0.5)) * 2.0;
+  float near = 1.0;
+  if (e0 < 1.0 && c0.z < 1.0) near = pcfNear(vec3(c0.xy, c0.z - bias), 1.9, R);
+  if (e0 < 0.8) return near;
+  vec3 c1 = (u_sm1 * vec4(q + n * 0.3, 1.0)).xyz * 0.5 + 0.5;
+  float e1 = max(abs(c1.x - 0.5), abs(c1.y - 0.5)) * 2.0;
+  float far = 1.0;
+  if (e1 < 1.0 && c1.z < 1.0) far = pcfFar(vec3(c1.xy, c1.z - bias * 1.9), 1.6, R);
+  return e0 >= 1.0 ? far : mix(near, far, smoothstep(0.8, 0.97, e0));
 }
 `;
 
@@ -2205,7 +2267,7 @@ precision highp float;
 layout(location=0) in vec3 a_pos; layout(location=1) in vec4 a_dat; layout(location=2) in vec4 a_lit;
 uniform mat4 u_vp; uniform vec3 u_off; uniform vec3 u_org; uniform float u_time; uniform vec3 u_skyCol;
 uniform float u_fogNear; uniform float u_fogFar; uniform float u_amb;
-out vec3 v_uv; out vec3 v_col; out vec3 v_rel; out vec3 v_wp; out float v_fog; out float v_sky;
+out vec3 v_uv; out vec3 v_col; out vec3 v_rel; out vec3 v_wp; out float v_fog; out float v_sky; flat out float v_fl;
 void main(){
   vec3 p = a_pos + u_off;
   int fl = int(a_dat.w + 0.5);
@@ -2216,8 +2278,11 @@ void main(){
     p.x += sin(u_time * 1.6 + w.x * 0.7 + w.z * 0.5) * (0.04 + 0.05 * gust);
     p.z += cos(u_time * 1.3 + w.z * 0.6 + w.x * 0.3) * (0.03 + 0.04 * gust);
   }
+  if ((fl & 8) != 0) {   // the canopy shivers a little: same offset for every vertex at one spot, so blocks never part
+    p.x += sin(u_time * 1.1 + w.x * 0.9 + w.y * 0.7) * 0.022; p.y += sin(u_time * 0.9 + w.z * 0.8 + w.x * 0.4) * 0.016; p.z += cos(u_time * 1.0 + w.z * 0.9 + w.y * 0.6) * 0.022;
+  }
   gl_Position = u_vp * vec4(p, 1.0);
-  v_rel = p; v_wp = w;
+  v_rel = p; v_wp = w; v_fl = a_dat.w;
   vec2 uv = a_dat.xy / 16.0;
   if ((fl & 1) != 0) uv.y += u_time * 0.05;
   v_uv = vec3(uv.x, 1.0 - uv.y, a_dat.z);
@@ -2238,7 +2303,9 @@ ${GLSL_SHADOW}
 uniform sampler2DArray u_tex; uniform vec3 u_fogCol; uniform float u_alpha; uniform float u_opacity;
 uniform float u_fx; uniform float u_fogFlat; uniform float u_water; uniform float u_time; uniform float u_shadowOn; uniform float u_caus;
 uniform vec3 u_Ldir; uniform vec3 u_Lcol;
-in vec3 v_uv; in vec3 v_col; in vec3 v_rel; in vec3 v_wp; in float v_fog; in float v_sky; out vec4 o;
+in vec3 v_uv; in vec3 v_col; in vec3 v_rel; in vec3 v_wp; in float v_fog; in float v_sky; flat in float v_fl; out vec4 o;
+uniform float u_grassLayer;
+float hash3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 waterNormal(vec2 wp){
   vec2 a = wp * 0.06 + vec2(u_time * 0.025, u_time * 0.014);
   vec2 b = wp * 0.17 + vec2(-u_time * 0.04, u_time * 0.033);
@@ -2255,13 +2322,35 @@ void main(){
   vec3 dir = normalize(v_rel);
   vec3 N = normalize(cross(dFdx(v_rel), dFdy(v_rel)));
   if (dot(N, dir) > 0.0) N = -N;
+  int fl = int(v_fl + 0.5);
+  bool leaf = (fl & 8) != 0, plant = (fl & 4) != 0;
   float gate = smoothstep(0.72, 1.0, v_sky);
   float ndl = max(dot(N, u_Ldir), 0.0);
-  float sh = 1.0;
-  if (u_shadowOn > 0.5 && ndl > 0.0 && gate > 0.0) sh = shadowAt(v_rel, N, ndl);
+  vec3 tint = vec3(1.0);
+  float fol = 0.0;
+  if (leaf) {            // every leaf block gets its own shade of green; no two trees look cut from the same stamp
+    vec3 bp = floor(v_wp - N * 0.02);
+    float h1 = hash3(bp), h2 = hash3(bp + 7.3), m = fbmN(v_wp.xz * 0.011 + 0.3);
+    tint = mix(vec3(0.80, 0.94, 0.76), vec3(1.16, 1.08, 0.74), clamp(h1 * 0.55 + m * 0.7 - 0.2, 0.0, 1.0)) * (0.9 + 0.2 * h2);
+    fol = 1.0;
+  } else if (plant) {
+    float h1 = hash3(floor(v_wp));
+    tint = mix(vec3(0.84, 0.95, 0.8), vec3(1.16, 1.08, 0.84), h1) * mix(1.0, 0.68, smoothstep(0.55, 1.0, v_uv.y));
+    fol = 1.0;
+  } else if (abs(v_uv.z - u_grassLayer) < 0.5) {   // wide patches of lusher and drier grass break up the tiling
+    float m = fbmN(v_wp.xz * 0.012), m2 = fbmN(v_wp.xz * 0.05 + 4.0);
+    tint = mix(vec3(0.74, 0.88, 0.66), vec3(1.05, 1.04, 0.78), smoothstep(0.34, 0.66, m)) * (0.95 + 0.1 * m2);
+  }
+  float sh = 1.0, dif = ndl;
+  if (fol > 0.5) { dif = pow(dot(N, u_Ldir) * 0.5 + 0.5, 2.0); if (u_shadowOn > 0.5 && gate > 0.0) sh = shadowAt(v_rel, u_Ldir, 1.0); }
+  else if (u_shadowOn > 0.5 && ndl > 0.0 && gate > 0.0) sh = shadowAt(v_rel, N, ndl);
   // shade is cool and soft, direct sun is warm: that contrast is what makes the light read
-  vec3 lit = v_col * mix(vec3(1.0), vec3(0.84, 0.93, 1.08) * 0.76, gate) + u_Lcol * ndl * sh * gate;
-  vec3 rgb = t.rgb * lit;
+  vec3 lit = v_col * mix(vec3(1.0), vec3(0.84, 0.93, 1.08) * 0.76, gate) + u_Lcol * dif * sh * gate;
+  vec3 rgb = t.rgb * tint * lit;
+  if (fol > 0.5) {       // sunlight glowing through the leaves when you look toward the sun
+    float back = pow(max(dot(dir, u_Ldir), 0.0), 2.2);
+    rgb += t.rgb * tint * vec3(0.62, 1.0, 0.28) * u_Lcol * back * 0.85 * sh * gate;
+  }
   float alpha = 1.0;
   if (u_water > 0.5) {
     vec3 wn = N.y > 0.5 ? waterNormal(v_wp.xz) : N;
@@ -2604,8 +2693,9 @@ function fxCommon(P, env) {
   gl.uniform1f(u.u_fx, FX.level > 0 ? 1 : 0);
   gl.uniform1f(u.u_fogFlat, env.underwater ? 1 : 0); gl.uniform1f(u.u_caus, env.wUnder ? 1 : 0);
   gl.uniform3fv(u.u_Ldir, env.Ldir); gl.uniform3fv(u.u_Lcol, env.Lcol);
-  gl.uniform1f(u.u_shadowOn, FX.shadowOn ? 1 : 0); gl.uniform1i(u.u_shadow, 2); gl.uniform1f(u.u_texel, FX.texel);
-  gl.uniformMatrix4fv(u.u_sm, false, FX.S);
+  gl.uniform1f(u.u_shadowOn, FX.shadowOn ? 1 : 0); gl.uniform1i(u.u_shadow, 2); gl.uniform1i(u.u_shadow1, 3);
+  gl.uniform1f(u.u_texel, FX.texel); gl.uniform1f(u.u_texel1, FX.texel1);
+  gl.uniformMatrix4fv(u.u_sm, false, FX.cas[0].S); gl.uniformMatrix4fv(u.u_sm1, false, FX.cas[1].S);
 }
 function drawWorld(world, cam, env) {
   const { cx, cy, cz } = cam;
@@ -2615,7 +2705,8 @@ function drawWorld(world, cam, env) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FX.noise);
-  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, FX.shadowOn && FX.shTex ? FX.shTex : FX.dummy);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, FX.shadowOn && FX.cas[0].tex ? FX.cas[0].tex : FX.dummy);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, FX.shadowOn && FX.cas[1].tex ? FX.cas[1].tex : FX.dummy);
   const P = progChunk;
   gl.useProgram(P.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texArr);
@@ -2625,7 +2716,7 @@ function drawWorld(world, cam, env) {
   gl.uniform3fv(P.u.u_skyCol, R.skyCol);
   gl.uniform1f(P.u.u_fogNear, R.fogNear); gl.uniform1f(P.u.u_fogFar, R.fogFar);
   gl.uniform3fv(P.u.u_fogCol, R.fogCol); gl.uniform1f(P.u.u_amb, R.amb);
-  gl.uniform1f(P.u.u_alpha, 0.35); gl.uniform1f(P.u.u_opacity, 1); gl.uniform1f(P.u.u_water, 0);
+  gl.uniform1f(P.u.u_alpha, 0.35); gl.uniform1f(P.u.u_opacity, 1); gl.uniform1f(P.u.u_water, 0); gl.uniform1f(P.u.u_grassLayer, TILE.grass_top);
   const vis = [];
   for (const c of world.chunks.values()) {
     if (!c.mesh) continue;
@@ -2725,7 +2816,7 @@ function drawOutline(x, y, z, b, cam) {
 // Level 0 = off (plain rendering), 1 = soft (bloom + tone mapping), 2 = cinematic (+ sun shadows, anti-aliasing, sun shafts).
 const FX = {
   level: 0, hdr: false, failed: false, key: '', env: null, noise: null, dummy: null,
-  S: new Float32Array(16), shadowOn: false, texel: 1 / 2048, shSize: 2048, shR: 52, shZ: 170, shTex: null, shFbo: null, shBase: null,
+  shadowOn: false, texel: 1 / 2048, texel1: 1 / 1536,
   col: null, dep: null, res: null, ms: null, sceneFbo: null, small: null,
 };
 const POST_VS = `#version 300 es
@@ -2914,56 +3005,69 @@ function fxBegin(want) {
   fxBindScene();
 }
 
-// ---- sun shadow map ----
+// ---- sun shadow maps: a sharp one close to you and a wide one for the far hills ----
+FX.cas = [
+  { R: 46, Z: 170, size: 2048, every: 1, tex: null, fbo: null, base: null, S: new Float32Array(16), n: 0 },
+  { R: 150, Z: 320, size: 1536, every: 8, tex: null, fbo: null, base: null, S: new Float32Array(16), n: 0 },
+];
+FX.S = FX.cas[0].S;
 function fxEnsureShadow() {
-  if (FX.shTex && FX.shTexSize === FX.shSize) return true;
-  if (FX.shTex) { gl.deleteTexture(FX.shTex); gl.deleteFramebuffer(FX.shFbo); }
-  FX.shTex = shadowTex(FX.shSize); FX.shTexSize = FX.shSize;
-  FX.shFbo = mkFbo(null, FX.shTex);
-  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
-  const ok = fboOk(FX.shFbo);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  if (!ok) { FX.shTex = null; FX.shadowOn = false; FX.shBroken = true; }
-  return ok;
+  for (const c of FX.cas) {
+    if (c.tex && c.texSize === c.size) continue;
+    if (c.tex) { gl.deleteTexture(c.tex); gl.deleteFramebuffer(c.fbo); }
+    c.tex = shadowTex(c.size); c.texSize = c.size; c.base = null;
+    c.fbo = mkFbo(null, c.tex);
+    gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    const ok = fboOk(c.fbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) { c.tex = null; FX.shadowOn = false; FX.shBroken = true; return false; }
+  }
+  return true;
 }
 const v3dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const v3cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const v3norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 // matrix taking camera-relative positions into the light's clip space; the focus snaps to whole shadow texels so edges do not crawl
-function fxShadowMatrix(base, cam) {
-  const { right, up, L, fr, fu, fz } = base, R = FX.shR, Z = FX.shZ, S = FX.S;
-  const tx = (v3dot(right, cam) - fr) / R, ty = (v3dot(up, cam) - fu) / R, tz = -(v3dot(L, cam) - fz) / Z;
+function fxShadowMatrix(c, cam) {
+  const { right, up, L, fr, fu, fz } = c.base, R = c.R, Z = c.Z, S = c.S;
   S[0] = right[0] / R; S[1] = up[0] / R; S[2] = -L[0] / Z; S[3] = 0;
   S[4] = right[1] / R; S[5] = up[1] / R; S[6] = -L[1] / Z; S[7] = 0;
   S[8] = right[2] / R; S[9] = up[2] / R; S[10] = -L[2] / Z; S[11] = 0;
-  S[12] = tx; S[13] = ty; S[14] = tz; S[15] = 1;
+  S[12] = (v3dot(right, cam) - fr) / R; S[13] = (v3dot(up, cam) - fu) / R; S[14] = -(v3dot(L, cam) - fz) / Z; S[15] = 1;
 }
-// returns true when the caller should now draw the casters
-function fxShadowBegin(env, cx, cy, cz, redraw) {
-  if (FX.level < 2 || !env.shadow || FX.shBroken || !fxEnsureShadow()) { FX.shadowOn = false; return false; }
-  const cam = [cx, cy, cz];
-  if (!FX.shBase) redraw = true;
-  if (redraw) {
-    const L = v3norm(env.Ldir), right = v3norm(v3cross([0, 0, 1], L)), up = v3cross(L, right);
-    const texel = 2 * FX.shR / FX.shSize, sr = v3dot(right, cam), su = v3dot(up, cam);
-    FX.shBase = { right, up, L, fr: Math.round(sr / texel) * texel, fu: Math.round(su / texel) * texel, fz: v3dot(L, cam) };
-  }
-  fxShadowMatrix(FX.shBase, cam);
-  FX.shadowOn = true; FX.texel = 1 / FX.shSize;
-  if (!redraw) return false;
-  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, FX.dummy); gl.activeTexture(gl.TEXTURE0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, FX.shFbo);
-  gl.viewport(0, 0, FX.shSize, FX.shSize);
+// works out where both maps sit this frame; returns the indices of the cascades that must be drawn again
+function fxShadowPrep(env, cx, cy, cz, nearSkip) {
+  if (FX.level < 2 || !env.shadow || FX.shBroken || !fxEnsureShadow()) { FX.shadowOn = false; return []; }
+  const cam = [cx, cy, cz], redo = [];
+  FX.cas.forEach((c, i) => {
+    c.n++;
+    const first = !c.base;
+    if (first || (c.n % c.every === 0 && !(i === 0 && nearSkip))) {
+      const L = v3norm(env.Ldir), right = v3norm(v3cross([0, 0, 1], L)), up = v3cross(L, right);
+      const texel = 2 * c.R / c.size, sr = v3dot(right, cam), su = v3dot(up, cam);
+      c.base = { right, up, L, fr: Math.round(sr / texel) * texel, fu: Math.round(su / texel) * texel, fz: v3dot(L, cam) };
+      redo.push(i);
+    }
+    fxShadowMatrix(c, cam);
+  });
+  FX.shadowOn = true; FX.texel = 1 / FX.cas[0].size; FX.texel1 = 1 / FX.cas[1].size;
+  return redo;
+}
+function fxShadowBegin(i) {
+  const c = FX.cas[i];
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, FX.dummy);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, FX.dummy); gl.activeTexture(gl.TEXTURE0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, c.fbo);
+  gl.viewport(0, 0, c.size, c.size);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS);
   gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.colorMask(false, false, false, false);
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.0, 3.0);
-  return true;
 }
-function fxShadowChunks(world, cx, cy, cz) {
-  const P = progShadow, B = FX.shBase, R = FX.shR + 3;
+function fxShadowChunks(i, world, cx, cy, cz) {
+  const P = progShadow, c0 = FX.cas[i], B = c0.base, R = c0.R + 3;
   gl.useProgram(P.p);
-  gl.uniformMatrix4fv(P.u.u_sm, false, FX.S);
+  gl.uniformMatrix4fv(P.u.u_sm, false, c0.S);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texArr); gl.uniform1i(P.u.u_tex, 0);
   for (const c of world.chunks.values()) {
     if (!c.mesh || !c.mesh.o) continue;
@@ -3020,7 +3124,7 @@ function fxEnd(a) {
   gl.uniform3fv(u.u_grade, a.grade); gl.uniform3fv(u.u_godCol, a.godCol); gl.uniform3fv(u.u_underCol, a.underCol);
   draw();
   // leave the texture units as the lit programs expect them (the inventory portrait draws between frames)
-  fxTex(1, FX.noise); fxTex(2, FX.dummy); fxTex(3, null);
+  fxTex(1, FX.noise); fxTex(2, FX.dummy); fxTex(3, FX.dummy);
   gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true);
 }
@@ -5248,14 +5352,17 @@ class Game {
     const wUnder = env.underwater && !inLava;
     env.wUnder = wUnder;
     fxBegin(this.fxLevel());
-    {   // sun shadows: the land and the creatures are drawn once from the sun's point of view
+    {   // sun shadows: the land and the creatures are drawn from the sun's point of view (the far map only now and then)
       const skip = this.fps && this.fps < 40 && ((this.shN = (this.shN || 0) + 1) & 1);
-      if (fxShadowBegin(env, cx, cy, cz, !skip)) {
-        fxShadowChunks(this.world, cx, cy, cz);
-        const saved = progEnt; progEnt = progEntShadow; entBegin(FX.S);
-        for (const m of this.mobs) if (Math.hypot(m.x - cx, m.z - cz) < FX.shR + 12) m.draw(this);
-        if (this.camMode && !this.titleMode && p.alive) drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor) }, [1, 1, 1], null);
-        progEnt = saved;
+      for (const i of fxShadowPrep(env, cx, cy, cz, skip)) {
+        fxShadowBegin(i);
+        fxShadowChunks(i, this.world, cx, cy, cz);
+        if (i === 0) {
+          const saved = progEnt; progEnt = progEntShadow; entBegin(FX.cas[0].S);
+          for (const m of this.mobs) if (Math.hypot(m.x - cx, m.z - cz) < FX.cas[0].R + 12) m.draw(this);
+          if (this.camMode && !this.titleMode && p.alive) drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor) }, [1, 1, 1], null);
+          progEnt = saved;
+        }
         fxShadowEnd();
       }
     }
