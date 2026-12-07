@@ -561,7 +561,7 @@ defBlock(12, 'bedrock', 'Bedrock', { hard: -1, drop: 0 });
 defBlock(13, 'coal_ore', 'Coal Ore', { hard: 3, tool: 'pick', tier: 1, drop: [[257, 1]] });
 defBlock(14, 'iron_ore', 'Iron Ore', { hard: 3, tool: 'pick', tier: 2 });
 defBlock(15, 'gold_ore', 'Gold Ore', { hard: 3, tool: 'pick', tier: 3 });
-defBlock(16, 'gem_ore', 'Skystone Ore', { hard: 3, tool: 'pick', tier: 3, drop: [[260, 1]] });
+defBlock(16, 'gem_ore', 'Diamond Ore', { hard: 3, tool: 'pick', tier: 3, drop: [[260, 1]] });
 defBlock(17, 'glass', 'Glass', { opaque: false, render: 'cutout', hard: 0.3, drop: 0, snd: 'glass', glass: true });
 defBlock(18, 'sandstone', 'Sandstone', { tex: { top: 'sandstone_top', bottom: 'sandstone_top', side: 'sandstone_side' }, hard: 0.8, tool: 'pick', tier: 1 });
 defBlock(19, 'snow', 'Snow Block', { hard: 0.2, tool: 'shovel', snd: 'snow' });
@@ -590,7 +590,7 @@ defBlock(41, 'wool_black', 'Black Wool', { hard: 0.8, snd: 'wool', wool: true })
 defBlock(42, 'bookshelf', 'Bookshelf', { tex: { top: 'planks', bottom: 'planks', side: 'bookshelf' }, hard: 1.5, tool: 'axe', snd: 'wood' });
 defBlock(43, 'iron_block', 'Block of Iron', { hard: 5, tool: 'pick', tier: 2 });
 defBlock(44, 'gold_block', 'Block of Gold', { hard: 3, tool: 'pick', tier: 3 });
-defBlock(45, 'gem_block', 'Block of Skystone', { hard: 5, tool: 'pick', tier: 3 });
+defBlock(45, 'gem_block', 'Block of Diamond', { hard: 5, tool: 'pick', tier: 3 });
 defBlock(46, 'obsidian', 'Obsidian', { hard: 50, tool: 'pick', tier: 4 });
 defBlock(47, 'farmland', 'Farmland', { tex: { top: 'farmland', bottom: 'dirt', side: 'dirt' }, hard: 0.6, tool: 'shovel', drop: 3, snd: 'dirt', place: false });
 defBlock(48, 'wheat', 'Wheat Crop', Object.assign({}, PLANT, { place: false, drop: (r, meta) => meta >= 7 ? [[265, 1], [264, 1 + Math.floor(r * 3)]] : [[264, 1]] }));
@@ -619,7 +619,7 @@ defItem(256, 'stick', 'Stick');
 defItem(257, 'coal', 'Coal');
 defItem(258, 'iron_ingot', 'Iron Ingot');
 defItem(259, 'gold_ingot', 'Gold Ingot');
-defItem(260, 'gem', 'Skystone');
+defItem(260, 'gem', 'Diamond');
 defItem(261, 'raw_meat', 'Raw Meat', { food: 3, sat: 1.8 });
 defItem(262, 'cooked_meat', 'Roast Meat', { food: 8, sat: 12.8 });
 defItem(263, 'apple', 'Apple', { food: 4, sat: 2.4 });
@@ -636,7 +636,7 @@ defItem(273, 'paper', 'Paper');
 defItem(274, 'golden_apple', 'Golden Apple', { food: 4, sat: 9.6, heal: 8 });
 defItem(275, 'door_item', 'Door', { places: 49 });
 
-const TIER_NAMES = ['Wooden', 'Stone', 'Iron', 'Skystone'];
+const TIER_NAMES = ['Wooden', 'Stone', 'Iron', 'Diamond'];
 const TOOL_TYPES = ['pick', 'axe', 'shovel', 'sword', 'hoe'];
 const TOOL_NAMES = ['Pickaxe', 'Axe', 'Shovel', 'Sword', 'Hoe'];
 const TOOL_DUR = [60, 132, 251, 1562];
@@ -652,7 +652,7 @@ const ARMOR_NAMES = ['Helmet', 'Chestplate', 'Leggings', 'Boots'];
 const ARMOR_PTS = [[2, 6, 5, 2], [3, 8, 6, 3]];
 const ARMOR_DUR = [[165, 240, 225, 195], [363, 528, 495, 429]];
 for (let m = 0; m < 2; m++) for (let s = 0; s < 4; s++) {
-  defItem(300 + m * 4 + s, `armor_${m}_${s}`, `${m ? 'Skystone' : 'Iron'} ${ARMOR_NAMES[s]}`, {
+  defItem(300 + m * 4 + s, `armor_${m}_${s}`, `${m ? 'Diamond' : 'Iron'} ${ARMOR_NAMES[s]}`, {
     stack: 1, dur: ARMOR_DUR[m][s], armor: { slot: s, pts: ARMOR_PTS[m][s] },
   });
 }
@@ -985,7 +985,7 @@ function buildTiles() {
   ore('coal_ore', hx('#262626'));
   ore('iron_ore', hx('#d4a07f'), hx('#f0c9ad'));
   ore('gold_ore', hx('#f1cb36'), hx('#fff3a8'));
-  ore('gem_ore', hx('#8c78ff'), hx('#ffffff'));
+  ore('gem_ore', hx('#3fd9e6'), hx('#e6ffff'));
   tile('glass', p => {
     p.clear();
     const f = hx('#d9eef3');
@@ -1156,7 +1156,7 @@ function buildTiles() {
   });
   metalBlock('iron_block', hx('#d3d7db'));
   metalBlock('gold_block', hx('#efc23d'));
-  metalBlock('gem_block', hx('#9583ff'));
+  metalBlock('gem_block', hx('#4fdde8'));
   tile('obsidian', p => { p.fill(hx('#1c1428'), 0.15); p.speck(hx('#3d2a5c'), 16); p.speck(hx('#0c0812'), 12); });
   tile('farmland', p => {
     for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) p.set(x, y, mulc(hx('#5a3a22'), (y % 4 === 0 ? 0.7 : 1) * (0.9 + p.r() * 0.2)));
@@ -1227,7 +1227,7 @@ function buildTiles() {
   IT('coal', p => p.tpl(['', '', '', '.....ddd', '....dkkkd', '...dkggkkd', '...kkkkgkd', '..dkgkkkkkd', '..dkkkkgkkd', '...dkkkkkd', '....dkkkd', '.....ddd'].map(s => '..' + s), { d: hx('#141414'), k: hx('#2c2c2c'), g: hx('#5a5a5a') }));
   const ingot = (name, base) => IT(name, p => p.tpl(['', '', '', '', '', '.......llll', '.....lmmmmml', '...lmmmmmmmmd', '..lmmmmmmmmdd', '..mmmmmmmmdd', '..ddmmmmmdd', '....dddddd'], { l: mulc(base, 1.25), m: base, d: mulc(base, 0.65) }));
   ingot('iron_ingot', hx('#d0d4d8')); ingot('gold_ingot', hx('#f0c23a'));
-  IT('gem', p => p.tpl(['', '', '', '......lll', '.....lwllm', '....lllmmmm', '...lllmmmmmd', '...mmmmmmmdd', '....mmmmmdd', '.....mmmdd', '......mdd', '.......d'], { l: hx('#c2b8ff'), w: hx('#ffffff'), m: hx('#8c78ff'), d: hx('#5a46c8') }));
+  IT('gem', p => p.tpl(['', '', '', '......lll', '.....lwllm', '....lllmmmm', '...lllmmmmmd', '...mmmmmmmdd', '....mmmmmdd', '.....mmmdd', '......mdd', '.......d'], { l: hx('#c9fbff'), w: hx('#ffffff'), m: hx('#3fd9e6'), d: hx('#1e8fa3') }));
   const meat = (name, a, b, f) => IT(name, p => p.tpl(['', '', '', '.....ffff', '...ffaaaaff', '..faabaaaaf', '..faaaabaaaf', '..faabaaaaafw', '...faaaaaafww', '....ffaaaffw.', '......fff..ww', '............w'], { a, b, f, w: hx('#f2ece0') }));
   meat('raw_meat', hx('#d9545e'), hx('#f0a0a8'), hx('#b03842')); meat('cooked_meat', hx('#8e5530'), hx('#b8794a'), hx('#5e3418'));
   const apple = (name, base) => IT(name, p => p.tpl(['', '', '.......sL', '.......sLL', '....aaasaaa', '...aAaaaaaad', '..aAAaaaaaadd', '..aAaaaaaaadd', '..aaaaaaaaadd', '..aaaaaaaaddd', '...aaaaaaddd', '....aaddddd', '.....ad.dd'], { a: base, A: mulc(base, 1.35), d: mulc(base, 0.7), s: hx('#5e3f20'), L: hx('#4f9a36') }));
@@ -1252,7 +1252,7 @@ function buildTiles() {
     sword: ['', '.............ml', '............mlm', '...........mlm', '..........mlm', '.........mlm', '........mlm', '...g...mlm', '....g.mlm', '.....gmm', '....hhg', '...hh..g', '..hh', '.hh'],
     hoe: ['', '.....mmmmm', '....mllllmh', '.....ddd.h', '........h', '.......h', '......h', '.....h', '....h', '...h', '..h', '.h'],
   };
-  const TIER_COL = [hx('#a7793f'), hx('#8d9095'), hx('#dfe3e7'), hx('#8c78ff')];
+  const TIER_COL = [hx('#a7793f'), hx('#8d9095'), hx('#dfe3e7'), hx('#3fd9e6')];
   for (let t = 0; t < 4; t++) for (const type of TOOL_TYPES) IT(`${type}_${t}`, p => {
     const m = TIER_COL[t];
     p.tpl(TOOL_TPL[type], { m, l: mulc(m, 1.3), d: mulc(m, 0.62), h: (x, y) => ((x + y) % 2 ? hx('#7a5230') : hx('#5a3a1c')), g: hx('#4a3a2a') });
@@ -1264,7 +1264,7 @@ function buildTiles() {
     ['', '', '', '', '', '', '...mmm....mmm', '...mlm....mlm', '...mlm....mlm', '...mlmm...mlmm', '..mllmm..mllmm', '..ddddd..ddddd'],
   ];
   for (let m = 0; m < 2; m++) for (let s = 0; s < 4; s++) IT(`armor_${m}_${s}`, p => {
-    const c = m ? hx('#8c78ff') : hx('#d3d7db');
+    const c = m ? hx('#3fd9e6') : hx('#d3d7db');
     p.tpl(ARM_TPL[s], { m: c, l: mulc(c, 1.25), d: mulc(c, 0.65) });
   });
 
@@ -1586,8 +1586,38 @@ class World {
         }
       }
     };
-    vein(13, 18, 5, Math.min(110, maxH), 9); vein(14, 11, 4, 64, 7); vein(15, 3, 4, 32, 6);
-    vein(16, 1 + (rr() < 0.5 ? 1 : 0), 3, 16, 5); vein(3, 4, 10, 70, 14); vein(9, 3, 5, 60, 12);
+    vein(3, 4, 10, 70, 14); vein(9, 3, 5, 60, 12);
+    // ores: the classic recipe. Every chunk tries a fixed number of veins per ore, anywhere between the listed heights
+    // (y counted up from bedrock at 0, no negative heights). Veins are small blobs along a short line; the 8 neighbours
+    // roll their own veins too, so a vein that straddles a chunk edge is complete on both sides.
+    //          block, tries per chunk, lowest y, highest y, blocks in a vein
+    const ORE_GEN = [[13, 20, 0, 127, 17], [14, 20, 0, 63, 9], [15, 2, 0, 31, 9], [16, 1, 0, 15, 8]];
+    for (const [id, tries, ylo, yhi, size] of ORE_GEN) {
+      for (let nz = -1; nz <= 1; nz++) for (let nx = -1; nx <= 1; nx++) {
+        const orr = mulberry32((Math.imul(cx + nx, 73856093) ^ Math.imul(cz + nz, 19349663) ^ Math.imul(S + id * 7919, 83492791)) | 0);
+        for (let t = 0; t < tries; t++) {
+          const sx = x0 + nx * 16 + (orr() * 16 | 0), sy = ylo + (orr() * (yhi - ylo + 1) | 0), sz = z0 + nz * 16 + (orr() * 16 | 0);
+          const f = orr() * Math.PI, dxl = Math.sin(f) * size / 8, dzl = Math.cos(f) * size / 8;
+          const ya = sy + (orr() * 3 | 0) - 2, yb = sy + (orr() * 3 | 0) - 2;
+          for (let l = 0; l < size; l++) {
+            const u = l / size, xc = sx + dxl - 2 * dxl * u, yc = ya + (yb - ya) * u, zc = sz + dzl - 2 * dzl * u;
+            const hr = ((Math.sin(l * Math.PI / size) + 1) * (orr() * size / 16) + 1) / 2;
+            if (xc + hr < x0 || xc - hr >= x0 + 16 || zc + hr < z0 || zc - hr >= z0 + 16) continue;
+            for (let yy = Math.floor(yc - hr); yy <= Math.floor(yc + hr); yy++) {
+              const ey = (yy + 0.5 - yc) / hr; if (ey * ey >= 1 || yy < 1 || yy >= CH) continue;
+              for (let xx = Math.floor(xc - hr); xx <= Math.floor(xc + hr); xx++) {
+                const ex = (xx + 0.5 - xc) / hr; if (ex * ex + ey * ey >= 1 || xx < x0 || xx >= x0 + 16) continue;
+                for (let zz = Math.floor(zc - hr); zz <= Math.floor(zc + hr); zz++) {
+                  const ez = (zz + 0.5 - zc) / hr; if (ex * ex + ey * ey + ez * ez >= 1 || zz < z0 || zz >= z0 + 16) continue;
+                  const i = (yy << 8) | ((zz - z0) << 4) | (xx - x0);
+                  if (b[i] === 1) b[i] = id;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
     // trees (deterministic per column, so trees crossing chunk edges match up)
     const place = (wx, wy, wz, id) => {
       const lx = wx - x0, lz = wz - z0;
@@ -3656,10 +3686,10 @@ function heroParts() {
   ];
 }
 
-// ---- armor: plated shells that sit over the hero, iron (greys) or skystone (violet with a glowing gem) ----
+// ---- armor: plated shells that sit over the hero, iron (greys) or diamond (cyan with a glowing gem) ----
 const ARMOR_MAT = [
   { mid: hx('#9aa3b5'), light: hx('#d6dce9'), dark: hx('#626a7c'), rivet: hx('#f0f3f8'), gem: null },
-  { mid: hx('#8066d8'), light: hx('#c4adff'), dark: hx('#4a3399'), rivet: hx('#e6dcff'), gem: hx('#72f2ff') },
+  { mid: hx('#2fbccb'), light: hx('#a8f5fb'), dark: hx('#17707f'), rivet: hx('#e4fdff'), gem: hx('#f4ffff') },
 ];
 function shell(boxes, mat, gems = []) {   // boxes: [x0,y0,z0,x1,y1,z1) in voxels
   return (x, y, z) => {
