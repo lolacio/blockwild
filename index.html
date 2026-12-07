@@ -2316,26 +2316,40 @@ vec3 nightSky(vec3 d){
   col += vec3(1.0) * smoothstep(0.60, 0.9, fbmN(vec2(ang * 9.0, band * 24.0))) * exp(-band * band * 22.0) * 0.05;
   return col;
 }
+// real depth: the cloud deck is a slab of air we march through, so clouds have thickness, flat bottoms, puffy tops and shade themselves
+const float CB = 140.0, CT = 250.0;
+float cloudDens(vec3 rp){
+  vec2 q = (u_cam.xz + rp.xz + vec2(u_time * 3.0, u_time * 1.1)) / 1100.0;
+  float h = clamp((rp.y - CB) / (CT - CB), 0.0, 1.0);
+  float prof = smoothstep(0.0, 0.18, h) * (1.0 - smoothstep(0.5, 1.0, h));
+  float s = fbmN(q) + (fbmN(q * 3.1 + vec2(3.7, 1.3)) - 0.5) * 0.5;
+  if (s < u_cover - 0.2) return 0.0;
+  float det = fbmN(q * 6.5 + vec2(rp.y * 0.006, -rp.y * 0.004));
+  return clamp((s + (det - 0.5) * 0.45 - u_cover - (1.0 - prof) * 0.24) * 5.5, 0.0, 1.0);
+}
 vec4 cumulus(vec3 d, vec3 st){
-  float tt = 170.0 / d.y;
-  vec2 pos = u_cam.xz + d.xz * tt + vec2(u_time * 3.0, u_time * 1.1);
-  vec2 p = pos / 1100.0;
-  float n = fbmN(p) + (fbmN(p * 3.1 + vec2(3.7, 1.3)) - 0.5) * 0.5;
-  float cov = u_cover;
-  float dens = smoothstep(cov, cov + 0.13, n);
-  if (dens <= 0.001) return vec4(0.0);
-  vec2 sdir = normalize(u_sun.xz + 1e-4) * 0.016;
-  float n2 = fbmN(p + sdir) + (fbmN((p + sdir) * 3.1 + vec2(3.7, 1.3)) - 0.5) * 0.5;
-  float lit = clamp(0.64 - (n2 - n) * 8.0, 0.0, 1.0);
-  lit *= 1.0 - 0.5 * smoothstep(cov + 0.08, cov + 0.3, n);
-  vec3 amb = u_cloudCol;
-  vec3 shade = amb * 0.52 + u_zen * 0.10;
-  vec3 sunlit = amb * 0.88 + st * 0.80;
-  vec3 col = mix(shade, sunlit, lit);
-  float rim = dens * (1.0 - dens) * 4.0;
-  col += st * rim * pow(max(dot(d, u_sun), 0.0), 3.0) * 0.9;
-  float fade = smoothstep(0.01, 0.2, d.y);
-  return vec4(col, dens * fade * 0.96);
+  float t0 = CB / d.y, t1 = CT / d.y, dt = (t1 - t0) / 13.0;
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float t = t0 + dt * jit, T = 1.0;
+  float cosA = dot(d, u_sun), fwd = pow(max(cosA, 0.0), 8.0);
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 13; i++) {
+    vec3 p = d * t;
+    float dn = cloudDens(p);
+    if (dn > 0.01) {
+      float ld = cloudDens(p + u_sun * 40.0) + cloudDens(p + u_sun * 105.0) * 0.9;
+      float sunE = exp(-ld * 1.5);
+      float hh = clamp((p.y - CB) / (CT - CB), 0.0, 1.0);
+      vec3 amb = u_cloudCol * (0.50 + 0.50 * hh) + u_zen * 0.14;
+      vec3 lc = amb * 0.82 + st * sunE * (0.95 + 1.8 * fwd);
+      float a = 1.0 - exp(-dn * min(dt, 20.0) * 0.06);
+      col += T * a * lc; T *= 1.0 - a;
+      if (T < 0.03) break;
+    }
+    t += dt;
+  }
+  float cov = 1.0 - T;
+  return vec4(col / max(cov, 1e-3), cov * smoothstep(0.02, 0.26, d.y));
 }
 vec4 cirrus(vec3 d, vec3 st){
   float tt = 560.0 / d.y;
