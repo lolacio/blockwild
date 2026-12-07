@@ -3524,6 +3524,7 @@ function extrudeVerts(layer, out = []) {
 }
 // tools get a shaped model: the wooden handle stays one texel thick, the head is twice as thick with its
 // rim texels thin, so blades and picks read as solid metal with sharpened edges
+const HANDLE_COLS = ['#7a5230', '#5a3a1c', '#8a5f34', '#5e3f20'].map(hx);
 function toolVerts(layer, out = []) {
   extrudeVerts(layer, []);   // fills the pixel cache
   const px = _texPix.get(layer), T = new Float32Array(TS * TS);
@@ -3531,9 +3532,21 @@ function toolVerts(layer, out = []) {
   for (let r = 0; r < TS; r++) for (let c = 0; c < TS; c++) {
     if (!A(c, r)) continue;
     const i = (r * TS + c) * 4, R = px[i], G = px[i + 1], B = px[i + 2];
-    const wood = R > G && G >= B && R - B > 40 && R < 200;
+    // handle texels (the tool and stick wood colours) become a solid rod: a 1.7-texel block per texel, overlapping
+    // its diagonal neighbours, so a one-pixel diagonal line turns into a thick continuous handle
+    if (HANDLE_COLS.some(k => Math.abs(k[0] - R) + Math.abs(k[1] - G) + Math.abs(k[2] - B) < 10)) {
+      const cx = (c + 0.5) / TS - 0.5, cy = (TS - 0.5 - r) / TS, e = 0.85 / TS, hz = (0.85 + (c % 2) * 0.03) / TS, u = (c + 0.5) / TS, v = cy, s = c % 2 ? 0.97 : 1;
+      const x0 = cx - e, x1 = cx + e, y0 = cy - e, y1 = cy + e, Q = (pts, sh) => { for (const p of pts) out.push(p[0], p[1], p[2], u, v, layer, sh * s, sh * s, sh * s); };
+      Q([[x0, y0, hz], [x1, y0, hz], [x1, y1, hz], [x0, y1, hz]], 1);
+      Q([[x1, y0, -hz], [x0, y0, -hz], [x0, y1, -hz], [x1, y1, -hz]], 0.84);
+      Q([[x0, y0, -hz], [x0, y0, hz], [x0, y1, hz], [x0, y1, -hz]], 0.7);
+      Q([[x1, y0, hz], [x1, y0, -hz], [x1, y1, -hz], [x1, y1, hz]], 0.7);
+      Q([[x0, y0, -hz], [x1, y0, -hz], [x1, y0, hz], [x0, y0, hz]], 0.52);
+      Q([[x0, y1, hz], [x1, y1, hz], [x1, y1, -hz], [x0, y1, -hz]], 0.92);
+      continue;   // T stays 0, so the head draws full walls where it meets the handle
+    }
     const rim = !A(c - 1, r) || !A(c + 1, r) || !A(c, r - 1) || !A(c, r + 1);
-    T[r * TS + c] = (wood ? 0.8 : rim ? 0.5 : 1.1) / TS;
+    T[r * TS + c] = (rim ? 0.5 : 1.1) / TS;
   }
   const t = (c, r) => c >= 0 && r >= 0 && c < TS && r < TS ? T[r * TS + c] : 0;
   const q = (pts, u, v, s) => { for (const p of pts) out.push(p[0], p[1], p[2], u, v, layer, s, s, s); };
