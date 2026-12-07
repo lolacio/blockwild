@@ -173,7 +173,6 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem}.kv b{white-space:nowrap;color:var(--steel)}.kv span{color:var(--dim)}
 #err{position:fixed;left:.5rem;bottom:.5rem;right:.5rem;background:#5a1a14;color:#fff;padding:.5rem .8rem;border-radius:.5rem;font-size:.8rem;display:none;z-index:99;white-space:pre-wrap;pointer-events:none}
 #deathc{color:#ffb4a8;text-align:center}
-@media (max-width:760px){ .grid{grid-template-columns:repeat(9,2.6rem)} .slot{width:2.6rem;height:2.6rem} #palette{grid-template-columns:repeat(auto-fill,2.6rem)} .armorcol{grid-template-columns:2.6rem} #hotbar .slot{width:var(--hot-size);height:var(--hot-size)} }
 @media(max-width:600px){
   body:not(.mouse) #tbtns,body:not(.mouse) #joy-hint{bottom:calc(4.7rem + var(--sab))}
   #scr-title{padding-left:calc(1.25rem + var(--sal))}
@@ -184,6 +183,32 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
   .title-tag{margin-bottom:.4rem}
 }
 #invgrid,#invhot,#cgrid{width:fit-content}
+
+/* inventory v2: character + armor + crafting on the left, pack + hotbar + recipes on the right, no dead space */
+:root{--s:clamp(2.1rem,min(calc((100vw - 13rem) / 13.4),calc((100vh - 11rem) / 7.4)),3.3rem)}
+.grid{grid-template-columns:repeat(9,var(--s))}
+.armorcol{grid-template-columns:var(--s)}
+#scr-inv .slot,#scr-chest .slot,#scr-furnace .slot,#palette .slot{width:var(--s);height:var(--s)}
+#cresult .slot{width:calc(var(--s) * 1.3);height:calc(var(--s) * 1.3)}
+#palette{grid-template-columns:repeat(auto-fill,var(--s))}
+#scr-inv .panel{display:flex;flex-direction:column;gap:.8rem;align-items:stretch;width:max-content;max-width:100%}
+.invlayout{display:grid;grid-template-columns:max-content calc(9 * var(--s) + 2.4rem);gap:.9rem;align-items:stretch;justify-content:center}
+.icol-l,.icol-r{display:flex;flex-direction:column;gap:.7rem;min-height:0}
+.charrow{display:flex;gap:.45rem;flex:1;min-height:0}
+.armorcol{align-content:space-between}
+.charbox{flex:1;min-width:calc(var(--s) * 3);border-radius:1.1rem;position:relative;overflow:hidden;display:grid;place-items:center;
+  background:radial-gradient(90% 60% at 50% 100%,rgba(239,186,116,.2),transparent 70%),linear-gradient(180deg,#2b2e37,#1b1d23);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 3px 10px rgba(0,0,0,.5)}
+.charbox canvas{height:92%;width:auto;image-rendering:pixelated;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+#cgwrap{display:flex;flex-direction:column;gap:.3rem}
+#cgwrap .sect{margin:0}
+#cgrid{padding:.4rem}
+.icol-r #craft{width:auto;flex:1;min-height:calc(var(--s) * 2.6);display:flex;flex-direction:column;gap:.45rem}
+.icol-r #craftlist,.icol-r #palette{height:auto;flex:1 1 0;min-height:0}
+#invgrid,#invhot{margin:0}
+@media (max-height:520px){.icol-r #craft{min-height:calc(var(--s) * 2)}}
+.icol-r #craft,.icol-r #craftlist,.icol-r #palette{width:100%;min-width:0;overflow-x:hidden}
+.icol-r #craft{overflow:hidden}
+.rec .ings{max-width:7rem}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
@@ -312,22 +337,26 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 <div id="scr-inv" class="screen dim hidden">
   <div class="panel">
     <div class="invhead"><h2 id="inv-title">Inventory</h2><div class="stations" id="stations"></div><button class="btn sm alt" data-act="closeinv">Close</button></div>
-    <div style="display:flex;gap:.8rem">
-      <div><div class="sect">Armor</div><div class="armorcol" id="armorslots"></div></div>
-      <div>
-        <div class="sect">Backpack</div><div class="grid" id="invgrid"></div>
-        <div class="sect">Hotbar</div><div class="grid" id="invhot"></div>
-        <div class="sect" style="margin-top:.6rem">Tip: tap a slot to pick up, tap another to drop. Hold a slot to take half.</div>
+    <div class="invlayout">
+      <div class="icol-l">
+        <div class="charrow">
+          <div class="armorcol" id="armorslots"></div>
+          <div class="charbox"><canvas id="charcv" width="128" height="256"></canvas></div>
+        </div>
+        <div id="cgwrap">
+          <div class="sect" id="cg-title">Crafting</div>
+          <div class="cgrow"><div id="cgrid"></div><div class="arrow">&#10140;</div><div id="cresult"></div></div>
+        </div>
       </div>
-    </div>
-    <div id="craft">
-      <div id="cgwrap">
-        <div class="sect" id="cg-title">Crafting</div>
-        <div class="cgrow"><div id="cgrid"></div><div class="arrow">&#10140;</div><div id="cresult"></div></div>
+      <div class="icol-r">
+        <div class="grid" id="invgrid"></div>
+        <div class="grid" id="invhot"></div>
+        <div id="craft">
+          <div class="tabs" id="ctabs"></div>
+          <div id="craftlist"></div>
+          <div id="palette" class="hidden"></div>
+        </div>
       </div>
-      <div class="tabs" id="ctabs"></div>
-      <div id="craftlist"></div>
-      <div id="palette" class="hidden"></div>
     </div>
   </div>
 </div>
@@ -3595,6 +3624,7 @@ class UI {
     $('#invgrid').innerHTML = p.inv.slice(9).map((s, i) => slotHTML(s, `data-c="inv" data-i="${i + 9}"`)).join('');
     $('#invhot').innerHTML = p.inv.slice(0, 9).map((s, i) => slotHTML(s, `data-c="inv" data-i="${i}"`, i === p.sel ? 'sel' : '')).join('');
     $('#armorslots').innerHTML = p.armor.map((s, i) => s ? slotHTML(s, `data-c="armor" data-i="${i}"`) : `<div class="slot ghost" data-c="armor" data-i="${i}"><i style="${iconStyle(300 + i)}"></i></div>`).join('');
+    this.drawChar();
     const creative = g.mode === 1, size = this.gridSize;
     $('#cgwrap').classList.toggle('hidden', creative);
     $('#cg-title').textContent = size === 3 ? 'Workbench' : 'Crafting';
@@ -3613,6 +3643,31 @@ class UI {
       this.renderCraft();
     }
     this.renderCursor();
+  }
+  // the player, front on, with whatever armor is worn painted over the top
+  drawChar() {
+    const cv = $('#charcv'); if (!cv) return;
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, u = Math.floor(Math.min(W / 16, H / 32));
+    const ox = (W - 16 * u) / 2, oy = (H - 32 * u) / 2;
+    g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
+    const part = (t, x, y, w, h) => g.drawImage(TILES[TILE[t]], 0, 0, 16, 16, ox + x * u, oy + y * u, w * u, h * u);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(W / 2, oy + 32 * u, 6 * u, 1.2 * u, 0, 0, 7); g.fill();
+    part('pl_leg', 4, 20, 4, 12); part('pl_leg', 8, 20, 4, 12); part('pl_body', 4, 8, 8, 12);
+    part('pl_arm', 0, 8, 4, 12); part('pl_arm', 12, 8, 4, 12); part('pl_face', 4, 0, 8, 8);
+    const worn = this.g.player.armor;
+    const plate = (slot, rects) => {
+      const s = worn[slot]; if (!s) return;
+      const sky = s.id >= 304, lo = sky ? '#6d56c7' : '#7d8496', hi = sky ? '#c1a9ff' : '#d3d8e4';
+      for (const [x, y, w, h] of rects) {
+        const gr = g.createLinearGradient(0, oy + y * u, 0, oy + (y + h) * u); gr.addColorStop(0, hi); gr.addColorStop(1, lo);
+        g.fillStyle = gr; g.globalAlpha = 0.92; g.fillRect(ox + x * u, oy + y * u, w * u, h * u); g.globalAlpha = 1;
+        g.strokeStyle = 'rgba(15,16,20,.75)'; g.lineWidth = Math.max(1, u * 0.35); g.strokeRect(ox + x * u, oy + y * u, w * u, h * u);
+      }
+    };
+    plate(1, [[3.5, 8, 9, 10], [-0.5, 7.5, 4.5, 4], [12, 7.5, 4.5, 4]]);
+    plate(2, [[3.5, 18.5, 9, 3], [3.5, 21.5, 4.2, 6], [8.3, 21.5, 4.2, 6]]);
+    plate(3, [[3.5, 28, 4.5, 4.2], [8, 28, 4.5, 4.2]]);
+    plate(0, [[3.5, -0.8, 9, 3.6], [3.5, 2.8, 1.6, 4], [10.9, 2.8, 1.6, 4]]);
   }
   renderCraft() {
     const g = this.g, p = g.player, tab = this.tab, size = this.gridSize;
