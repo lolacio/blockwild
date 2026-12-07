@@ -291,7 +291,7 @@ body.creative #xpbar{visibility:hidden}
 #hotbar{background:none;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
 :is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot,#palette .slot,#hotbar .slot,#hotbar .slot.sel{background:linear-gradient(160deg,rgba(58,62,74,.88),rgba(34,37,46,.92))}
 /* compass: no box, one thin line that fades out at both ends, serif letters above it, ticks hanging below, markers sitting on it */
-#compass{position:absolute;left:50%;top:calc(var(--sat) + 3.4rem);transform:translateX(-50%);width:min(26rem,66vw);height:2.9rem;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse 50% 60% at 50% 48%,rgba(8,9,12,.34),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+#compass{position:absolute;left:50%;top:calc(var(--sat) + 2.5rem);transform:translateX(-50%) scale(var(--cmp,1));transform-origin:50% 0;width:min(26rem,66vw);height:2.9rem;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse 50% 60% at 50% 48%,rgba(8,9,12,.34),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
 #compass::before{content:"";position:absolute;left:0;right:0;top:1.45rem;height:1px;background:rgba(244,234,214,.62);box-shadow:0 0 3px rgba(0,0,0,.7)}
 #cmp-strip{position:absolute;left:0;top:0;height:100%;width:400%;will-change:transform}
 #cmp-strip i{position:absolute;top:1.45rem;width:1px;height:.32rem;background:rgba(244,234,214,.5);box-shadow:0 0 2px rgba(0,0,0,.6)}
@@ -306,7 +306,7 @@ body.creative #xpbar{visibility:hidden}
 #cmp-marks .mk span{width:.44rem;height:.44rem;transform:rotate(45deg);border:1px solid rgba(255,250,240,.85);box-shadow:0 0 7px currentColor,0 0 2px #000}
 #cmp-marks .mk em{font-family:Georgia,"Times New Roman",serif;font-style:normal;font-size:.6rem;letter-spacing:.05em;color:#efe6d4;text-shadow:0 0 4px #000,0 1px 2px #000}
 #cmp-marks .mk.edge{opacity:.75}
-#cmp-deg{position:absolute;left:50%;top:calc(var(--sat) + 6.4rem);transform:translateX(-50%);font-family:Georgia,"Times New Roman",serif;font-size:.68rem;letter-spacing:.12em;color:rgba(243,234,216,.72);text-shadow:0 0 4px #000;pointer-events:none}
+#cmp-deg{position:absolute;left:50%;top:calc(var(--sat) + 2.5rem + 2.95rem * var(--cmp,1));transform:translateX(-50%) scale(var(--cmp,1));transform-origin:50% 0;font-family:Georgia,"Times New Roman",serif;font-size:.68rem;letter-spacing:.12em;color:rgba(243,234,216,.72);text-shadow:0 0 4px #000;pointer-events:none}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
@@ -6752,6 +6752,7 @@ const SETTINGS_DEF = [
   { k: 'bob', label: 'View bobbing', type: 'toggle' },
   { k: 'coords', label: 'Show position and FPS', type: 'toggle' },
   { k: 'compass', label: 'Show compass', type: 'toggle' },
+  { k: 'cmpSize', label: 'Compass size', type: 'seg', opts: [['Small', 0.8], ['Normal', 1], ['Large', 1.25], ['Huge', 1.5]] },
   { k: 'lefty', label: 'Left-handed touch controls', type: 'toggle' },
   { k: 'gui', label: 'Interface size', type: 'seg', opts: [['Small', 0.85], ['Normal', 1], ['Large', 1.15]] },
   { k: 'vol', label: 'Sound volume', type: 'range', min: 0, max: 100, step: 5, fmt: v => v + '%' },
@@ -7060,6 +7061,8 @@ class UI {
     if (this.sig.cmpOn !== on) { this.sig.cmpOn = on; $('#compass').classList.toggle('hidden', !on); $('#cmp-deg').classList.toggle('hidden', !on); }
     if (g.titleMode || !g.world) rainSound(0, false);
     if (!on) return;
+    const cs = g.settings.cmpSize || 1;
+    if (this.sig.cmpS !== cs) { this.sig.cmpS = cs; document.documentElement.style.setProperty('--cmp', cs); }
     if (!this.cmpBuilt) {
       let h = '';
       for (let d = -360; d <= 360; d += 15) {
@@ -7624,7 +7627,7 @@ const Store = {
     this.lsSet('bw.meta', (this.lsGet('bw.meta') || []).filter(m => m.id !== id));
   },
 };
-const SETTINGS_DEFAULT = { dist: 6, fov: 75, sens: 5, quality: 1, fx: 2, bright: 40, autojump: true, bob: true, coords: false, compass: true, lefty: false, gui: 1, vol: 70, music: true };
+const SETTINGS_DEFAULT = { dist: 6, fov: 75, sens: 5, quality: 1, fx: 2, bright: 40, autojump: true, bob: true, coords: false, compass: true, cmpSize: 1, lefty: false, gui: 1, vol: 70, music: true };
 function loadSettings() {
   const s = Object.assign({}, SETTINGS_DEFAULT);
   try { Object.assign(s, JSON.parse(localStorage.getItem('bw.settings') || '{}')); } catch (e) { }
