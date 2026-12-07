@@ -222,6 +222,34 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 #scr-inv .slot:not(.res):not(.sel):not(.ghost){border:1.5px solid #8b909d;box-shadow:inset 0 3px 7px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.35)}
 #scr-inv .slot.ghost{border:1.5px solid #5b606c}
 
+/* ---- experience bar: a thin amber track over the hotbar, the level number sits on it ---- */
+#xpbar{position:relative;width:calc(9 * var(--hot-size) + 1.6rem);height:.42rem;border-radius:.3rem;background:rgba(18,19,24,.72);border:1px solid rgba(255,255,255,.12);box-shadow:0 2px 8px rgba(0,0,0,.35);margin-top:.15rem}
+#xpbar s{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:linear-gradient(90deg,#c9862e,#efba74 60%,#ffe0a8);box-shadow:0 0 8px rgba(239,186,116,.55);transition:width .25s}
+#xpbar b{position:absolute;left:50%;bottom:.32rem;transform:translateX(-50%);font-size:.95rem;font-weight:900;color:#ffd9a0;text-shadow:0 0 3px #1a1206,0 1px 0 #1a1206,1px 0 0 #1a1206,-1px 0 0 #1a1206,0 -1px 0 #1a1206;pointer-events:none}
+body.creative #xpbar{visibility:hidden}
+/* ---- enchanted items shimmer ---- */
+.slot.ench i{animation:glint 2.4s ease-in-out infinite}
+@keyframes glint{0%,100%{filter:drop-shadow(0 2px 2px rgba(0,0,0,.5)) drop-shadow(0 0 3px rgba(170,130,255,.9)) brightness(1.05)}
+  50%{filter:drop-shadow(0 2px 2px rgba(0,0,0,.5)) drop-shadow(0 0 4px rgba(255,205,140,.95)) brightness(1.3) saturate(1.2)}}
+.slot.ench{box-shadow:inset 0 3px 7px rgba(0,0,0,.4),0 0 10px rgba(170,130,255,.28)}
+/* ---- enchanting table screen ---- */
+.elvl{margin-left:auto;margin-right:.6rem;color:var(--accent2);font-weight:800;letter-spacing:.06em}
+.enchrow{display:flex;gap:1.2rem;align-items:stretch;padding:.7rem 0 .2rem}
+.enchleft{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;min-width:7rem}
+.enchleft .slot{width:4.2rem;height:4.2rem;border-radius:1rem;border-color:rgba(170,130,255,.55)}
+.enchleft small{color:var(--dim);font-size:.72rem;text-align:center;max-width:8rem}
+.enchopts{flex:1;display:flex;flex-direction:column;gap:.4rem;min-width:16rem}
+.eopt{display:flex;align-items:center;gap:.7rem;padding:.55rem .8rem;border-radius:.8rem;border:1px solid var(--edge);background:rgba(28,30,37,.85);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.eopt .rune{font-family:serif;letter-spacing:.12em;color:#a99ad8;opacity:.7;font-size:.8rem;flex:1;overflow:hidden;white-space:nowrap}
+.eopt .what{flex:2;font-weight:700}
+.eopt .cost{min-width:4.6rem;text-align:right;color:var(--accent2);font-weight:800;font-size:.85rem}
+.eopt.ok{border-color:rgba(239,186,116,.45);background:rgba(239,186,116,.08)}
+.eopt.ok:active{background:rgba(239,186,116,.22)}
+.eopt.no{opacity:.4;cursor:default}
+.eopt.empty{opacity:.25;cursor:default}
+#scr-ench .grid .slot{width:var(--s);height:var(--s)}
+#scr-ench .slot:not(.sel){border:1.5px solid #8b909d}
+
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
 </head>
@@ -251,6 +279,7 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
   <div id="bottom">
     <div id="heldname"></div>
     <div id="bars"><div id="barsL"><div class="bar" id="armorbar"></div><div class="bar" id="hearts"></div></div><div id="barsR"><div class="bar r" id="airbar"></div><div class="bar r" id="food"></div></div></div>
+    <div id="xpbar" aria-label="Experience"><s id="xpfill"></s><b id="xplvl"></b></div>
     <div id="hotbar"></div>
   </div>
 </div>
@@ -393,6 +422,18 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
     <div class="grid" id="chestgrid"></div>
     <div class="sect">Backpack</div><div class="grid" id="cinvgrid"></div>
     <div class="sect">Hotbar</div><div class="grid" id="cinvhot"></div>
+  </div>
+</div>
+
+<div id="scr-ench" class="screen dim hidden">
+  <div class="panel" style="flex-direction:column">
+    <div class="invhead"><h2>Enchanting</h2><span id="e-lvl" class="elvl"></span><button class="btn sm alt" data-act="closeinv">Close</button></div>
+    <div class="enchrow">
+      <div class="enchleft"><div id="e-item"></div><small id="e-shelves"></small></div>
+      <div class="enchopts" id="e-opts"></div>
+    </div>
+    <div class="sect">Backpack</div><div class="grid" id="einvgrid"></div>
+    <div class="sect">Hotbar</div><div class="grid" id="einvhot"></div>
   </div>
 </div>
 
@@ -558,10 +599,10 @@ defBlock(9, 'gravel', 'Gravel', { hard: 0.6, tool: 'shovel', snd: 'gravel', fall
 defBlock(10, 'water', 'Water', { solid: false, opaque: false, render: 'liquid', shape: 'liquid', replace: true, place: false, drop: 0, hard: -1, fluid: 1 });
 defBlock(11, 'lava', 'Lava', { solid: false, opaque: false, render: 'opaque', shape: 'liquid', replace: true, place: false, drop: 0, hard: -1, light: 12, fluid: 2, glow: true });
 defBlock(12, 'bedrock', 'Bedrock', { hard: -1, drop: 0 });
-defBlock(13, 'coal_ore', 'Coal Ore', { hard: 3, tool: 'pick', tier: 1, drop: [[257, 1]] });
+defBlock(13, 'coal_ore', 'Coal Ore', { hard: 3, tool: 'pick', tier: 1, drop: [[257, 1]], xp: [0, 2], fortune: true });
 defBlock(14, 'iron_ore', 'Iron Ore', { hard: 3, tool: 'pick', tier: 2 });
 defBlock(15, 'gold_ore', 'Gold Ore', { hard: 3, tool: 'pick', tier: 3 });
-defBlock(16, 'gem_ore', 'Diamond Ore', { hard: 3, tool: 'pick', tier: 3, drop: [[260, 1]] });
+defBlock(16, 'gem_ore', 'Diamond Ore', { hard: 3, tool: 'pick', tier: 3, drop: [[260, 1]], xp: [3, 7], fortune: true });
 defBlock(17, 'glass', 'Glass', { opaque: false, render: 'cutout', hard: 0.3, drop: 0, snd: 'glass', glass: true });
 defBlock(18, 'sandstone', 'Sandstone', { tex: { top: 'sandstone_top', bottom: 'sandstone_top', side: 'sandstone_side' }, hard: 0.8, tool: 'pick', tier: 1 });
 defBlock(19, 'snow', 'Snow Block', { hard: 0.2, tool: 'shovel', snd: 'snow' });
@@ -607,7 +648,8 @@ defBlock(58, 'pine_planks', 'Pine Planks', { hard: 2, tool: 'axe', snd: 'wood' }
 defBlock(59, 'snow_grass', 'Snowy Grass', { tex: { top: 'snow', bottom: 'dirt', side: 'snow_side' }, hard: 0.6, tool: 'shovel', drop: 3, snd: 'snow' });
 defBlock(60, 'clay', 'Clay', { hard: 0.6, tool: 'shovel', snd: 'dirt' });
 defBlock(61, 'dead_bush', 'Dry Shrub', Object.assign({}, PLANT, { replace: true, drop: (r) => r < 0.5 ? [[256, 1]] : null }));
-const NBLOCKS = 62;
+defBlock(62, 'ench_table', 'Enchanting Table', { tex: { top: 'ench_top', bottom: 'ench_bottom', side: 'ench_side' }, hard: 5, tool: 'pick', tier: 1, light: 7, use: 'ench' });
+const NBLOCKS = 63;
 
 // ---------- items ----------
 const ITEMS = [];
@@ -650,6 +692,7 @@ defItem(320, 'bow', 'Bow', { stack: 1, dur: 384 });
 defItem(321, 'flint', 'Flint');
 defItem(322, 'slimeball', 'Slimeball');
 defItem(323, 'shears', 'Shears', { stack: 1, dur: 238 });
+defItem(324, 'book', 'Book');
 
 const TIER_NAMES = ['Wooden', 'Stone', 'Iron', 'Diamond'];
 const TOOL_TYPES = ['pick', 'axe', 'shovel', 'sword', 'hoe'];
@@ -731,6 +774,8 @@ RC(274, 1, ['AAA', 'APA', 'AAA'], { A: 259, P: 263 });
 RC(320, 1, [' SW', 'S W', ' SW'], { S: 256, W: 269 });
 RC(319, 4, ['F', 'S', 'E'], { F: 321, S: 256, E: 318 });
 RC(323, 1, [' I', 'I '], { I: 258 });
+RS(324, 1, [273, 273, 273, 310]);
+RC(62, 1, [' B ', 'DOD', 'OOO'], { B: 324, D: 260, O: 46 });
 // smelting: what goes into a furnace (needs 10 s of fire per item)
 const SMELT = {};
 function SM(inId, out) { (Array.isArray(inId) ? inId : [inId]).forEach(i => SMELT[i] = out); }
@@ -763,12 +808,73 @@ function matchRecipe(cells, size) {
 const FUELS = [257, 6, 21, 23, 5, 57, 58, 256];   // coal first
 const FUEL_SECS = { 256: 5, 5: 15, 57: 15, 58: 15, 6: 15, 21: 15, 23: 15, 257: 80 };   // burn time; one item takes 10 s to smelt
 const SMELT_SECS = 10;
+// experience stored in a furnace per item cooked (paid out as orbs when you take the output)
+const SMELT_XP = { 258: 0.7, 259: 1, 1: 0.1, 17: 0.1, 34: 0.3, 257: 0.15, 262: 0.35, 312: 0.35, 314: 0.35, 316: 0.35 };
+
+// ---------- experience ----------
+// points needed to go from level L to L+1, and the total points that reach level L
+function xpNeed(L) { return L < 16 ? 2 * L + 7 : L < 31 ? 5 * L - 38 : 9 * L - 158; }
+function xpTotal(L) { let s = 0; for (let i = 0; i < L; i++) s += xpNeed(i); return s; }
+
+// ---------- enchantments ----------
+// key: name, top level, what it goes on, how often it is rolled (weight), keys it cannot share an item with
+const ENCH = {
+  sharpness:   { name: 'Sharpness', max: 5, on: ['sword', 'axe'], w: 10 },
+  knockback:   { name: 'Knockback', max: 2, on: ['sword'], w: 5 },
+  looting:     { name: 'Looting', max: 3, on: ['sword'], w: 2 },
+  efficiency:  { name: 'Efficiency', max: 5, on: ['pick', 'axe', 'shovel', 'shears'], w: 10 },
+  fortune:     { name: 'Fortune', max: 3, on: ['pick', 'axe', 'shovel'], w: 2, not: 'silk' },
+  silk:        { name: 'Silk Touch', max: 1, on: ['pick', 'axe', 'shovel'], w: 1, not: 'fortune' },
+  unbreaking:  { name: 'Unbreaking', max: 3, on: ['pick', 'axe', 'shovel', 'sword', 'hoe', 'bow', 'shears', 'armor'], w: 5 },
+  protection:  { name: 'Protection', max: 4, on: ['armor'], w: 10 },
+  feather:     { name: 'Feather Falling', max: 4, on: ['boots'], w: 5 },
+  respiration: { name: 'Respiration', max: 3, on: ['helmet'], w: 2 },
+  power:       { name: 'Power', max: 5, on: ['bow'], w: 10 },
+  infinity:    { name: 'Infinity', max: 1, on: ['bow'], w: 1 },
+};
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+// what kind of thing a stack is, for the `on` lists above (null: cannot be enchanted)
+function enchKind(id) {
+  const it = id >= 256 ? ITEMS[id] : null; if (!it) return null;
+  if (it.tool) return it.tool.type;
+  if (it.armor) return ['helmet', 'chest', 'legs', 'boots'][it.armor.slot];
+  if (id === 320) return 'bow';
+  if (id === 323) return 'shears';
+  return null;
+}
+function enchFits(key, kind) { const on = ENCH[key].on; return on.includes(kind) || (on.includes('armor') && ['helmet', 'chest', 'legs', 'boots'].includes(kind)); }
+function enchLevel(s, key) { if (!s || !s.ench) return 0; for (const [k, l] of s.ench) if (k === key) return l; return 0; }
+function enchText(s) { return s && s.ench && s.ench.length ? s.ench.map(([k, l]) => ENCH[k].name + (ENCH[k].max > 1 ? ' ' + ROMAN[l] : '')).join(', ') : ''; }
+function fullName(s) { const e = enchText(s); return nameOf(s.id) + (e ? ' · ' + e : ''); }
+// Unbreaking: does this use actually wear the item down?
+function wears(s) { const u = enchLevel(s, 'unbreaking'); return !u || Math.random() < 1 / (u + 1); }
+// blocks that Silk Touch picks up whole (instead of what they normally drop)
+const SILK = new Set([1, 2, 13, 16, 17, 20, 7, 22, 24, 9, 59, 31, 42]);
+function silkDrop(id) { return SILK.has(id); }
+// Roll the enchantments for an offer: `power` is the table's offer level (1-30ish). Deterministic for a given rng.
+function rollEnch(id, power, rng) {
+  const kind = enchKind(id); if (!kind) return [];
+  const keys = Object.keys(ENCH).filter(k => enchFits(k, kind));
+  const pick = (pool) => { const tot = pool.reduce((s, k) => s + ENCH[k].w, 0); let r = rng() * tot; for (const k of pool) { r -= ENCH[k].w; if (r < 0) return k; } return pool[pool.length - 1]; };
+  const out = [];
+  let pool = keys.slice(), chance = 1;
+  const lvlFor = k => clamp(Math.round(ENCH[k].max * (power + 2) / 32 + (rng() - 0.5)), 1, ENCH[k].max);
+  while (pool.length && rng() < chance) {
+    const k = pick(pool);
+    out.push([k, lvlFor(k)]);
+    pool = pool.filter(x => x !== k && x !== ENCH[k].not && ENCH[x].not !== k);
+    chance = (power + 1) / 40;
+  }
+  return out;
+}
 const ATK_SPEED = { sword: 1.6, axe: 0.9, pick: 1.2, shovel: 1, hoe: 2 };   // swings per second; bare hand 4
 
 // creative palette order
 const CREATIVE = [];
 for (let i = 1; i < NBLOCKS; i++) if (BLOCKS[i] && BLOCKS[i].place) CREATIVE.push(i);
 for (const it of ITEMS) if (it) CREATIVE.push(it.id);
+// a separate copy of a stack (optionally with a different count), enchantments included
+function cloneStack(s, n) { const c = { id: s.id, n: n === undefined ? s.n : n, dur: s.dur || 0 }; if (s.ench) c.ench = s.ench.map(e => e.slice()); return c; }
 
 // ---- 03_tex.js
 // ---------- procedural 16x16 textures (all drawn here, no outside assets) ----------
@@ -1237,6 +1343,22 @@ function buildTiles() {
     p.blob(hx('#4f7f34'), 6, 7);
   });
   tile('clay', p => { p.fill(hx('#9aa3b2'), 0.05); p.speck(hx('#8a93a2'), 14); });
+  // enchanting table: a slab of dark violet stone with a gold rim, a burgundy cloth top and an open book of glowing marks
+  tile('ench_top', p => {
+    p.fill(hx('#7a2230'), 0.06);
+    for (let i = 0; i < TS; i++) { p.set(i, 0, hx('#c9962e')); p.set(i, 15, hx('#8a6420')); p.set(0, i, hx('#c9962e')); p.set(15, i, hx('#8a6420')); }
+    p.rect(3, 4, 10, 8, hx('#efe6cf')); p.rect(3, 4, 10, 1, hx('#fff8e6')); p.rect(7, 4, 2, 8, hx('#b9ab88'));
+    for (let y = 6; y < 11; y += 2) for (let x = 4; x < 12; x++) if (x !== 7 && x !== 8 && p.r() < 0.65) p.set(x, y, p.r() < 0.5 ? hx('#7c5cc4') : hx('#e0a63a'));
+    p.rect(2, 3, 1, 10, hx('#5c1822')); p.rect(13, 3, 1, 10, hx('#5c1822'));
+  });
+  tile('ench_side', p => {
+    p.fill(hx('#1f1730'), 0.12); p.speck(hx('#3d2a5c'), 14);
+    p.rect(0, 0, 16, 4, hx('#7a2230'), 0.06); p.rect(0, 4, 16, 1, hx('#c9962e'));
+    for (let x = 1; x < 15; x += 3) p.rect(x, 1, 1, 3 - (x % 2), hx('#5c1822'));
+    for (const [x, y] of [[3, 9], [8, 8], [12, 10], [5, 12]]) { p.set(x, y, hx('#9a7ae0')); p.set(x + 1, y, hx('#6a4ab0')); }
+    p.rect(0, 15, 16, 1, hx('#120c1c'));
+  });
+  tile('ench_bottom', p => { p.fill(hx('#1c1428'), 0.15); p.speck(hx('#3d2a5c'), 16); p.speck(hx('#0c0812'), 12); });
   for (let i = 0; i < 5; i++) crack('crack' + i, 2 + i * 2);
 
   // ---- items ----
@@ -1261,6 +1383,8 @@ function buildTiles() {
   });
   bucket('bucket'); bucket('water_bucket', hx('#3a6fd6')); bucket('lava_bucket', hx('#ff8a1f'));
   IT('paper', p => { p.rect(3, 2, 10, 12, hx('#f4f1e6')); for (let y = 4; y < 13; y += 2) p.rect(4, y, 8, 1, hx('#c9c4b4')); });
+  IT('book', p => p.tpl(['', '', '....cccccccc', '...cmmmmmmmcp', '...cmmggmmmcp', '...cmmmmmmmcp', '...cmmmmmmmcp', '...cmmmmmmmcp', '...cmmmmmmmcp', '...cmmmmmmmcp', '...cmmmmmmmcp', '...cmmmmmmmcp', '...ccccccccpp', '....ppppppp'],
+    { c: hx('#5a2a1a'), m: hx('#8a4426'), g: hx('#d9a640'), p: hx('#ece4cc') }));
   // ---- things creatures drop ----
   meat('raw_beef', hx('#c8343c'), hx('#ec9aa0'), hx('#931f2a')); meat('steak', hx('#7a4524'), hx('#a86a3c'), hx('#4e2a14'));
   meat('raw_mutton', hx('#d65a5a'), hx('#f2b4ae'), hx('#a8383c')); meat('cooked_mutton', hx('#9a5a34'), hx('#c48452'), hx('#62361c'));
@@ -1304,6 +1428,7 @@ function buildTiles() {
   // little pictures that float up from creatures
   IT('fx_heart', p => p.tpl(['', '', '..rrr...rrr', '.rwwrr.rrrrr', 'rwwrrrrrrrrrd', 'rwrrrrrrrrrrd', 'rrrrrrrrrrrrd', '.rrrrrrrrrrd', '..rrrrrrrrd', '...rrrrrrd', '....rrrrd', '.....rrd', '......d'].map(s => '..' + s),
     { r: hx('#e8364a'), w: hx('#ffb3bd'), d: hx('#a01c2e') }));
+  IT('fx_glyph', p => p.tpl(['', '', '', '....vvvvvv', '....v....v', '.......vv', '......vv', '.....vvvvv', '.......v', '......v.v', '.....v...v'].map(s => '..' + s), { v: hx('#c8b4ff') }));
   IT('fx_smoke', p => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 6 && p.r() < 1.1 - d / 6) p.set(x, y, mulc(hx('#8c8c8c'), 0.8 + p.r() * 0.4)); } });
   IT('door_item', p => { p.rect(5, 1, 7, 14, hx('#9a6b3c')); p.rect(6, 2, 2, 3, [0, 0, 0], 0); for (let y = 2; y < 5; y++) for (let x = 6; x < 11; x++) if (x !== 8) p.set(x, y, [0, 0, 0], 0); p.set(10, 8, hx('#c9ccd1')); });
 
@@ -1557,19 +1682,36 @@ class World {
     }
     let h = Math.round(lerp(oceanH, landH, coast));
     h = clamp(h, 6, this.generation === 1 ? 116 : CH - 12);
+    // borders: the climate is roughened by small-scale noise plus a per-column speckle before a biome is picked,
+    // so two biomes meet in ragged interleaved bands with a dithered fringe instead of a ruler-straight line
+    let T = temp, U = hum;
+    if (this.generation >= 2) {
+      const S = this.seed;
+      T += this.nC.n2(x / 23 + 7.3, z / 23 - 4.1) * 0.07 + (hash2(x, z, S + 31) - 0.5) * 0.07;
+      U += this.nF.n2(x / 21 - 3.7, z / 21 + 9.2) * 0.07 + (hash2(x, z, S + 37) - 0.5) * 0.07;
+    }
     let b;
     if (h < this.sea - 1) b = 0;
-    else if (h <= this.sea + 1 && coast < 0.995) b = temp > 0.3 && hum < 0 ? 5 : 1;
-    else if (h > this.sea + 38) b = 7;
-    else if (temp > 0.3 && hum < 0.05) b = 5;
-    else if (temp < -0.3) b = 6;
-    else if (hum > 0.18) b = temp > 0.1 ? 4 : 3;
+    else if (h <= this.sea + 1 && coast < 0.995) b = T > 0.3 && U < 0 ? 5 : 1;
+    else if (h > this.sea + 38 + (this.generation >= 2 ? (hash2(x, z, this.seed + 43) * 6 | 0) - 3 : 0)) b = 7;
+    else if (T > 0.3 && U < 0.05) b = 5;
+    else if (T < -0.3) b = 6;
+    else if (U > 0.18) b = T > 0.1 ? 4 : 3;
     else b = 2;
     if (this.generation >= 2) {
-      if (b === 1 && mnt > 0.15) b = 8;
-      if (h > this.sea+24 && h < this.sea+50 && temp < 0 && hum > -0.18) b = 9;
+      if (b === 1 && mnt + (hash2(x, z, this.seed + 41) - 0.5) * 0.1 > 0.15) b = 8;
+      if (h > this.sea+24 && h < this.sea+50 && T < 0 && U > -0.18) b = 9;
     }
     return { h, b, temp };
+  }
+  // how thick the woods are around a column: biome tree densities averaged over a small cross, so forests thin out
+  // gradually into meadows instead of stopping at a line
+  treeDensity(x, z, b) {
+    const D = World.TREE_DENS;
+    if (this.generation < 2 || D[b] === 0 || b === 5) return D[b];   // no trees on sand/shore; cacti keep their own rate
+    let s = D[b] * 2;
+    for (const [dx, dz] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) s += D[this.colInfo(x + dx, z + dz).b];
+    return s / 6;
   }
 
   generate(cx, cz) {
@@ -1696,8 +1838,7 @@ class World {
       const inside = wx >= x0 && wx < x0 + 16 && wz >= z0 && wz < z0 + 16;
       const ci = inside ? { h: heights[((wz - z0) << 4) | (wx - x0)], b: biomes[((wz - z0) << 4) | (wx - x0)] } : this.colInfo(wx, wz);
       if (ci.h <= this.sea) continue;
-      const dens = [0, 0, 0.004, 0.045, 0.04, 0.006, 0.028, 0.003, 0, 0.024][ci.b];
-      if (r > dens) continue;
+      if (r > 0.045 || r > this.treeDensity(wx, wz, ci.b)) continue;
       if (inside) {
         const g = b[(ci.h << 8) | ((wz - z0) << 4) | (wx - x0)];
         if (g !== 2 && g !== 59 && g !== 8) continue;
@@ -1977,6 +2118,8 @@ class World {
     }
   }
 }
+// trees per column by biome: ocean, beach, meadow, oakwood, birch grove, dunes (cacti), frost taiga, peaks, stony shore, alpine grove
+World.TREE_DENS = [0, 0, 0.004, 0.045, 0.04, 0.006, 0.028, 0.003, 0, 0.024];
 // panel geometry for doors and ladders (local box), meta bits: 0-1 facing, 2 open, 3 upper half
 function panelBox(id, meta) {
   const t = id === 49 ? 3 / 16 : 1 / 16;
@@ -3364,12 +3507,64 @@ class ItemEnt {
     if (this.hitX) this.vx = 0; if (this.hitZ) this.vz = 0;
     this.vx *= 1 - 2 * dt; this.vz *= 1 - 2 * dt;
     if (this.delay <= 0 && p.alive && d < 1.4) {
-      const left = g.give(this.id, this.n, this.dur);
+      const left = g.give(this.id, this.n, this.dur, this.ench);
       if (left < this.n) sfx('pop');
       this.n = left; if (!left) this.dead = true;
     }
   }
 }
+// a dropped copy of an inventory stack (keeps its wear and enchantments)
+function dropStack(s, n, x, y, z, vx, vy, vz) {
+  const e = new ItemEnt(s.id, n === undefined ? s.n : n, s.dur || 0, x, y, z, vx, vy, vz);
+  if (s.ench) e.ench = s.ench;
+  return e;
+}
+
+// ---------- experience orbs ----------
+// little glowing beads that drift to the player; their value adds to the XP bar
+const XP_SIZES = [37, 17, 7, 3, 1];
+class XpOrb {
+  constructor(value, x, y, z) {
+    Object.assign(this, { value, x, y, z, vx: (Math.random() - 0.5) * 4, vy: 3 + Math.random() * 2, vz: (Math.random() - 0.5) * 4,
+      hw: 0.1, h: 0.2, age: 0, delay: 0.4, ph: Math.random() * 6.3, dead: false });
+  }
+  update(dt, g) {
+    this.age += dt; this.delay -= dt;
+    if (this.age > 300) { this.dead = true; return; }
+    const w = g.world, p = g.player;
+    const inWater = BLOCKS[w.get(Math.floor(this.x), Math.floor(this.y + 0.1), Math.floor(this.z))].fluid;
+    this.vy -= (inWater ? 2 : GRAV * 0.4) * dt;
+    if (inWater) this.vy = Math.max(this.vy, -1) + 4 * dt;
+    const dx = p.x - this.x, dy = p.y + 0.9 - this.y, dz = p.z - this.z, d = Math.hypot(dx, dy, dz);
+    if (this.delay <= 0 && p.alive && d < 7.5) {
+      const pull = (1 - d / 7.5) ** 2 * 60 + 6;
+      this.vx += dx / d * pull * dt; this.vy += dy / d * pull * dt; this.vz += dz / d * pull * dt;
+      this.vx *= 1 - 3 * dt; this.vy *= 1 - 3 * dt; this.vz *= 1 - 3 * dt;
+    }
+    collide(w, this, this.vx * dt, this.vy * dt, this.vz * dt);
+    if (this.onGround || this.hitY) { this.vy = 0; this.vx *= 0.7; this.vz *= 0.7; }
+    if (this.hitX) this.vx = 0; if (this.hitZ) this.vz = 0;
+    if (this.delay <= 0 && p.alive && d < 1.3 && (g.xpPickT || 0) <= 0) {
+      this.dead = true; g.xpPickT = 0.05;
+      p.addXp(g, this.value);
+    }
+  }
+}
+// scatter `amount` experience at a spot as a handful of orbs (big values are split into the usual bead sizes)
+function spawnXp(g, x, y, z, amount) {
+  amount = Math.round(amount);
+  let n = 0;
+  while (amount > 0) {
+    const v = n >= 7 ? amount : XP_SIZES.find(s => s <= amount);
+    g.orbs.push(new XpOrb(v, x, y, z)); amount -= v; n++;
+  }
+  if (g.orbs.length > 160) {   // too many: fold the oldest into the next ones
+    const extra = g.orbs.splice(0, g.orbs.length - 160);
+    g.orbs[0].value += extra.reduce((s, o) => s + o.value, 0);
+  }
+}
+// fractional XP (smelting gives 0.35 of a point and so on): the whole part, plus one more by chance
+function rollXp(v) { const f = Math.floor(v); return f + (Math.random() < v - f ? 1 : 0); }
 
 // ---------- creatures ----------
 // Animals: pig, cow, sheep (shear it, it regrows its wool by eating grass), chicken, wolf (tame it with bones).
@@ -3469,7 +3664,13 @@ class Mob {
     sfx('mobhurt', this.type);
     if (this.hp <= 0) {
       this.dying = 0.6;
-      if (!this.baby) for (const [id, n] of this.T.drops(Math.random, this)) if (n > 0) g.items.push(new ItemEnt(id, n, 0, this.x, this.y + 0.5, this.z));
+      // Looting on the player's sword: each drop line can roll up to `lv` extra
+      const lv = src === 'player' ? enchLevel(g.player.held(), 'looting') : 0;
+      if (!this.baby) for (let [id, n] of this.T.drops(Math.random, this)) {
+        if (lv && n > 0) n += Math.random() * (lv + 1) | 0;
+        if (n > 0) g.items.push(new ItemEnt(id, n, 0, this.x, this.y + 0.5, this.z));
+      }
+      if (src === 'player' && !this.baby && g.mode === 0) spawnXp(g, this.x, this.y + 0.5, this.z, this.T.slime ? this.size : this.T.hostile ? 5 : 1 + (Math.random() * 3 | 0));
       if (this.T.slime && this.size > 1) {
         const n = 2 + (Math.random() * 3 | 0);
         for (let i = 0; i < n; i++) g.mobs.push(new Mob('slime', this.x + (Math.random() - 0.5) * this.size * 0.5, this.y + 0.2, this.z + (Math.random() - 0.5) * this.size * 0.5, { size: this.size / 2 }));
@@ -3556,6 +3757,7 @@ class Mob {
         if (od < 1.3 + this.hw) {
           const kid = new Mob(this.type, (this.x + mate.x) / 2, Math.max(this.y, mate.y) + 0.1, (this.z + mate.z) / 2, { baby: true, black: Math.random() < 0.5 ? this.black : mate.black, tame: this.tame && mate.tame, sit: false });
           g.mobs.push(kid);
+          if (g.mode === 0) spawnXp(g, kid.x, kid.y + 0.5, kid.z, 1 + (Math.random() * 7 | 0));
           this.love = mate.love = 0; this.loveCD = mate.loveCD = 300;
           for (let i = 0; i < 7; i++) g.heart(kid.x + (Math.random() - 0.5), kid.y + 0.8, kid.z + (Math.random() - 0.5));
         }
@@ -4689,11 +4891,26 @@ class Player {
   armorPts() { let s = 0; for (const a of this.armor) if (a) s += ITEMS[a.id].armor.pts; return s; }
 
   // ---- inventory ----
-  give(id, n, dur = 0) {
+  give(id, n, dur = 0, ench) {
     const max = stackOf(id);
-    if (max > 1) for (let i = 0; i < 36 && n > 0; i++) { const s = this.inv[i]; if (s && s.id === id && s.n < max) { const k = Math.min(max - s.n, n); s.n += k; n -= k; } }
-    for (let i = 0; i < 36 && n > 0; i++) if (!this.inv[i]) { const k = Math.min(max, n); this.inv[i] = { id, n: k, dur }; n -= k; }
+    if (max > 1 && !ench) for (let i = 0; i < 36 && n > 0; i++) { const s = this.inv[i]; if (s && s.id === id && s.n < max && !s.ench) { const k = Math.min(max - s.n, n); s.n += k; n -= k; } }
+    for (let i = 0; i < 36 && n > 0; i++) if (!this.inv[i]) { const k = Math.min(max, n); this.inv[i] = ench ? { id, n: k, dur, ench } : { id, n: k, dur }; n -= k; }
     return n;
+  }
+  // ---- experience ----
+  xpLevel() { let L = 0, x = this.xp || 0; while (x >= xpNeed(L)) { x -= xpNeed(L); L++; } return L; }
+  xpProgress() { let L = 0, x = this.xp || 0; while (x >= xpNeed(L)) { x -= xpNeed(L); L++; } return x / xpNeed(L); }
+  addXp(g, n) {
+    const before = this.xpLevel();
+    this.xp = (this.xp || 0) + n;
+    const after = this.xpLevel();
+    if (after > before && after % 5 === 0) sfx('levelup'); else sfx('xp');
+    g.ui.xpDirty = true;
+  }
+  // pay `n` levels; the progress into the current level is kept as the same fraction
+  spendLevels(n) {
+    const L = this.xpLevel(), f = this.xpProgress(), to = Math.max(0, L - n);
+    this.xp = xpTotal(to) + Math.floor(f * xpNeed(to));
   }
   count(ing) {
     const ids = typeof ing === 'string' ? GROUPS[ing.slice(2)] : [ing];
@@ -4711,6 +4928,7 @@ class Player {
   wearTool(g) {
     if (g.mode === 1) return;
     const s = this.held(); if (!s || s.id < 256 || !ITEMS[s.id].dur) return;
+    if (!wears(s)) return;
     s.dur = (s.dur || 0) + 1;
     if (s.dur >= ITEMS[s.id].dur) { this.inv[this.sel] = null; sfx('break_tool'); g.toast(nameOf(s.id) + ' broke!'); }
   }
@@ -4719,9 +4937,12 @@ class Player {
   damage(g, amt, fx, fz, kind) {
     if (!this.alive || g.mode === 1 || amt <= 0) return;
     if (this.hurtCD > 0 && kind !== 'void') return;
+    if (kind === 'fall') { amt = Math.round(amt * (1 - 0.12 * enchLevel(this.armor[3], 'feather'))); if (amt <= 0) return; }
     if (kind !== 'fall' && kind !== 'starve' && kind !== 'drown' && kind !== 'void') {
       amt *= 1 - Math.min(0.8, this.armorPts() * 0.04);
-      for (let i = 0; i < 4; i++) { const a = this.armor[i]; if (!a) continue; a.dur = (a.dur || 0) + 1; if (a.dur >= ITEMS[a.id].dur) { this.armor[i] = null; g.toast(nameOf(a.id) + ' broke!'); } }
+      let prot = 0; for (const a of this.armor) prot += enchLevel(a, 'protection');
+      amt *= 1 - Math.min(0.64, prot * 0.04);
+      for (let i = 0; i < 4; i++) { const a = this.armor[i]; if (!a || !wears(a)) continue; a.dur = (a.dur || 0) + 1; if (a.dur >= ITEMS[a.id].dur) { this.armor[i] = null; g.toast(nameOf(a.id) + ' broke!'); } }
     }
     this.health -= amt; this.hurtCD = 0.5; this.exhaust += 0.1; this.eating = null;
     if (fx !== undefined) { const dx = this.x - fx, dz = this.z - fz, d = Math.hypot(dx, dz) || 1; this.vx += dx / d * 6; this.vz += dz / d * 6; if (!this.flying) this.vy = Math.max(this.vy, 4.5); }
@@ -4759,7 +4980,7 @@ class Player {
     // breathing
     const eyeB = w.get(Math.floor(this.x), Math.floor(this.eye), Math.floor(this.z));
     if (BLOCKS[eyeB].fluid === 1) {
-      this.air -= dt / 1.5;
+      this.air -= dt / 1.5 / (1 + enchLevel(this.armor[0], 'respiration'));
       if (this.air <= 0) { this.air = 0; this.envT -= dt; if (this.envT <= 0) { this.envT = 1; this.damage(g, 2, undefined, undefined, 'drown'); } }
     } else this.air = Math.min(10, this.air + dt * 5);
     // lava / cactus / void
@@ -4883,6 +5104,8 @@ class Player {
     const can = d.tier === 0 || (t && t.type === 'pick' && t.tier >= d.tier);
     let speed = t && t.type === d.tool ? t.speed : 1;
     if (t && t.type === 'sword' && d.leaf) speed = 3;
+    const eff = enchLevel(this.held(), 'efficiency');
+    if (eff && t && t.type === d.tool) speed += eff * eff + 1;
     let time = d.hard * (can ? 1.5 : 5) / speed;
     if (BLOCKS[g.world.get(Math.floor(this.x), Math.floor(this.eye), Math.floor(this.z))].fluid) time *= 5;
     if (!this.onGround && !this.flying) time *= 5;
@@ -4895,15 +5118,19 @@ class Player {
   breakBlock(g, x, y, z) {
     const w = g.world, id = w.get(x, y, z), m = w.getM(x, y, z), d = BLOCKS[id];
     if (id === 49) { const oy = (m & 8) ? y - 1 : y + 1; if (w.get(x, oy, z) === 49) w.set(x, oy, z, 0, 0); }
-    if (id === 33) { const key = x + ',' + y + ',' + z, ch = w.chests.get(key); if (ch) { for (const s of ch) if (s) g.items.push(new ItemEnt(s.id, s.n, s.dur, x + 0.5, y + 0.5, z + 0.5)); w.chests.delete(key); } }
-    if (id === 31) { const key = x + ',' + y + ',' + z, f = w.furnaces.get(key); if (f) { for (const s of f.s) if (s) g.items.push(new ItemEnt(s.id, s.n, s.dur, x + 0.5, y + 0.5, z + 0.5)); w.furnaces.delete(key); } }
+    if (id === 33) { const key = x + ',' + y + ',' + z, ch = w.chests.get(key); if (ch) { for (const s of ch) if (s) g.items.push(dropStack(s, s.n, x + 0.5, y + 0.5, z + 0.5)); w.chests.delete(key); } }
+    if (id === 31) { const key = x + ',' + y + ',' + z, f = w.furnaces.get(key); if (f) { for (const s of f.s) if (s) g.items.push(dropStack(s, s.n, x + 0.5, y + 0.5, z + 0.5)); if (f.xp >= 1 && g.mode === 0) spawnXp(g, x + 0.5, y + 0.5, z + 0.5, rollXp(f.xp)); w.furnaces.delete(key); } }
     w.set(x, y, z, 0, 0);
     if (id === 20 && BLOCKS[w.get(x, y - 1, z)].solid && g.mode === 0) w.set(x, y, z, 10, 0);
     sfx('break', d.snd);
     const layer = FACES_OF[id][0];
     for (let i = 0; i < 14; i++) g.particle(x + Math.random(), y + Math.random() * 0.8 + 0.1, z + Math.random(), layer, 0.7);
     if (g.mode === 0) {
-      if (this.canHarvest(id)) g.dropsFor(id, m, x, y, z);
+      if (this.canHarvest(id)) {
+        const tool = this.held(), silk = enchLevel(tool, 'silk') > 0 && silkDrop(id);
+        g.dropsFor(id, m, x, y, z, tool);
+        if (d.xp && !silk) { const v = d.xp[0] + Math.floor(Math.random() * (d.xp[1] - d.xp[0] + 1)); if (v > 0) spawnXp(g, x + 0.5, y + 0.5, z + 0.5, v); }
+      }
       this.wearTool(g); this.exhaust += 0.005; this.mineWait = 0.25;
     }
     g.stats.mined++;
@@ -4952,9 +5179,10 @@ class Player {
     const creative = g.mode === 1;
     const slot = creative ? -1 : this.inv.findIndex(x => x && x.id === 319);
     if (!creative && slot < 0) { g.toast('You need arrows'); return false; }
-    const d = this.look(), sp = 45;
-    g.arrows.push(new Arrow(this.x + d[0] * 0.5, this.eye - 0.1 + d[1] * 0.5, this.z + d[2] * 0.5, d[0] * sp + this.vx, d[1] * sp, d[2] * sp + this.vz, 'player', 6 + (Math.random() * 3 | 0), !creative));
-    if (!creative) { const a = this.inv[slot]; a.n--; if (a.n <= 0) this.inv[slot] = null; }
+    const d = this.look(), sp = 45, bow = this.held(), inf = enchLevel(bow, 'infinity') > 0;
+    const dmg = (6 + (Math.random() * 3 | 0)) * (1 + 0.25 * enchLevel(bow, 'power'));
+    g.arrows.push(new Arrow(this.x + d[0] * 0.5, this.eye - 0.1 + d[1] * 0.5, this.z + d[2] * 0.5, d[0] * sp + this.vx, d[1] * sp, d[2] * sp + this.vz, 'player', dmg, !creative && !inf));
+    if (!creative && !inf) { const a = this.inv[slot]; a.n--; if (a.n <= 0) this.inv[slot] = null; }
     this.wearTool(g); this.bowCD = 0.8; sfx('bow');
     return true;
   }
@@ -5222,7 +5450,8 @@ function slotHTML(s, attrs = '', cls = '') {
   if (!s) return `<div class="slot ${cls}" ${attrs}></div>`;
   const max = s.id >= 256 ? ITEMS[s.id].dur : 0;
   const dur = max && s.dur ? `<u><s style="width:${Math.max(0, 100 - s.dur / max * 100)}%;background:hsl(${42 - s.dur / max * 42},85%,${62 - s.dur / max * 10}%)"></s></u>` : '';
-  return `<div class="slot ${cls}" ${attrs}><i style="${iconStyle(s.id)}"></i>${s.n > 1 ? `<b>${s.n}</b>` : ''}${dur}</div>`;
+  const en = s.ench && s.ench.length;
+  return `<div class="slot ${cls}${en ? ' ench' : ''}" ${attrs}${en ? ` title="${fullName(s)}"` : ''}><i style="${iconStyle(s.id)}"></i>${s.n > 1 ? `<b>${s.n}</b>` : ''}${dur}</div>`;
 }
 const SETTINGS_DEF = [
   { k: 'dist', label: 'Render distance', type: 'range', min: 2, max: 32, step: 1, fmt: v => v + ' chunks' + (v > 12 ? ' (heavy)' : '') },
@@ -5246,7 +5475,7 @@ const CRAFT_TABS = [['all', 'All'], ['can', 'Can make'], ['blocks', 'Blocks'], [
 class UI {
   constructor(g) {
     this.g = g; this.cgrid = new Array(9).fill(null); this.gridSize = 2; this.furnaceKey = null; this.screen = 'title'; this.ret = null; this.cursor = null; this.chestKey = null; this.tab = 'all';
-    this.hotbarDirty = true; this.sig = {}; this.toastT = 0; this.nameT = 0;
+    this.hotbarDirty = true; this.sig = {}; this.toastT = 0; this.nameT = 0; this.enchSlot = [null]; this.enchAt = null; this.xpDirty = true;
     const sym = {};
     for (const k of ['heart', 'food', 'bubble', 'armor']) sym[k] = [uiSymbol(k, 0), uiSymbol(k, 1), uiSymbol(k, 2)];
     this.sym = sym;
@@ -5319,12 +5548,12 @@ class UI {
   open(name, size) {
     const g = this.g;
     if (['settings', 'help'].includes(name)) this.ret = this.screen;
-    if (this.screen === 'inv' || this.screen === 'chest' || this.screen === 'furnace') this.closeInv();
+    if (this.screen === 'inv' || this.screen === 'chest' || this.screen === 'furnace' || this.screen === 'ench') this.closeInv();
     if (name === 'inv') this.gridSize = size || 2;
     this.screen = name;
     this.screenVersion = (this.screenVersion || 0) + 1;
     document.body.classList.toggle('in-menu', !!name);
-    for (const s of ['title', 'worlds', 'new', 'pause', 'settings', 'help', 'death', 'inv', 'chest', 'furnace']) $('#scr-' + s).classList.toggle('hidden', s !== name);
+    for (const s of ['title', 'worlds', 'new', 'pause', 'settings', 'help', 'death', 'inv', 'chest', 'furnace', 'ench']) $('#scr-' + s).classList.toggle('hidden', s !== name);
     $('#hud').classList.toggle('hidden', !g.world || g.titleMode || name === 'title' || name === 'worlds' || name === 'new');
     if (name && document.pointerLockElement) document.exitPointerLock?.();
     g.resetInput?.();
@@ -5334,13 +5563,14 @@ class UI {
     if (name === 'inv') this.renderInv();
     if (name === 'furnace') this.renderFurnace();
     if (name === 'chest') this.renderChest();
+    if (name === 'ench') this.renderEnch();
     if (name === 'new') { $('#nw-name').value = 'World ' + (g.worldCount + 1); $('#nw-seed').value = ''; }
   }
   close() { this.open(null); }
   back() {
     const s = this.screen;
     if (s === 'settings' || s === 'help') return this.open(this.ret || 'title');
-    if (s === 'pause' || s === 'inv' || s === 'chest' || s === 'furnace') return this.close();
+    if (s === 'pause' || s === 'inv' || s === 'chest' || s === 'furnace' || s === 'ench') return this.close();
     if (s === 'worlds' || s === 'new') return this.open('title');
   }
   act(a) {
@@ -5435,9 +5665,10 @@ class UI {
     if (c === 'armor') return p.armor;
     if (c === 'cg') return this.cgrid;
     if (c === 'furn') { const f = this.g.world.furnaces.get(this.furnaceKey); return f && f.s; }
+    if (c === 'ench') return this.enchSlot;
     return this.g.world.chests.get(this.chestKey);
   }
-  rerender() { this.screen === 'chest' ? this.renderChest() : this.screen === 'furnace' ? this.renderFurnace() : this.renderInv(); }
+  rerender() { this.screen === 'chest' ? this.renderChest() : this.screen === 'furnace' ? this.renderFurnace() : this.screen === 'ench' ? this.renderEnch() : this.renderInv(); }
   bindSlots() {
     let timer = null, held = false;
     const down = e => {
@@ -5451,7 +5682,8 @@ class UI {
       if (s && !held) this.slotTap(s.dataset.c, +s.dataset.i, false);
       held = false;
     };
-    for (const id of ['#scr-inv', '#scr-chest', '#scr-furnace']) { $(id).addEventListener('pointerdown', down); $(id).addEventListener('pointerup', up); }
+    for (const id of ['#scr-inv', '#scr-chest', '#scr-furnace', '#scr-ench']) { $(id).addEventListener('pointerdown', down); $(id).addEventListener('pointerup', up); }
+    $('#e-opts').addEventListener('click', e => { const b = e.target.closest('.eopt'); if (b && b.dataset.o !== undefined) this.enchant(+b.dataset.o); });
   }
   slotTap(c, i, half) {
     if (c === 'cr') return this.takeResult(half);
@@ -5462,22 +5694,25 @@ class UI {
         if (!s || (cur && cur.id !== s.id)) return;
         if (!cur) { this.cursor = s; a[2] = null; }
         else { const k = Math.min(s.n, stackOf(s.id) - cur.n); cur.n += k; s.n -= k; if (!s.n) a[2] = null; }
+        const f = this.g.world.furnaces.get(this.furnaceKey), p = this.g.player;   // the furnace pays out the experience it stored
+        if (f && f.xp > 0) { const v = rollXp(f.xp); f.xp = 0; if (v > 0 && this.g.mode === 0) spawnXp(this.g, p.x, p.y + 1, p.z, v); }
         sfx('click'); return this.rerender();
       }
       if (cur && i === 0 && !SMELT[cur.id]) { this.toast('That cannot be cooked'); return; }
       if (cur && i === 1 && !FUEL_SECS[cur.id]) { this.toast('That is not a fuel'); return; }
     }
+    if (c === 'ench' && cur && (!enchKind(cur.id) || (cur.ench && cur.ench.length))) { this.toast(cur.ench && cur.ench.length ? 'That is already enchanted' : 'That cannot be enchanted'); return; }
     if (c === 'armor') {
       if (cur && (cur.id < 256 || !ITEMS[cur.id].armor || ITEMS[cur.id].armor.slot !== i)) { this.toast('That does not go there'); return; }
       a[i] = cur || null; this.cursor = s || null; if (cur) sfx('equip');
     } else if (!cur) {
       if (!s) return;
-      if (half && s.n > 1) { const k = Math.ceil(s.n / 2); this.cursor = { id: s.id, n: k, dur: s.dur }; s.n -= k; }
+      if (half && s.n > 1) { const k = Math.ceil(s.n / 2); this.cursor = cloneStack(s, k); s.n -= k; }
       else { this.cursor = s; a[i] = null; }
     } else if (!s) {
-      if (half && cur.n > 1) { a[i] = { id: cur.id, n: 1, dur: cur.dur }; cur.n--; }
+      if (half && cur.n > 1) { a[i] = cloneStack(cur, 1); cur.n--; }
       else { a[i] = cur; this.cursor = null; }
-    } else if (s.id === cur.id && stackOf(s.id) > 1) {
+    } else if (s.id === cur.id && stackOf(s.id) > 1 && !s.ench && !cur.ench) {
       const k = Math.min(half ? 1 : cur.n, stackOf(s.id) - s.n);
       s.n += k; cur.n -= k; if (!cur.n) this.cursor = null;
     } else { a[i] = cur; this.cursor = s; }
@@ -5491,9 +5726,11 @@ class UI {
   }
   closeInv() {
     const p = this.g.player;
-    for (let i = 0; i < 9; i++) { const s = this.cgrid[i]; if (!s) continue; const left = p.give(s.id, s.n, s.dur); if (left) this.g.items.push(new ItemEnt(s.id, left, s.dur, p.x, p.y + 1.2, p.z)); this.cgrid[i] = null; }
+    const back = s => { const left = p.give(s.id, s.n, s.dur, s.ench); if (left) this.g.items.push(dropStack(s, left, p.x, p.y + 1.2, p.z)); };
+    for (let i = 0; i < 9; i++) { const s = this.cgrid[i]; if (!s) continue; back(s); this.cgrid[i] = null; }
+    if (this.enchSlot[0]) { back(this.enchSlot[0]); this.enchSlot[0] = null; }
     this.furnaceKey = null;
-    if (this.cursor) { const left = p.give(this.cursor.id, this.cursor.n, this.cursor.dur); if (left) this.g.items.push(new ItemEnt(this.cursor.id, left, this.cursor.dur, p.x, p.y + 1.2, p.z)); this.cursor = null; }
+    if (this.cursor) { back(this.cursor); this.cursor = null; }
     this.renderCursor(); this.hotbarDirty = true; this.chestKey = null;
   }
   renderInv() {
@@ -5542,7 +5779,7 @@ class UI {
   }
   clearGrid() {
     const p = this.g.player;
-    for (let i = 0; i < 9; i++) { const c = this.cgrid[i]; if (!c) continue; const left = p.give(c.id, c.n, c.dur); if (left) this.g.items.push(new ItemEnt(c.id, left, c.dur, p.x, p.y + 1.2, p.z)); this.cgrid[i] = null; }
+    for (let i = 0; i < 9; i++) { const c = this.cgrid[i]; if (!c) continue; const left = p.give(c.id, c.n, c.dur, c.ench); if (left) this.g.items.push(dropStack(c, left, p.x, p.y + 1.2, p.z)); this.cgrid[i] = null; }
   }
   fillGrid(ri) {
     const g = this.g, p = g.player, r = RECIPES[ri], size = this.gridSize;
@@ -5556,7 +5793,7 @@ class UI {
       const idx = p.inv.findIndex(s => s && ids.includes(s.id));
       if (idx < 0) { this.clearGrid(); g.toast('Missing ingredients'); this.renderInv(); return; }
       const st = p.inv[idx];
-      this.cgrid[cell] = { id: st.id, n: 1, dur: st.dur || 0 };
+      this.cgrid[cell] = cloneStack(st, 1);
       st.n--; if (st.n <= 0) p.inv[idx] = null;
     }
     sfx('click'); g.ui.hotbarDirty = true; this.renderInv();
@@ -5602,6 +5839,63 @@ class UI {
     this.renderCursor();
   }
 
+  // ---- enchanting table ----
+  // bookshelves in the ring two blocks out from the table (same height or one up) raise the offers, up to 15
+  shelves() {
+    const at = this.enchAt, w = this.g.world; if (!at) return 0;
+    let n = 0;
+    for (let dy = 0; dy <= 1; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== 2) continue;
+      if (w.get(at[0] + dx, at[1] + dy, at[2] + dz) === 42) n++;
+    }
+    return Math.min(15, n);
+  }
+  // the three offers for the item on the table: [{ lvl (needed), cost (levels paid), ench }]
+  enchOffers(s) {
+    if (!s || !enchKind(s.id) || (s.ench && s.ench.length)) return null;
+    const p = this.g.player, sh = this.shelves();
+    if (p.enchSeed === undefined) p.enchSeed = Math.random() * 2147483647 | 0;
+    const r = mulberry32((p.enchSeed ^ Math.imul(s.id, 2654435761)) | 0);
+    const base = 1 + (r() * 8 | 0) + (sh >> 1) + (r() * (sh + 1) | 0);
+    const lv = [Math.max(1, base / 3 | 0), (base * 2 / 3 | 0) + 1, Math.max(base, sh * 2)];
+    return lv.map((L, i) => {
+      const er = mulberry32((p.enchSeed + i * 7919 + Math.imul(s.id, 31)) | 0);
+      return { lvl: L, cost: i + 1, ench: rollEnch(s.id, L, er) };
+    });
+  }
+  renderEnch() {
+    const g = this.g, p = g.player, s = this.enchSlot[0], creative = g.mode === 1, L = p.xpLevel(), sh = this.shelves();
+    $('#e-item').innerHTML = slotHTML(s, 'data-c="ench" data-i="0"');
+    $('#e-shelves').textContent = s ? (sh ? `${sh} bookshelf${sh > 1 ? 'es' : ''} nearby` : 'Bookshelves around the table make stronger offers') : 'Put a tool, weapon, bow or armor here';
+    $('#e-lvl').textContent = creative ? 'Creative' : 'Level ' + L;
+    const offers = this.enchOffers(s);
+    const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+    $('#e-opts').innerHTML = [0, 1, 2].map(i => {
+      const o = offers && offers[i];
+      if (!o || !o.ench.length) return `<div class="eopt empty"><span class="what">${s ? 'Nothing here' : '—'}</span></div>`;
+      const rr = mulberry32(o.lvl * 131 + i);
+      const rune = Array.from({ length: 9 }, () => RUNES[rr() * RUNES.length | 0]).join('');
+      const [k, l] = o.ench[0], more = o.ench.length > 1 ? ' …' : '';
+      const ok = creative || L >= o.lvl;
+      return `<button class="eopt ${ok ? 'ok' : 'no'}" data-o="${i}"><span class="rune">${rune}</span><span class="what">${ENCH[k].name}${ENCH[k].max > 1 ? ' ' + ROMAN[l] : ''}${more}</span><span class="cost">${creative ? 'free' : `needs ${o.lvl}<br>costs ${o.cost}`}</span></button>`;
+    }).join('');
+    $('#einvgrid').innerHTML = p.inv.slice(9).map((x, i) => slotHTML(x, `data-c="inv" data-i="${i + 9}"`)).join('');
+    $('#einvhot').innerHTML = p.inv.slice(0, 9).map((x, i) => slotHTML(x, `data-c="inv" data-i="${i}"`)).join('');
+    this.renderCursor();
+  }
+  enchant(i) {
+    const g = this.g, p = g.player, s = this.enchSlot[0], offers = this.enchOffers(s), o = offers && offers[i];
+    if (!o || !o.ench.length) return;
+    const creative = g.mode === 1;
+    if (!creative && p.xpLevel() < o.lvl) { this.toast(`You need level ${o.lvl}`); return; }
+    s.ench = o.ench.map(e => e.slice());
+    if (!creative) p.spendLevels(o.cost);
+    p.enchSeed = Math.random() * 2147483647 | 0;
+    sfx('enchant'); this.xpDirty = true;
+    this.toast(fullName(s));
+    this.renderEnch();
+  }
+
   // ---- HUD ----
   bar(id, val, kind, show) {
     const el = $('#' + id);
@@ -5622,10 +5916,10 @@ class UI {
       if (f) { const sig = f.s.map(x => x ? x.id + ':' + x.n : '-').join(','); if (sig !== this.furnSig) this.renderFurnace(); else this.furnBars(f); }
     }
     if (!g.world || g.titleMode) return;
-    const hsig = p.inv.slice(0, 9).map(s => s ? s.id + ':' + s.n + ':' + (s.dur || 0) : '-').join(',') + '|' + p.sel;
+    const hsig = p.inv.slice(0, 9).map(s => s ? s.id + ':' + s.n + ':' + (s.dur || 0) + (s.ench ? ':e' + s.ench.length : '') : '-').join(',') + '|' + p.sel;
     if (hsig !== this.sig.hot || this.hotbarDirty) {
       if (this.sig.sel !== p.sel || (this.sig.hid !== (p.held() && p.held().id))) {
-        const h = p.held(); $('#heldname').textContent = h ? nameOf(h.id) : ''; $('#heldname').style.opacity = 1; this.nameT = 2;
+        const h = p.held(); $('#heldname').textContent = h ? fullName(h) : ''; $('#heldname').style.opacity = 1; this.nameT = 2;
       }
       this.sig.sel = p.sel; this.sig.hid = p.held() && p.held().id;
       this.sig.hot = hsig; this.hotbarDirty = false;
@@ -5633,6 +5927,14 @@ class UI {
     }
     if (this.nameT > 0) { this.nameT -= dt; if (this.nameT <= 0) $('#heldname').style.opacity = 0; }
     const surv = g.mode === 0;
+    const xs = (p.xp || 0) + ':' + surv;
+    if (this.sig.xp !== xs || this.xpDirty) {
+      this.sig.xp = xs; this.xpDirty = false;
+      const L = p.xpLevel();
+      $('#xpfill').style.width = (p.xpProgress() * 100).toFixed(1) + '%';
+      $('#xplvl').textContent = L > 0 ? L : '';
+      if (this.screen === 'ench') this.renderEnch();
+    }
     this.bar('hearts', Math.ceil(p.health), 'heart', surv);
     this.bar('food', Math.ceil(p.hunger), 'food', surv);
     this.bar('armorbar', p.armorPts(), 'armor', surv && p.armorPts() > 0);
@@ -5739,6 +6041,10 @@ function sfx(kind, arg) {
     case 'slime': nz(0.12, 380, 0.8, 0.22, 'lowpass'); tn(180, 110, 0.12, 'sine', 0.05); break;
     case 'bow': tn(240, 190, 0.16, 'triangle', 0.1); nz(0.12, 1800, 1, 0.12); break;
     case 'arrowhit': nz(0.06, 900, 2, 0.28); break;
+    // experience: a soft glassy tick whose pitch wanders a little; levels: a rising three-note bell; enchanting: a shimmering sweep
+    case 'xp': { const f = 1500 + Math.random() * 900; tn(f, f * 1.12, 0.09, 'sine', 0.07); tn(f * 2, f * 2.2, 0.06, 'sine', 0.025, 0.01); break; }
+    case 'levelup': [523, 659, 784, 1047].forEach((f, i) => { tn(f, f, 0.32, 'triangle', 0.07, i * 0.09); tn(f * 2, f * 2, 0.22, 'sine', 0.025, i * 0.09); }); break;
+    case 'enchant': for (let i = 0; i < 9; i++) tn(700 + i * 160, 900 + i * 180, 0.22, 'sine', 0.04, i * 0.045); nz(0.5, 5200, 2, 0.05, 'bandpass'); break;
     case 'shear': nz(0.05, 4200, 3, 0.2); nz(0.05, 4200, 3, 0.2, 'bandpass', 0.09); break;
   }
 }
@@ -5841,7 +6147,7 @@ function saveSettings(s) { try { localStorage.setItem('bw.settings', JSON.string
 class Game {
   constructor() {
     this.settings = loadSettings();
-    this.world = null; this.player = new Player(); this.mobs = []; this.items = []; this.arrows = []; this.parts = new Particles();
+    this.world = null; this.player = new Player(); this.mobs = []; this.items = []; this.arrows = []; this.orbs = []; this.parts = new Particles();
     this.mode = 0; this.difficulty = 2; this.time = 1000; this.totalTime = 1000; this.daylight = 1;
     this.titleMode = true; this.camMode = 0; this.fps = 60; this.stats = { mined: 0, kills: 0 }; this.worldId = null;
     this.worldName = ''; this.worldCount = 0; this.tickAcc = 0; this.spawnT = 0; this.saveT = 0; this.unloadT = 0;
@@ -5852,7 +6158,7 @@ class Game {
   playing() { return !!this.world && !this.titleMode && !this.ui.screen && this.player.alive && !this.loading && !this.sleeping; }
   toast(m) { this.ui.toast(m); }
   particle(x, y, z, layer, sp) { this.parts.add(x, y, z, layer, sp); }
-  give(id, n, dur) { const l = this.player.give(id, n, dur); this.ui.hotbarDirty = true; if (this.ui.screen === 'inv') this.ui.renderInv(); return l; }
+  give(id, n, dur, ench) { const l = this.player.give(id, n, dur, ench); this.ui.hotbarDirty = true; if (this.ui.screen === 'inv') this.ui.renderInv(); return l; }
   applySettings() {
     const s = this.settings;
     saveSettings(s);
@@ -5875,7 +6181,7 @@ class Game {
     if (this.world) for (const c of this.world.chunks.values()) freeChunk(c);
     this.world = new World(seed, generation);
     this.world.onBreak = (x, y, z, id, m) => { if (this.mode === 0) this.dropsFor(id, m, x, y, z); };
-    this.mobs = []; this.items = []; this.arrows = []; this.parts.list = [];
+    this.mobs = []; this.items = []; this.arrows = []; this.orbs = []; this.parts.list = [];
   }
   heart(x, y, z) { this.parts.fx(x, y, z, TILE.fx_heart); }
   // The title screen is a real world seen from a slow orbit at golden hour.
@@ -5971,7 +6277,7 @@ class Game {
     const data = {
       id: this.worldId, name: this.worldName, seed: this.world.seed, generation: this.world.generation, mode: this.mode, difficulty: this.difficulty, time: this.time, totalTime: this.totalTime,
       stats: this.stats, edits: this.world.serializeEdits(), chests: [...this.world.chests], furnaces: [...this.world.furnaces],
-      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, sat: p.sat, air: p.air, inv: p.inv, armor: p.armor, sel: p.sel, spawn: p.spawn, flying: p.flying },
+      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, sat: p.sat, air: p.air, xp: p.xp || 0, enchSeed: p.enchSeed, inv: p.inv, armor: p.armor, sel: p.sel, spawn: p.spawn, flying: p.flying },
     };
     // animals (and tame wolves) are kept with the world, like in the original; monsters are not
     data.mobs = this.mobs.filter(m => !m.T.hostile && !m.dying && Math.hypot(m.x - p.x, m.z - p.z) < 128)
@@ -5998,17 +6304,23 @@ class Game {
   dropHeld(all) {
     const p = this.player, s = p.held(); if (!s || !p.alive) return;
     const n = all ? s.n : 1, d = p.look();
-    this.items.push(Object.assign(new ItemEnt(s.id, n, s.dur, p.x + d[0] * 0.4, p.eye - 0.3, p.z + d[2] * 0.4, d[0] * 5, d[1] * 5 + 1.5, d[2] * 5), { delay: 1.5 }));
+    this.items.push(Object.assign(dropStack(s, n, p.x + d[0] * 0.4, p.eye - 0.3, p.z + d[2] * 0.4, d[0] * 5, d[1] * 5 + 1.5, d[2] * 5), { delay: 1.5 }));
     s.n -= n; if (s.n <= 0) p.inv[p.sel] = null;
     this.ui.hotbarDirty = true;
   }
-  dropsFor(id, meta, x, y, z) {
+  dropsFor(id, meta, x, y, z, tool) {
     const d = BLOCKS[id];
+    // Silk Touch picks the block up whole; Fortune multiplies ore drops (and makes gravel give flint more often)
+    if (enchLevel(tool, 'silk') && silkDrop(id)) { this.items.push(new ItemEnt(id, 1, 0, x + 0.5, y + 0.3, z + 0.5)); return; }
+    const fort = enchLevel(tool, 'fortune');
     let drops = d.drop;
-    if (typeof drops === 'function') drops = drops(Math.random(), meta);
+    if (typeof drops === 'function') drops = drops(id === 9 && fort ? Math.random() * [1, 0.7, 0.4, 0.1][fort] : Math.random(), meta);
     else if (typeof drops === 'number') drops = drops ? [[drops, 1]] : null;
     if (!drops) return;
-    for (const [did, n] of drops) if (n > 0) this.items.push(new ItemEnt(did, n, 0, x + 0.5, y + 0.3, z + 0.5));
+    for (let [did, n] of drops) {
+      if (fort && d.fortune && n > 0) n *= 1 + Math.max(0, (Math.random() * (fort + 2) | 0) - 1);
+      if (n > 0) this.items.push(new ItemEnt(did, n, 0, x + 0.5, y + 0.3, z + 0.5));
+    }
   }
   tickFurnaces(dt) {
     const w = this.world;
@@ -6021,7 +6333,7 @@ class Game {
       if (can && f.burn <= 0 && fuel && FUEL_SECS[fuel.id]) { f.burn = f.burnMax = FUEL_SECS[fuel.id]; fuel.n--; if (fuel.n <= 0) f.s[1] = null; }
       if (can && f.burn > 0) {
         f.cook += dt;
-        if (f.cook >= SMELT_SECS) { f.cook = 0; inp.n--; if (inp.n <= 0) f.s[0] = null; if (out) out.n++; else f.s[2] = { id: outId, n: 1, dur: 0 }; }
+        if (f.cook >= SMELT_SECS) { f.cook = 0; inp.n--; if (inp.n <= 0) f.s[0] = null; if (out) out.n++; else f.s[2] = { id: outId, n: 1, dur: 0 }; f.xp = (f.xp || 0) + (SMELT_XP[outId] || 0); }
       } else f.cook = Math.max(0, f.cook - dt * 2);
     }
   }
@@ -6045,6 +6357,7 @@ class Game {
       w.set(x, base, z, 49, lm & ~8); if (w.get(x, base + 1, z) === 49) w.set(x, base + 1, z, 49, (lm & ~8) | 8);
       sfx('door');
     } else if (u === 'bed') this.sleep(x, y, z);
+    else if (u === 'ench') { this.ui.enchAt = [x, y, z]; this.ui.open('ench'); sfx('door'); }
   }
   sleep(x, y, z) {
     const p = this.player;
@@ -6057,8 +6370,12 @@ class Game {
     const p = this.player;
     p.alive = false; p.mine = null;
     if (this.mode === 0) {
-      for (let i = 0; i < 36; i++) if (p.inv[i]) { this.items.push(new ItemEnt(p.inv[i].id, p.inv[i].n, p.inv[i].dur, p.x, p.y + 1, p.z, (Math.random() - 0.5) * 6, 4, (Math.random() - 0.5) * 6)); p.inv[i] = null; }
-      for (let i = 0; i < 4; i++) if (p.armor[i]) { this.items.push(new ItemEnt(p.armor[i].id, 1, p.armor[i].dur, p.x, p.y + 1, p.z)); p.armor[i] = null; }
+      for (let i = 0; i < 36; i++) if (p.inv[i]) { this.items.push(dropStack(p.inv[i], p.inv[i].n, p.x, p.y + 1, p.z, (Math.random() - 0.5) * 6, 4, (Math.random() - 0.5) * 6)); p.inv[i] = null; }
+      for (let i = 0; i < 4; i++) if (p.armor[i]) { this.items.push(dropStack(p.armor[i], 1, p.x, p.y + 1, p.z)); p.armor[i] = null; }
+      // experience: some of it is dropped as orbs, the rest is lost
+      const keep = Math.min(100, 7 * p.xpLevel());
+      if (keep > 0) spawnXp(this, p.x, p.y + 1, p.z, keep);
+      p.xp = 0; this.ui.xpDirty = true;
     }
     this.ui.showDeath(kind);
   }
@@ -6143,15 +6460,27 @@ class Game {
     if (p.atkT < 0.12) return;
     const t = p.heldTool(), speed = t ? ATK_SPEED[t.type] || 1 : 4;
     const scale = clamp((p.atkT + 0.025) * speed, 0, 1);   // 1 = fully recharged swing
-    let dmg = (t ? t.dmg : 1) * (0.2 + scale * scale * 0.8);
+    const held = p.held(), sharp = enchLevel(held, 'sharpness');
+    let dmg = ((t ? t.dmg : 1) + (sharp ? 0.5 + 0.5 * sharp : 0)) * (0.2 + scale * scale * 0.8);
     const crit = scale > 0.9 && !p.onGround && p.vy < 0 && !p.sprinting && !p.flying;
     if (crit) { dmg *= 1.5; for (let i = 0; i < 6; i++) this.particle(m.x, m.y + m.h * 0.6, m.z, TILE.snow, 0.6); }
     p.atkT = 0; p.swing = 1;
     m.damage(this, dmg, p.x, p.z);
     rallyWolves(this, m);
-    if (p.sprinting && scale > 0.9) { const d = Math.hypot(m.x - p.x, m.z - p.z) || 1; m.vx += (m.x - p.x) / d * 4; m.vz += (m.z - p.z) / d * 4; }
+    const kb = (p.sprinting && scale > 0.9 ? 4 : 0) + enchLevel(held, 'knockback') * 5 * scale;
+    if (kb) { const d = Math.hypot(m.x - p.x, m.z - p.z) || 1; m.vx += (m.x - p.x) / d * kb; m.vz += (m.z - p.z) / d * kb; }
     sfx('attack'); p.exhaust += 0.1;
     if (t) { p.wearTool(this); if (t.type !== 'sword') p.wearTool(this); }
+  }
+  // little marks drift from the bookshelves around the last enchanting table you used into the table
+  enchGlyphs(dt) {
+    const at = this.ui.enchAt, p = this.player;
+    if (!at || this.world.get(at[0], at[1], at[2]) !== 62 || Math.hypot(at[0] - p.x, at[2] - p.z) > 12) return;
+    this.glyphT = (this.glyphT || 0) - dt; if (this.glyphT > 0) return; this.glyphT = 0.12;
+    const dx = (Math.random() * 5 | 0) - 2, dz = Math.random() < 0.5 ? (Math.random() < 0.5 ? -2 : 2) : (Math.random() * 5 | 0) - 2, dy = Math.random() < 0.5 ? 0 : 1;
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== 2 || this.world.get(at[0] + dx, at[1] + dy, at[2] + dz) !== 42) return;
+    const x = at[0] + dx + 0.5, y = at[1] + dy + 0.9, z = at[2] + dz + 0.5, tx = at[0] + 0.5, ty = at[1] + 1.1, tz = at[2] + 0.5, life = 1.3;
+    if (this.parts.list.length < 590) this.parts.list.push({ x, y, z, vx: (tx - x) / life, vy: (ty - y) / life + 0.4, vz: (tz - z) / life, life, layer: TILE.fx_glyph, u: 0, v: 0, e: 1, g: 0, s: 0.07 });
   }
   attackCenter() { const h = this.pick(null); if (h && h.mob) this.attack(h.mob); }
 
@@ -6345,6 +6674,17 @@ class Game {
       entDraw(mesh, m, l);
       if (it.n > 1 && mesh.cube) entDraw(mesh, M4.mul(M4.trans(it.x - cx + 0.08, it.y - cy + bob + 0.06, it.z - cz + 0.05), M4.mul(M4.rotY(it.rot + 0.4), M4.scale(sc, sc, sc))), l);
     }
+    // experience orbs: small glowing beads, slowly turning and pulsing between amber and pale gold
+    if (this.orbs.length) {
+      const om = partMesh('xporb', [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], [TILE.white, TILE.white, TILE.white, TILE.white, TILE.white, TILE.white]);
+      for (const o of this.orbs) {
+        if (Math.hypot(o.x - cx, o.z - cz) > 64 || !inView(o.x, o.y, o.z, 0.4, 0.6)) continue;
+        const pulse = 0.5 + 0.5 * Math.sin(o.age * 5 + o.ph), sc = 0.11 + Math.min(0.13, Math.log2(o.value + 1) * 0.025);
+        const bob = Math.sin(o.age * 3 + o.ph) * 0.05 + 0.12;
+        const m = M4.mul(M4.trans(o.x - cx, o.y - cy + bob, o.z - cz), M4.mul(M4.rotY(o.age * 2 + o.ph), M4.mul(M4.rotX(0.6), M4.scale(sc, sc, sc))));
+        entDraw(om, m, [1, 1, 1], [1.0 + 0.12 * pulse, 0.5 + 0.2 * pulse, 0.06 + 0.06 * pulse, 1]);
+      }
+    }
     if (this.camMode && !this.titleMode && p.alive) {
       const l = lightAt(this.world, p.x, p.y + 1, p.z);
       drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
@@ -6407,7 +6747,9 @@ class Game {
       const mesh = itemMesh(h.id);
       if (mesh.cube) m = M4.mul(m, M4.mul(M4.trans(-0.05, 0.05, 0.05), M4.mul(M4.rotY(0.75), M4.scale(0.42, 0.42, 0.42))));
       else m = M4.mul(m, M4.mul(M4.trans(0, -0.05, 0.1), M4.mul(M4.rotY(-0.5), M4.mul(M4.rotZ(0.1), M4.scale(0.75, 0.75, 0.75)))));
-      entDraw(mesh, m, l);
+      // enchanted: a slow violet-to-gold breathing glow over the item
+      const k = performance.now() / 1000;
+      entDraw(mesh, m, l, h.ench && h.ench.length ? [0.8 + 0.5 * Math.sin(k * 1.3), 0.6, 1.2 - 0.4 * Math.sin(k * 1.3), 0.16 + 0.08 * Math.sin(k * 2.1)] : null);
     }
   }
   // ---- main loop ----
@@ -6447,7 +6789,7 @@ class Game {
         if (this.playing()) this.handleInput(dt);
         else this.target = null;
         if (this.player.swing > 0) this.player.swing = Math.max(0, this.player.swing - dt * 3.5);
-        const live = !this.ui.screen || this.ui.screen === 'death' || this.ui.screen === 'inv' || this.ui.screen === 'chest' || this.ui.screen === 'furnace';
+        const live = !this.ui.screen || this.ui.screen === 'death' || this.ui.screen === 'inv' || this.ui.screen === 'chest' || this.ui.screen === 'furnace' || this.ui.screen === 'ench';
         if (live) this.tickFurnaces(dt);
         if (live || this.titleMode) updateLeafFall(this.world, dt, this.titleMode ? undefined : Math.atan2(-Math.cos(this.player.yaw), -Math.sin(this.player.yaw)));
         if (live) {
@@ -6461,7 +6803,11 @@ class Game {
           if (this.arrows.length > 120) this.arrows.splice(0, this.arrows.length - 120);
           for (const it of this.items) it.update(dt, this);
           this.items = this.items.filter(i => !i.dead);
+          if (this.xpPickT > 0) this.xpPickT -= dt;
+          for (const o of this.orbs) o.update(dt, this);
+          this.orbs = this.orbs.filter(o => !o.dead);
           if (this.items.length > 300) this.items.splice(0, this.items.length - 300);
+          this.enchGlyphs(dt);
           this.parts.update(dt, this.world);
           this.time += dt * 20; this.totalTime += dt * 20;
           if (this.time >= 24000) this.time -= 24000;
