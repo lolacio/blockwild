@@ -159,7 +159,7 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 .fprog{width:5rem;height:.7rem;background:rgba(10,11,14,.55);border:1px solid var(--edge);border-radius:1rem;overflow:hidden}
 .fprog s{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd9a0,#e9ae62)}
 #scr-furnace .panel{align-items:center}
-#craftlist,#palette{height:min(24rem,52vh);overflow:auto;display:flex;flex-direction:column;gap:.35rem;padding-right:.3rem;touch-action:pan-y}
+#guide,#palette{height:min(24rem,52vh);overflow:auto;display:flex;flex-direction:column;gap:.35rem;padding-right:.3rem;touch-action:pan-y}
 #palette{display:grid;grid-template-columns:repeat(auto-fill,3.3rem);gap:.28rem;align-content:start}
 .rec{display:flex;align-items:center;gap:.55rem;padding:.4rem .6rem;border-radius:.9rem;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);border-left:3px solid transparent}
 .rec.ok{border-left-color:var(--accent);background:rgba(239,186,116,.07)} .rec.no{opacity:.42}
@@ -224,10 +224,10 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 #cgwrap .sect{margin:0}
 #cgrid{padding:.4rem}
 .icol-r #craft{width:auto;flex:1;min-height:calc(var(--s) * 2.6);display:flex;flex-direction:column;gap:.45rem}
-.icol-r #craftlist,.icol-r #palette{height:auto;flex:1 1 0;min-height:0}
+.icol-r #guide,.icol-r #palette{height:auto;flex:1 1 0;min-height:0}
 #invgrid,#invhot{margin:0}
 @media (max-height:520px){.icol-r #craft{min-height:calc(var(--s) * 2)}}
-.icol-r #craft,.icol-r #craftlist,.icol-r #palette{width:100%;min-width:0;overflow-x:hidden}
+.icol-r #craft,.icol-r #guide,.icol-r #palette{width:100%;min-width:0;overflow-x:hidden}
 .icol-r #craft{overflow:hidden}
 .rec .ings{max-width:7rem}
 
@@ -307,6 +307,39 @@ body.creative #xpbar{visibility:hidden}
 #cmp-marks .mk em{font-family:Georgia,"Times New Roman",serif;font-style:normal;font-size:.6rem;letter-spacing:.05em;color:#efe6d4;text-shadow:0 0 4px #000,0 1px 2px #000}
 #cmp-marks .mk.edge{opacity:.75}
 #cmp-deg{position:absolute;left:50%;top:calc(var(--sat) + 0.5rem + 2.95rem * var(--cmp,1));transform:translateX(-50%) scale(var(--cmp,1));transform-origin:50% 0;font-family:Georgia,"Times New Roman",serif;font-size:.68rem;letter-spacing:.12em;color:rgba(243,234,216,.72);text-shadow:0 0 4px #000;pointer-events:none}
+/* the guide: section chips with icons, subsection chips, then a page of entry cards (or one entry) */
+.guide{display:flex;flex-direction:column;gap:.5rem;min-height:0;overflow:hidden}
+#guide{flex-direction:column}
+.gsecs{display:flex;gap:.35rem;overflow-x:auto;overflow-y:hidden;flex:none;padding-bottom:.2rem;scrollbar-width:none;touch-action:pan-x}
+.gsecs::-webkit-scrollbar{display:none}
+.gsec{flex:none;display:flex;align-items:center;gap:.45rem;padding:.35rem .75rem .35rem .4rem;min-height:2.6rem;border-radius:.8rem;background:rgba(255,255,255,.05);border:1px solid var(--edge);color:var(--dim);font-weight:700;font-size:.82rem;white-space:nowrap}
+.gsec i{width:1.7rem;height:1.7rem;flex:none;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.gsec.on{color:var(--ink);background:rgba(239,186,116,.13);border-color:rgba(239,186,116,.55);box-shadow:inset 0 0 0 1px rgba(239,186,116,.15)}
+.gmain{display:flex;flex-direction:column;gap:.55rem;min-height:0;flex:1 1 0;overflow:auto;touch-action:pan-y;padding-right:.2rem}
+.gsubs{flex:none}
+.gsubs button.on{color:#2a1c0c;background:var(--accent)}
+.gpage h3,.gentry h3{margin:0;font-size:1.05rem}
+.gblurb{margin:.15rem 0 .4rem;color:var(--dim);font-size:.85rem}
+.gempty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;text-align:center;padding:1.6rem 1rem;border:1px dashed rgba(255,255,255,.14);border-radius:1rem;background:rgba(255,255,255,.025)}
+.gempty b{font-size:.92rem}.gempty span{font-size:.8rem;color:var(--dim)}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.45rem}
+.gcard{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:.6rem .4rem;border-radius:.9rem;background:linear-gradient(160deg,rgba(58,62,74,.7),rgba(34,37,46,.8));border:1px solid var(--edge);color:var(--ink);font-size:.8rem;font-weight:600;text-align:center}
+.gcard i{width:2.6rem;height:2.6rem;background-repeat:no-repeat;image-rendering:pixelated}
+.gcard:active{border-color:rgba(239,186,116,.6)}
+.gback{align-self:flex-start;background:none;border:none;color:var(--accent);font-weight:700;font-size:.85rem;padding:.2rem 0;min-height:2rem}
+.gentry{display:flex;flex-direction:column;gap:.5rem}
+.gentry p{margin:0;font-size:.9rem;line-height:1.5}
+.ghead{display:flex;align-items:center;gap:.7rem}
+.ghead i{width:3.2rem;height:3.2rem;flex:none;background-repeat:no-repeat;image-rendering:pixelated}
+.gfacts{border-collapse:collapse;font-size:.85rem}
+.gfacts th{text-align:left;color:var(--dim);font-weight:600;padding:.25rem .9rem .25rem 0}
+.gfacts td{padding:.25rem 0}
+/* full screen from the pause menu: sections down the left, the page on the right */
+.gpanel{box-sizing:border-box;width:min(62rem,calc(100vw - 1.5rem));height:min(42rem,calc(100vh - 1.5rem - var(--sat,0px)));overflow:hidden}
+.guide.wide{flex-direction:row;flex:1;gap:1rem}
+.guide.wide .gsecs{flex-direction:column;overflow-x:hidden;overflow-y:auto;width:13.5rem;touch-action:pan-y}
+.guide.wide .gsec{min-height:3rem;font-size:.9rem}
+@media (max-width:640px){.guide.wide{flex-direction:column}.guide.wide .gsecs{flex-direction:row;width:auto;overflow-x:auto;touch-action:pan-x}}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
@@ -382,6 +415,7 @@ body.creative #xpbar{visibility:hidden}
   <div class="panel col">
     <h2>Paused</h2>
     <button class="btn" data-act="resume">Back to game</button>
+    <button class="btn alt" data-act="guide">Guide</button>
     <button class="btn alt" data-act="settings">Settings</button>
     <button class="btn alt" data-act="help">How to play</button>
     <div class="row"><span>Game mode</span><div class="seg" id="p-mode"><button data-v="0">Survival</button><button data-v="1">Creative</button></div></div>
@@ -450,8 +484,8 @@ body.creative #xpbar{visibility:hidden}
       </div>
       <div class="icol-r">
         <div id="craft">
-          <div class="tabs" id="ctabs"></div>
-          <div id="craftlist"></div>
+          <div class="tabs hidden" id="gswitch"><button data-gw="0" class="on">Items</button><button data-gw="1">Guide</button></div>
+          <div id="guide" class="guide"></div>
           <div id="pbar" class="hidden"><div class="tabs" id="ptabs"></div><input id="psearch" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><button id="pbag" class="pchip" title="Show or hide your backpack">Bag</button></div>
           <div id="palette" class="hidden"></div>
         </div>
@@ -459,6 +493,13 @@ body.creative #xpbar{visibility:hidden}
         <div class="grid" id="invhot"></div>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="scr-guide" class="screen dim hidden">
+  <div class="panel gpanel" style="flex-direction:column">
+    <div class="invhead"><h2>Guide</h2><button class="btn sm alt" data-act="back">Done</button></div>
+    <div id="guide-full" class="guide wide"></div>
   </div>
 </div>
 
@@ -1207,6 +1248,50 @@ const EGGS = [['pig', 'Pig', '#f0a5a0', '#c2706d'], ['cow', 'Cow', '#4a3426', '#
   ['cod', 'Cod', '#b8a47a', '#7a6a48'], ['salmon', 'Salmon', '#b04a40', '#5d7a5a'], ['zombie', 'Zombie', '#4f7e9a', '#6e9b5a'], ['husk', 'Husk', '#8a7a58', '#d1bd8e'],
   ['skeleton', 'Skeleton', '#c9c5b8', '#4a4740'], ['spider', 'Spider', '#2f2a26', '#c9302a'], ['slime', 'Slime', '#6cc452', '#3c7d2d']];
 EGGS.forEach(([t, n, a, b], i) => defItem(366 + i, 'egg_' + t, n + ' Spawn Egg', { egg: t, cols: [a, b] }));
+
+// ---- 02y_guide.js
+// ---------- the Guide: sections, subsections and (later) entries; mods add to this, the UI in 10d_ui_guide.js just draws it ----------
+// an entry, once there are some: { id, name, icon: block/item key, text: ['paragraph', ...], facts: [['Health', '20'], ...] }
+const gsub = (id, name, blurb) => ({ id, name, blurb, entries: [] });
+const GUIDE = [
+  { id: 'start', name: 'Getting Started', icon: 'book', subs: [
+    gsub('controls', 'Controls', 'Moving, looking, mining, placing and the buttons on screen.'),
+    gsub('basics', 'Survival basics', 'Health, hunger, air and experience.'),
+    gsub('firstday', 'Your first day', 'What to do before the first night falls.'),
+    gsub('modes', 'Game modes', 'Survival and creative, and the difficulty levels.')] },
+  { id: 'craft', name: 'Crafting', icon: 'bench', subs: [
+    gsub('basics', 'Crafting basics', 'The 2×2 backpack grid and the 3×3 workbench.'),
+    gsub('stations', 'Crafting stations', 'Workbench, furnace, stonecutter, enchanting table and what each does.'),
+    gsub('smelting', 'Smelting', 'Fuel, what can be smelted and what it turns into.'),
+    gsub('tiers', 'Tool & armour tiers', 'From wood to diamond: what each tier can mine and how long it lasts.')] },
+  { id: 'items', name: 'Items & Blocks', icon: 'cobble', subs: [
+    gsub('building', 'Building blocks', 'Stone, wood, glass, slabs, stairs and colours.'),
+    gsub('ores', 'Ores & minerals', 'Where each ore is found and what it is used for.'),
+    gsub('food', 'Food', 'Every food, how much it fills you and how to cook it.'),
+    gsub('materials', 'Materials & drops', 'Things creatures and blocks drop, and what they make.')] },
+  { id: 'mobs', name: 'Creatures', icon: 'egg_pig', subs: [
+    gsub('animals', 'Animals', 'Peaceful creatures, where they live and what they drop.'),
+    gsub('monsters', 'Monsters', 'Hostile creatures, when they appear and how to fight them.'),
+    gsub('water', 'Water life', 'Squid, fish and anything else that swims.'),
+    gsub('taming', 'Taming & breeding', 'Which creatures can be tamed or bred, and with what.')] },
+  { id: 'world', name: 'World', icon: 'grass', subs: [
+    gsub('biomes', 'Biomes', 'Every biome, what grows there and what lives there.'),
+    gsub('weather', 'Weather', 'Rain, snow and thunderstorms.'),
+    gsub('daynight', 'Day & night', 'The day cycle, sleeping and when monsters come out.'),
+    gsub('structures', 'Structures', 'Places to discover out in the world.')] },
+  { id: 'dims', name: 'Dimensions', icon: 'obsidian', subs: [
+    gsub('overworld', 'Overworld', 'The world you start in.'),
+    gsub('portals', 'Portals & travel', 'How to reach other dimensions and get back.')] },
+  { id: 'combat', name: 'Combat & Magic', icon: 'sword_2', subs: [
+    gsub('weapons', 'Weapons', 'Swords, axes, bows and how much damage they deal.'),
+    gsub('armour', 'Armour', 'Armour sets and how much they protect you.'),
+    gsub('enchanting', 'Enchanting', 'Every enchantment and how to get it.'),
+    gsub('effects', 'Status effects', 'Effects that help or harm you.')] },
+  { id: 'lore', name: 'Bosses & Lore', icon: 'bone', subs: [
+    gsub('bosses', 'Bosses', 'The great foes, how to summon them and what they leave behind.'),
+    gsub('story', 'Lore & story', 'The history of this world.'),
+    gsub('progress', 'Progress & achievements', 'Milestones on your journey.')] },
+];
 
 // ---- 02z_final.js
 // ---------- the creative palette: built last, after every block and item exists ----------
@@ -7229,7 +7314,6 @@ const SETTINGS_DEF = [
 ];
 const DEATH_MSG = { fall: 'You hit the ground too hard.', drown: 'You ran out of air.', fire: 'You went for a swim in lava.', cactus: 'You hugged a cactus.', starve: 'You starved.', void: 'You fell out of the world.', mob: 'A creature got you.',
   mob_zombie: 'A zombie got you.', mob_husk: 'A husk got you.', mob_skeleton: 'A skeleton shot you.', mob_spider: 'A spider got you.', mob_slime: 'A slime squashed you.', mob_wolf: 'A wolf pack got you.' };
-const CRAFT_TABS = [['all', 'All'], ['can', 'Can make'], ['blocks', 'Blocks'], ['tools', 'Tools & armor'], ['food', 'Food']];
 
 class UI {
   constructor(g) {
@@ -7267,10 +7351,9 @@ class UI {
     this.showBag = false;
     $('#pbag').addEventListener('click', () => { this.showBag = !this.showBag; this.renderInv(); });
     $('#psearch').addEventListener('input', e => { this.psearch = e.target.value.trim().toLowerCase(); this.renderPalette(); });
-    $('#ctabs').innerHTML = CRAFT_TABS.map(([k, n]) => `<button data-t="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
-    $('#ctabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.tab = b.dataset.t; $$('#ctabs button').forEach(x => x.classList.toggle('on', x === b)); this.renderCraft(); });
-    const cl = $('#craftlist');
-    cl.addEventListener('click', e => { const r = e.target.closest('.rec'); if (r) this.fillGrid(+r.dataset.r); });
+    // the guide (inventory and full screen); in creative a switch picks the block list or the guide
+    this.bindGuide($('#guide')); this.bindGuide($('#guide-full')); this.creGuide = false;
+    $('#gswitch').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.creGuide = b.dataset.gw === '1'; $$('#gswitch button').forEach(x => x.classList.toggle('on', x === b)); this.renderInv(); });
     $('#palette').addEventListener('pointerup', e => {
       const s = e.target.closest('.slot'); if (!s) return;
       const id = +s.dataset.id;
@@ -7315,13 +7398,13 @@ class UI {
   // ---- screens ----
   open(name, size) {
     const g = this.g;
-    if (['settings', 'help'].includes(name)) this.ret = this.screen;
+    if (['settings', 'help', 'guide'].includes(name)) this.ret = this.screen;
     if (this.screen === 'inv' || this.screen === 'chest' || this.screen === 'furnace' || this.screen === 'ench' || this.screen === 'cut') this.closeInv();
     if (name === 'inv') this.gridSize = size || 2;
     this.screen = name;
     this.screenVersion = (this.screenVersion || 0) + 1;
     document.body.classList.toggle('in-menu', !!name);
-    for (const s of ['title', 'worlds', 'new', 'pause', 'settings', 'help', 'death', 'inv', 'chest', 'furnace', 'ench', 'cut']) $('#scr-' + s).classList.toggle('hidden', s !== name);
+    for (const s of ['title', 'worlds', 'new', 'pause', 'settings', 'help', 'guide', 'death', 'inv', 'chest', 'furnace', 'ench', 'cut']) $('#scr-' + s).classList.toggle('hidden', s !== name);
     $('#hud').classList.toggle('hidden', !g.world || g.titleMode || name === 'title' || name === 'worlds' || name === 'new');
     if (name && document.pointerLockElement) document.exitPointerLock?.();
     g.resetInput?.();
@@ -7329,6 +7412,7 @@ class UI {
     if (name === 'pause') { this.segSet('#p-mode', g.mode); this.segSet('#p-diff', g.difficulty); $$('#p-time button').forEach(x => x.classList.remove('on')); g.save(); }
     if (name === 'settings') this.syncSettings();
     if (name === 'inv') this.renderInv();
+    if (name === 'guide') this.renderGuide($('#guide-full'));
     if (name === 'furnace') this.renderFurnace();
     if (name === 'chest') this.renderChest();
     if (name === 'ench') this.renderEnch();
@@ -7338,7 +7422,7 @@ class UI {
   close() { this.open(null); }
   back() {
     const s = this.screen;
-    if (s === 'settings' || s === 'help') return this.open(this.ret || 'title');
+    if (s === 'settings' || s === 'help' || s === 'guide') return this.open(this.ret || 'title');
     if (s === 'pause' || s === 'inv' || s === 'chest' || s === 'furnace' || s === 'ench' || s === 'cut') return this.close();
     if (s === 'worlds' || s === 'new') return this.open('title');
   }
@@ -7349,6 +7433,7 @@ class UI {
       case 'title': return this.open('title');
       case 'settings': return this.open('settings');
       case 'help': return this.open('help');
+      case 'guide': return this.open('guide');
       case 'back': return this.back();
       case 'newworld': return this.open('new');
       case 'create': {
@@ -7706,15 +7791,16 @@ Object.assign(UI.prototype, {
     const rec = matchRecipe(this.cgrid.slice(0, size * size), size); this.cres = rec;
     $('#cresult').innerHTML = rec ? slotHTML({ id: rec.o, n: rec.n, dur: 0 }, 'data-c="cr" data-i="0"', 'res') : '<div class="slot" data-c="cr" data-i="0"></div>';
     $('#inv-title').textContent = creative ? 'Creative' : 'Inventory';
-    $('#ctabs').classList.toggle('hidden', creative); $('#craftlist').classList.toggle('hidden', creative);
-    $('#palette').classList.toggle('hidden', !creative); $('#pbar').classList.toggle('hidden', !creative);
+    const guide = !creative || this.creGuide;
+    $('#gswitch').classList.toggle('hidden', !creative); $('#guide').classList.toggle('hidden', !guide);
+    $('#palette').classList.toggle('hidden', guide); $('#pbar').classList.toggle('hidden', guide);
+    if (guide && !$('#guide').childElementCount) this.renderGuide($('#guide'));
     $('.icol-r').classList.toggle('nobag', creative && !this.showBag); $('#pbag').classList.toggle('on', !!this.showBag);
     if (creative) {
       if (!$('#palette').childElementCount) this.renderPalette();
       $('#stations').textContent = 'Tap an item to pick up a full stack. Tap here again to bin what you hold.';
     } else {
       $('#stations').textContent = size === 3 ? '3×3 crafting' : '2×2 crafting. A Workbench gives 3×3.';
-      this.renderCraft();
     }
     this.renderCursor();
   },
@@ -7722,37 +7808,6 @@ Object.assign(UI.prototype, {
     const q = this.psearch, tab = this.ptab;
     const list = CREATIVE.filter(id => (tab === 0 || catOf(id) === tab) && (!q || nameOf(id).toLowerCase().includes(q)));
     $('#palette').innerHTML = list.length ? list.map(id => `<div class="slot" data-id="${id}" title="${nameOf(id)}"><i style="${iconStyle(id)}"></i></div>`).join('') : '<div class="sect">Nothing matches</div>';
-  },
-  // The recipe book is only rebuilt when something it shows changed (tab, grid size, or how many of each thing you carry);
-  // moving stacks around the backpack leaves it alone. The fixed parts of each row are built once.
-  renderCraft() {
-    const g = this.g, p = g.player, tab = this.tab, size = this.gridSize;
-    const have = new Map();
-    for (const s of p.inv) if (s) have.set(s.id, (have.get(s.id) || 0) + s.n);
-    const sig = tab + '|' + size + '|' + [...have].sort((a, b) => a[0] - b[0]).join(';');
-    if (sig === this.craftSig && $('#craftlist').childElementCount) return;
-    this.craftSig = sig;
-    const count = ing => typeof ing === 'string' ? GROUPS[ing.slice(2)].reduce((s, id) => s + (have.get(id) || 0), 0) : (have.get(ing) || 0);
-    if (!this.recParts) this.recParts = RECIPES.map(r => ({
-      head: `<span class="ic"><i style="${iconStyle(r.o)}"></i></span><span class="nm">${def(r.o).name}${r.n > 1 ? ' ×' + r.n : ''}<small>${r.big ? 'Workbench (3×3)' : 'Backpack (2×2)'}`,
-      ings: r.i.map(([ing, n]) => {
-        const id = typeof ing === 'string' ? GROUPS[ing.slice(2)][0] : ing;
-        return [`" title="${typeof ing === 'string' ? 'Any ' + ing.slice(2) : nameOf(id)}"><i style="${iconStyle(id)}"></i><b>${n}</b></span>`, ing, n];
-      }),
-    }));
-    const ok = [], no = [];
-    RECIPES.forEach((r, ri) => {
-      if (tab === 'blocks' && !(r.o < 256)) return;
-      if (tab === 'tools' && !(r.o >= 256 && (ITEMS[r.o].tool || ITEMS[r.o].armor))) return;
-      if (tab === 'food' && !(r.o >= 256 && ITEMS[r.o].food)) return;
-      const can = r.i.every(([ing, n]) => count(ing) >= n) && (!r.big || size === 3);
-      if (tab === 'can' && !can) return;
-      const P = this.recParts[ri];
-      const ings = P.ings.map(([tail, ing, n]) => `<span class="ing ${count(ing) >= n ? '' : 'miss'}${tail}`).join('');
-      (can ? ok : no).push(`<div class="rec ${can ? 'ok' : 'no'}" data-r="${ri}">${P.head}${r.big && size < 3 ? ' (not here)' : ''}</small></span><span class="ings">${ings}</span></div>`);
-    });
-    const n = ok.length + no.length;
-    $('#craftlist').innerHTML = n ? ok.join('') + no.join('') + '<div class="sect">Recipe book: tap one to lay its ingredients on the grid, then tap the result to take it. Hold the result to make as many as you can.</div>' : '<div class="empty">Nothing here yet.</div>';
   },
   clearGrid() {
     const p = this.g.player;
@@ -7892,6 +7947,41 @@ Object.assign(UI.prototype, {
     sfx('enchant'); this.xpDirty = true;
     this.toast(fullName(s));
     this.renderEnch();
+  },
+});
+
+// ---- 10d_ui_guide.js
+// ---------- the Guide (in the inventory where the recipe list was, and full screen from the pause menu) ----------
+// draws GUIDE from 02y_guide.js: section tabs, subsection chips, then the page (entry cards, or one entry opened)
+const guideIcon = key => { const id = B[key] !== undefined ? B[key] : I[key]; return id !== undefined ? iconStyle(id) : ''; };
+const gesc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+Object.assign(UI.prototype, {
+  guideState() { return this.gs || (this.gs = { s: 0, u: 0, e: -1 }); },
+  renderGuide(root) {
+    const st = this.guideState(), S = GUIDE[st.s] || GUIDE[0], U = S.subs[st.u] || S.subs[0], E = st.e >= 0 ? U.entries[st.e] : null;
+    const keep = root.querySelector('.gsecs'), sl = keep ? keep.scrollLeft : 0, stp = keep ? keep.scrollTop : 0;
+    const tabs = GUIDE.map((s, i) => `<button class="gsec${i === st.s ? ' on' : ''}" data-gs="${i}"><i style="${guideIcon(s.icon)}"></i><span>${gesc(s.name)}</span></button>`).join('');
+    const subs = S.subs.map((u, i) => `<button class="${i === st.u ? 'on' : ''}" data-gu="${i}">${gesc(u.name)}</button>`).join('');
+    let page;
+    if (E) page = `<div class="gentry"><button class="gback" data-ge="-1">&#8249; ${gesc(U.name)}</button>
+      <div class="ghead"><i style="${guideIcon(E.icon)}"></i><h3>${gesc(E.name)}</h3></div>
+      ${(E.text || []).map(t => `<p>${gesc(t)}</p>`).join('')}
+      ${E.facts && E.facts.length ? `<table class="gfacts">${E.facts.map(([a, b]) => `<tr><th>${gesc(a)}</th><td>${gesc(b)}</td></tr>`).join('')}</table>` : ''}</div>`;
+    else page = `<div class="gpage"><h3>${gesc(U.name)}</h3><p class="gblurb">${gesc(U.blurb || '')}</p>${U.entries.length
+      ? `<div class="gcards">${U.entries.map((e, i) => `<button class="gcard" data-ge="${i}"><i style="${guideIcon(e.icon)}"></i><span>${gesc(e.name)}</span></button>`).join('')}</div>`
+      : '<div class="gempty"><b>Nothing written here yet</b><span>Pages for this part of the guide are on their way.</span></div>'}</div>`;
+    root.innerHTML = `<div class="gsecs">${tabs}</div><div class="gmain"><div class="tabs gsubs">${subs}</div>${page}</div>`;
+    const ns = root.querySelector('.gsecs'); ns.scrollLeft = sl; ns.scrollTop = stp;
+  },
+  bindGuide(root) {
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-gs],[data-gu],[data-ge]'); if (!b) return;
+      const st = this.guideState();
+      if (b.dataset.gs !== undefined) { st.s = +b.dataset.gs; st.u = 0; st.e = -1; }
+      else if (b.dataset.gu !== undefined) { st.u = +b.dataset.gu; st.e = -1; }
+      else st.e = +b.dataset.ge;
+      this.renderGuide(root);
+    });
   },
 });
 
