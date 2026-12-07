@@ -51,11 +51,21 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;mix-blend-mode:difference}
 #cross:before{left:10px;top:0;width:2px;height:22px}#cross:after{top:10px;left:0;height:2px;width:22px}
 #bottom{--hot-size:clamp(22px,6vw,3.3rem);position:absolute;left:50%;bottom:calc(.5rem + var(--sab));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.25rem}
-#heldname{font-weight:700;letter-spacing:.02em;text-shadow:0 1px 4px #000;height:1.4rem;transition:opacity .4s}
+#heldname{font-weight:700;letter-spacing:.03em;font-size:.92rem;text-shadow:0 1px 3px #000;min-height:1.5rem;padding:.12rem .9rem;border-radius:2rem;background:rgba(20,22,28,.5);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.07);transition:opacity .4s}
+#heldname:empty{background:none;border-color:transparent;backdrop-filter:none}
 #bars{display:flex;justify-content:space-between;width:calc(9 * var(--hot-size) + 1.6rem);gap:1rem}
-.bar{display:flex;gap:1px}.bar img{width:min(1.2rem,2.6vw);height:min(1.2rem,2.6vw);image-rendering:pixelated;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+#bottom{--ico:calc((9 * var(--hot-size) + 1.6rem - 1.1rem) / 20)}
+.bar{display:flex;gap:0}
+.bar img{width:var(--ico);height:var(--ico);object-fit:contain;filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.6));transition:filter .15s}
+@keyframes hshake{0%,100%{transform:translate(0,0)}25%{transform:translate(-.6px,-1.6px)}50%{transform:translate(.6px,.4px)}75%{transform:translate(-.4px,1.4px)}}
+@keyframes hhop{0%,55%,100%{transform:translateY(0)}25%{transform:translateY(-3px)}}
+.bar.low img{animation:hshake .44s linear infinite}.bar.low img:nth-child(odd){animation-delay:-.22s}
+.bar.regen img{animation:hhop 1.15s ease-in-out infinite;animation-delay:calc(var(--i) * .075s)}
+.bar.low.regen img{animation:hshake .44s linear infinite}
+.bar.flash img{filter:brightness(2.3) saturate(.35) drop-shadow(0 0 3px rgba(255,255,255,.8))}
 .bar.r{flex-direction:row-reverse}
-#barsL,#barsR{display:flex;flex-direction:column;gap:2px}
+#barsL,#barsR{display:flex;flex-direction:column;gap:1px}
+#barsR{align-items:flex-end}
 
 /* slots: carved slate tiles; the picked one glows amber */
 .slot{position:relative;width:3.3rem;height:3.3rem;border-radius:.7rem;flex:none;
@@ -68,7 +78,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .slot u{position:absolute;left:.4rem;right:.4rem;bottom:.28rem;height:.2rem;border-radius:.2rem;background:rgba(0,0,0,.65);pointer-events:none;z-index:2}
 .slot u s{display:block;height:100%;border-radius:.2rem}
 .slot.ghost i{opacity:.22;filter:grayscale(1)}
-#hotbar{display:flex;gap:.28rem;padding:.38rem;background:rgba(22,24,30,.66);backdrop-filter:blur(12px);border:1px solid var(--edge);border-radius:1.3rem;box-shadow:0 8px 26px rgba(0,0,0,.4);pointer-events:auto;counter-reset:hot}
+#hotbar{display:flex;gap:.24rem;padding:.34rem;background:linear-gradient(180deg,rgba(48,51,61,.72),rgba(19,21,27,.84));backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:1.4rem;box-shadow:0 12px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.11),inset 0 -2px 6px rgba(0,0,0,.35);pointer-events:auto;counter-reset:hot}
+#hotbar .slot{border-radius:.95rem;transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s,border-color .16s}
+#hotbar .slot.sel{transform:translateY(-5px) scale(1.09);border-color:#f6cf94;background:radial-gradient(130% 130% at 25% 15%,#4a4338 0%,#2a2a2f 64%);box-shadow:0 0 0 2px #efba74,0 8px 16px rgba(0,0,0,.5),0 0 24px rgba(239,186,116,.5),inset 0 0 14px rgba(239,186,116,.2)}
+#hotbar .slot b{font-size:.95rem;right:.3rem;bottom:.05rem}
 #hotbar .slot,#invhot .slot,#cinvhot .slot,#finvhot .slot{counter-increment:hot}
 #hotbar .slot{width:var(--hot-size);height:var(--hot-size)}
 #hotbar .slot:before,#invhot .slot:before,#cinvhot .slot:before,#finvhot .slot:before{content:counter(hot);position:absolute;left:.3rem;top:.15rem;font-size:.62rem;font-weight:700;color:rgba(255,255,255,.34);z-index:2;pointer-events:none}
@@ -232,7 +245,7 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 #scr-inv .slot.ghost{border:1.5px solid #5b606c}
 
 /* ---- experience bar: a thin amber track over the hotbar, the level number sits on it ---- */
-#xpbar{position:relative;width:calc(9 * var(--hot-size) + 1.6rem);height:.42rem;border-radius:.3rem;background:rgba(18,19,24,.72);border:1px solid rgba(255,255,255,.12);box-shadow:0 2px 8px rgba(0,0,0,.35);margin-top:.15rem}
+#xpbar{position:relative;width:calc(9 * var(--hot-size) + 1.6rem);height:.5rem;border-radius:.3rem;background:rgba(18,19,24,.72);border:1px solid rgba(255,255,255,.12);box-shadow:0 2px 8px rgba(0,0,0,.35);margin-top:.15rem}
 #xpbar s{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:linear-gradient(90deg,#c9862e,#efba74 60%,#ffe0a8);box-shadow:0 0 8px rgba(239,186,116,.55);transition:width .25s}
 #xpbar b{position:absolute;left:50%;bottom:.32rem;transform:translateX(-50%);font-size:.95rem;font-weight:900;color:#ffd9a0;text-shadow:0 0 3px #1a1206,0 1px 0 #1a1206,1px 0 0 #1a1206,-1px 0 0 #1a1206,0 -1px 0 #1a1206;pointer-events:none}
 body.creative #xpbar{visibility:hidden}
@@ -1047,13 +1060,68 @@ cutAdd(1, 66, 1); cutAdd(1, 35, 1); cutAdd(1, 71, 1);
 cutAdd(63, 67, 1); cutAdd(64, 68, 1); cutAdd(65, 69, 1); cutAdd(65, 72, 1); cutAdd(18, 70, 1);
 cutAdd(35, 71, 1);
 
-// ---- the creative palette is built here, after every block exists ----
+// ---- 02c_farm.js
+// ---------- farming and food: carrots, potatoes, pumpkins, melons, sugar cane, fishing (ids are append-only) ----------
+// crops grow through meta 0..7 (tile = `${crop}${min(3, meta >> 1)}`) like the wheat; stems drop a fruit block beside them when ripe.
+BLOCKS[48].crop = 'wheat';
+const CROPBLK = Object.assign({}, PLANT, { place: false });
+BLOCKS[48].tex = 'wheat3';
+nbDef('carrots', 'Carrots', Object.assign({}, CROPBLK, { crop: 'carrot', tex: 'carrot3', drop: (r, meta) => [[346, meta >= 7 ? 2 + Math.floor(r * 3) : 1]] }));
+nbDef('potatoes', 'Potatoes', Object.assign({}, CROPBLK, { crop: 'potato', tex: 'potato3', drop: (r, meta) => [[347, meta >= 7 ? 2 + Math.floor(r * 3) : 1]] }));
+nbDef('pumpkin_stem', 'Pumpkin Stem', Object.assign({}, CROPBLK, { crop: 'pstem', stem: 'pumpkin', tex: 'pstem3', drop: (r, meta) => r < 0.45 + meta * 0.05 ? [[350, 1]] : null }));
+nbDef('melon_stem', 'Melon Stem', Object.assign({}, CROPBLK, { crop: 'mstem', stem: 'melon', tex: 'mstem3', drop: (r, meta) => r < 0.45 + meta * 0.05 ? [[351, 1]] : null }));
+nbDef('sugar_cane', 'Sugar Cane', Object.assign({}, PLANT, { place: false, soil: [2, 3, 8, 59, 60], tex: 'sugar_cane', drop: [[352, 1]] }));
+nbDef('pumpkin', 'Pumpkin', { tex: { top: 'pumpkin_top', bottom: 'pumpkin_top', side: 'pumpkin_side' }, hard: 1, tool: 'axe', snd: 'wood' });
+nbDef('melon', 'Melon', { tex: { top: 'melon_top', bottom: 'melon_top', side: 'melon_side' }, hard: 1, tool: 'axe', snd: 'wood', drop: (r) => [[349, 3 + Math.floor(r * 5)]] });
+nbDef('jack_o_lantern', "Jack-o'-Lantern", { tex: { top: 'pumpkin_top', bottom: 'pumpkin_top', side: 'pumpkin_side', front: 'jack_face' }, hard: 1, tool: 'axe', snd: 'wood', facing: true, light: 15 });
+NBLOCKS = NEXT_ID;
+
+defItem(346, 'carrot', 'Carrot', { food: 3, sat: 3.6, places: B.carrots });
+defItem(347, 'potato', 'Potato', { food: 1, sat: 0.6, places: B.potatoes });
+defItem(348, 'baked_potato', 'Baked Potato', { food: 5, sat: 6 });
+defItem(349, 'melon_slice', 'Melon Slice', { food: 2, sat: 1.2 });
+defItem(350, 'pumpkin_seeds', 'Pumpkin Seeds', { places: B.pumpkin_stem });
+defItem(351, 'melon_seeds', 'Melon Seeds', { places: B.melon_stem });
+defItem(352, 'sugar_cane_item', 'Sugar Cane', { places: B.sugar_cane, tex: 'sugar_cane' });
+defItem(353, 'sugar', 'Sugar');
+defItem(354, 'pumpkin_pie', 'Pumpkin Pie', { food: 8, sat: 4.8 });
+defItem(355, 'fishing_rod', 'Fishing Rod', { stack: 1, dur: 64 });
+defItem(356, 'raw_cod', 'Raw Cod', { food: 2, sat: 0.4 });
+defItem(357, 'cooked_cod', 'Cooked Cod', { food: 5, sat: 6 });
+defItem(358, 'raw_salmon', 'Raw Salmon', { food: 2, sat: 0.4 });
+defItem(359, 'cooked_salmon', 'Cooked Salmon', { food: 6, sat: 9.6 });
+defItem(360, 'golden_carrot', 'Golden Carrot', { food: 6, sat: 14.4 });
+
+// sugar cane needs soil below and water beside the soil (or more cane below it)
+function caneSupported(w, x, y, z) {
+  const below = w.get(x, y - 1, z);
+  if (below === B.sugar_cane) return true;
+  if (!BLOCKS[B.sugar_cane].soil.includes(below)) return false;
+  for (const [dx, dz] of DIRS4) if (w.get(x + dx, y - 1, z + dz) === 10) return true;
+  return false;
+}
+
+// recipes
+RS(353, 1, [352]);
+RC(273, 3, ['C', 'C', 'C'], { C: 352 });                  // paper from sugar cane (a column of wheat also works)
+RS(350, 4, [B.pumpkin]);
+RS(351, 1, [349]);
+RC(B.melon, 1, ['MMM', 'MMM', 'MMM'], { M: 349 });
+RS(354, 1, [B.pumpkin, 353, 265]);
+RS(B.jack_o_lantern, 1, [B.pumpkin, 32]);
+RC(355, 1, ['  S', ' SW', 'S W'], { S: 256, W: 269 });
+RC(360, 1, [' G ', 'GCG', ' G '], { G: 259, C: 346 });
+SM(347, 348); SM(356, 357); SM(358, 359);
+Object.assign(SMELT_XP, { 348: 0.35, 357: 0.35, 359: 0.35 });
+
+// ---- 02z_final.js
+// ---------- the creative palette: built last, after every block and item exists ----------
 // categories drive the tabs in the creative screen
 const CAT_NAMES = ['All', 'Nature', 'Stone', 'Wood', 'Colour', 'Light & Decor', 'Tools', 'Food & Misc'];
 function catOf(id) {
   if (id >= 256) {
     const d = ITEMS[id], t = d.key;
-    if (d.tool || d.armor || ['bow', 'arrow', 'shears', 'bucket', 'water_bucket', 'lava_bucket'].includes(t)) return 6;
+    if (d.tool || d.armor || ['bow', 'arrow', 'shears', 'bucket', 'water_bucket', 'lava_bucket', 'fishing_rod'].includes(t)) return 6;
     if (/^dye_/.test(t)) return 4;
     if (/door_item$/.test(t)) return 3;
     return 7;
@@ -1751,26 +1819,45 @@ function buildIcons() {
   return { cols: ICON_COLS, rows };
 }
 
-// pixel-art UI symbols (hearts, food, bubbles, armor) drawn once
+// HUD icons (hearts, hunger, armour, air): small vector drawings with a gradient, a rim and a gloss, so they stay crisp at any size.
+// state 0 = empty, 1 = half, 2 = full. Each is returned as a data URL for an <img>.
+const HUD_ART = {
+  heart: {
+    vb: '0 0 24 22',
+    shape: (fill, rim) => `<path d="M12 20.8C5.2 15.4 1.3 11.5 1.3 7.2 1.3 3.7 3.9 1.3 7 1.3c2.2 0 4 1.1 5 3 1-1.9 2.8-3 5-3 3.1 0 5.7 2.4 5.7 5.9 0 4.3-3.9 8.2-10.7 13.6Z" fill="${fill}" stroke="${rim}" stroke-width="1.5" stroke-linejoin="round"/>`,
+    grad: ['#ff9aa0', '#ea3945', '#9d1220'], rim: '#4a0a12', dark: '#2a1519', darkRim: '#5d2f37',
+    gloss: '<path d="M4.4 7.6c-.3-2.2 1-3.9 3-4.1-1.7 1-2.5 2.6-2.1 4.5Z" fill="#fff" fill-opacity=".8"/><circle cx="8.6" cy="4.6" r="1" fill="#fff" fill-opacity=".55"/>',
+  },
+  food: {
+    vb: '0 0 24 24',
+    shape: (fill, rim, bone, boneRim) => `<path d="M9.8 14.2 4.6 19.4" stroke="${boneRim}" stroke-width="4.4" stroke-linecap="round"/><path d="M9.8 14.2 4.6 19.4" stroke="${bone}" stroke-width="2.6" stroke-linecap="round"/><circle cx="3.2" cy="18.5" r="2.3" fill="${bone}" stroke="${boneRim}" stroke-width="1.2"/><circle cx="5.5" cy="20.9" r="2.3" fill="${bone}" stroke="${boneRim}" stroke-width="1.2"/><ellipse cx="15" cy="9.4" rx="8.4" ry="7.2" transform="rotate(-38 15 9.4)" fill="${fill}" stroke="${rim}" stroke-width="1.5"/>`,
+    grad: ['#fbbd6e', '#dc7b2c', '#8f4616'], rim: '#4a2410', bone: '#f6efdb', boneRim: '#8d8468', dark: '#2a2018', darkRim: '#5a4a38',
+    gloss: '<path d="M9.6 8c1-2.4 3-3.7 5.8-3.9" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  },
+  armor: {
+    vb: '0 0 24 24',
+    shape: (fill, rim) => `<path d="M2.4 6 8.4 3q3.6 3.6 7.2 0l6 3 .4 5.6-3.8.9V20.6c-3.4 1.6-8.6 1.6-12 0V12.5L2 11.6Z" fill="${fill}" stroke="${rim}" stroke-width="1.5" stroke-linejoin="round"/>`,
+    grad: ['#f4f7fb', '#b4bdcb', '#6d7788'], rim: '#2d3441', dark: '#1d2128', darkRim: '#4a5262',
+    gloss: '<path d="M4.2 7.2 8 5.2c-1.8 1.6-2.6 3.6-2.7 5.6l-2.2-.6Z" fill="#fff" fill-opacity=".85"/><path d="M12 8.6V20" stroke="#2d3441" stroke-opacity=".28" stroke-width="1.2"/>',
+  },
+  bubble: {
+    vb: '0 0 24 24',
+    shape: (fill, rim) => `<circle cx="12" cy="12" r="8.6" fill="${fill}" stroke="${rim}" stroke-width="1.5"/>`,
+    grad: ['#e9f8ff', '#79bcf3', '#2b78c9'], rim: '#1c58a2', dark: '#16202c', darkRim: '#2f4660',
+    gloss: '<path d="M6.6 11c-.3-2.6 1.3-5 3.8-5.6" stroke="#fff" stroke-opacity=".9" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="14.6" cy="16.2" r="1" fill="#fff" fill-opacity=".6"/>',
+  },
+};
 function uiSymbol(kind, state) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 9; const g = cv.getContext('2d');
-  const shapes = {
-    heart: ['.xx...xx.', 'xooxoxoox', 'xoooooo x', 'xooooooox', '.xooooox.', '..xooox..', '...xox...', '....x....'],
-    food: ['......xx.', '.....xbx.', '..xxxxx..', '.xoooox..', 'xoooooox.', 'xoooooox.', '.xoooox..', '..xxxx...'],
-    bubble: ['..xxxx...', '.xowoox..', 'xowooox..', 'xooooox..', 'xooooox..', '.xooox...', '..xxx....', '.........'],
-    armor: ['.xxx.xxx.', 'xoooxooox', 'xooooooox', '.xooooox.', '.xooooox.', '.xooooox.', '..xxxxx..', '.........'],
-  };
-  const fill = { heart: '#e33a3a', food: '#c98a4a', bubble: '#6fb8ff', armor: '#d3d7db' }[kind];
-  const rows = shapes[kind];
-  for (let y = 0; y < rows.length; y++) for (let x = 0; x < 9; x++) {
-    const ch = rows[y][x]; let col = null;
-    if (ch === 'x') col = state === 0 ? 'rgba(0,0,0,.35)' : '#1a1a1a';
-    else if (ch === 'o' || ch === ' ') col = state === 0 ? 'rgba(0,0,0,.25)' : (state === 1 && x > 4 ? 'rgba(0,0,0,.25)' : fill);
-    else if (ch === 'w') col = state === 0 ? 'rgba(0,0,0,.25)' : '#ffffff';
-    else if (ch === 'b') col = '#e6dcc8';
-    if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
-  }
-  return cv.toDataURL();
+  const a = HUD_ART[kind], gid = 'g' + kind;
+  const [c0, c1, c2] = a.grad;
+  const defs = `<defs><radialGradient id="${gid}" cx=".32" cy=".26" r=".95"><stop offset="0" stop-color="${c0}"/><stop offset=".5" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient><clipPath id="half"><rect x="0" y="0" width="${parseFloat(a.vb.split(' ')[2]) / 2}" height="30"/></clipPath></defs>`;
+  const draw = (full) => kind === 'food' ? a.shape(full ? `url(#${gid})` : a.dark, full ? a.rim : a.darkRim, full ? a.bone : '#3a342a', full ? a.boneRim : a.darkRim) : a.shape(full ? `url(#${gid})` : a.dark, full ? a.rim : a.darkRim);
+  let body;
+  if (state === 0) body = `<g opacity="${kind === 'bubble' ? 0.35 : 0.9}">${draw(false)}</g>`;
+  else if (state === 1) body = `<g opacity=".9">${draw(false)}</g><g clip-path="url(#half)">${draw(true)}${a.gloss}</g>`;
+  else body = draw(true) + a.gloss;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.vb}">${defs}${body}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
 // ---- 03b_buildtex.js
@@ -1909,6 +1996,169 @@ function buildBuildTiles() {
     });
     tile(key + '_door_item', p => { p.clear(); p.rect(5, 1, 7, 14, base); p.rect(6, 2, 5, 3, [0, 0, 0], 0); p.rect(6, 5, 5, 1, mulc(base, 0.8)); p.set(10, 8, hx('#c9ccd1')); });
   }
+}
+
+// ---- 03c_farmtex.js
+// ---------- textures for farming and food (painted in code; existing textures untouched) ----------
+function pxEll(p, cx, cy, rx, ry, fn) {   // fill an ellipse; fn(x, y, nx, ny) -> colour
+  for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry + 1); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
+    const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry;
+    if (nx * nx + ny * ny <= 1) p.set(x, y, fn(x, y, nx, ny));
+  }
+}
+function pxLine(p, x0, y0, x1, y1, w0, w1, fn) {   // a tapered stroke
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, w = w0 + (w1 - w0) * t;
+    for (let yy = Math.floor(y - w); yy <= Math.ceil(y + w); yy++) for (let xx = Math.floor(x - w); xx <= Math.ceil(x + w); xx++) {
+      if (Math.hypot(xx + 0.5 - x, yy + 0.5 - y) <= w) p.set(xx, yy, fn(xx, yy, t));
+    }
+  }
+}
+function pxOutline(p, k = 0.6) {   // darken the rim of a sprite so it reads on any background
+  const a = []; for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) a.push(p.alpha(x, y) > 0);
+  const at = (x, y) => x >= 0 && y >= 0 && x < TS && y < TS && a[y * TS + x];
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    if (!at(x, y)) continue;
+    if (!at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) p.set(x, y, mulc(p.get(x, y), k));
+  }
+}
+function buildFarmTiles() {
+  const rnd = (p, a, b) => a + p.r() * (b - a);
+  // ---- crop stages (drawn on two crossed quads, so they fill the whole tile) ----
+  const leafG = [hx('#4f9a3a'), hx('#6bbf4c'), hx('#3b7a2c')];
+  const crop = (name, stages) => stages.forEach((fn, i) => tile(name + i, p => { p.clear(); fn(p); }));
+  const blade = (p, x, y0, h, c, lean = 0) => { for (let i = 0; i < h; i++) p.set(Math.round(x + lean * i / h), y0 - i, mulc(c, 0.85 + 0.3 * (i / h))); };
+  crop('carrot', [
+    p => { for (const x of [4, 8, 11]) blade(p, x, 15, 3, leafG[0], rnd(p, -1, 1)); },
+    p => { for (const x of [3, 6, 9, 12]) blade(p, x, 15, 6, leafG[0], rnd(p, -2, 2)); },
+    p => { for (const x of [2, 5, 8, 11, 13]) { blade(p, x, 15, 9, leafG[1], rnd(p, -3, 3)); } p.set(7, 15, hx('#e8872a')); },
+    p => {
+      for (const x of [2, 4, 6, 8, 10, 12, 14]) { blade(p, x, 15, 11, leafG[x % 3], rnd(p, -3, 3)); blade(p, x + 1, 13, 7, leafG[1], rnd(p, -3, 3)); }
+      for (const x of [5, 9, 12]) { p.set(x, 15, hx('#e8872a')); p.set(x, 14, hx('#f6a24a')); }
+    },
+  ]);
+  crop('potato', [
+    p => { for (const x of [5, 10]) { p.set(x, 15, leafG[2]); p.set(x, 14, leafG[0]); p.set(x - 1, 13, leafG[0]); p.set(x + 1, 13, leafG[1]); } },
+    p => { for (const x of [4, 8, 12]) { blade(p, x, 15, 5, leafG[2]); p.rect(x - 2, 9, 5, 3, leafG[0], 0.12); } },
+    p => { for (const x of [3, 8, 12]) { blade(p, x, 15, 7, leafG[2]); } p.rect(1, 6, 14, 6, leafG[0], 0.14); p.speck(leafG[1], 12); },
+    p => { p.rect(0, 3, 16, 10, leafG[0], 0.14); for (const x of [2, 6, 10, 14]) blade(p, x, 15, 12, leafG[2]); p.speck(leafG[1], 22); p.speck(hx('#f3f0d8'), 5); p.set(6, 15, hx('#c8a15a')); p.set(10, 15, hx('#b78f4a')); },
+  ]);
+  const stemC = [hx('#5f9a3c'), hx('#7aa83c'), hx('#b8a042')];
+  const stem = (name) => crop(name, [
+    p => { blade(p, 7, 15, 3, stemC[0]); },
+    p => { blade(p, 7, 15, 6, stemC[0]); blade(p, 8, 15, 5, stemC[0]); },
+    p => { blade(p, 7, 15, 9, stemC[1]); blade(p, 8, 15, 9, stemC[1]); p.set(9, 7, stemC[1]); p.set(10, 7, stemC[1]); },
+    p => { blade(p, 7, 15, 10, stemC[2]); blade(p, 8, 15, 10, stemC[2], 1); p.set(9, 6, stemC[2]); p.set(10, 6, stemC[2]); p.set(11, 7, stemC[2]); p.set(11, 8, mulc(stemC[2], 0.8)); },
+  ]);
+  stem('pstem'); stem('mstem');
+  // ---- sugar cane ----
+  tile('sugar_cane', p => {
+    p.clear();
+    for (const x of [2, 7, 12]) {
+      const base = hx('#8fc25a');
+      for (let y = 0; y < TS; y++) for (let k = 0; k < 2; k++) {
+        const node = y % 5 === 0;
+        p.set(x + k, y, mulc(base, (k ? 0.82 : 1.1) * (node ? 0.72 : 1)));
+      }
+      p.set(x - 1, 4, hx('#6faa3c')); p.set(x + 2, 9, hx('#6faa3c'));
+    }
+  });
+  // ---- pumpkin and melon blocks ----
+  const orange = hx('#e0801f'), melonG = hx('#4f9a3a');
+  tile('pumpkin_side', p => {
+    p.fill(orange, 0.04);
+    for (let x = 0; x < TS; x++) { const rib = x % 4; for (let y = 0; y < TS; y++) p.set(x, y, mulc(p.get(x, y), rib === 0 ? 0.74 : rib === 1 ? 1.12 : rib === 3 ? 0.9 : 1)); }
+    for (let x = 0; x < TS; x++) { p.set(x, 0, mulc(orange, 0.65)); p.set(x, 15, mulc(orange, 0.6)); }
+  });
+  tile('pumpkin_top', p => {
+    p.fill(orange, 0.04);
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (Math.floor(d * 1.1) % 3 === 0) p.set(x, y, mulc(orange, 0.82)); }
+    p.rect(6, 6, 4, 4, hx('#6b8a2e')); p.rect(7, 7, 2, 2, hx('#8a6a2a'));
+  });
+  tile('jack_face', p => {
+    p.fill(orange, 0.04);
+    for (let x = 0; x < TS; x++) { const rib = x % 4; for (let y = 0; y < TS; y++) p.set(x, y, mulc(p.get(x, y), rib === 0 ? 0.74 : rib === 1 ? 1.12 : 1)); }
+    const glow = hx('#ffd36b'), dark = hx('#6b3a10');
+    for (const [x, y] of [[3, 4], [4, 4], [3, 5], [4, 5], [10, 4], [11, 4], [10, 5], [11, 5]]) p.set(x, y, glow);
+    for (const [x, y] of [[2, 3], [5, 3], [9, 3], [12, 3]]) p.set(x, y, dark);
+    for (let x = 3; x < 13; x++) p.set(x, 10, glow);
+    for (let x = 4; x < 12; x++) p.set(x, 11, glow);
+    for (const x of [3, 5, 7, 9, 11]) p.set(x, 9, glow);
+    p.set(2, 10, dark); p.set(13, 10, dark);
+  });
+  tile('melon_side', p => {
+    p.fill(melonG, 0.05);
+    for (let x = 0; x < TS; x++) { const s = x % 5; for (let y = 0; y < TS; y++) p.set(x, y, mulc(p.get(x, y), s === 0 ? 0.62 : s === 2 ? 1.16 : 1)); }
+    for (let x = 0; x < TS; x++) { p.set(x, 0, mulc(melonG, 0.7)); p.set(x, 15, mulc(melonG, 0.66)); }
+  });
+  tile('melon_top', p => {
+    p.fill(melonG, 0.05);
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const s = (x + 2) % 5; if (s === 0) p.set(x, y, mulc(melonG, 0.62)); else if (s === 2) p.set(x, y, mulc(melonG, 1.14)); }
+    p.rect(6, 6, 4, 4, hx('#7a8a3a')); p.rect(7, 7, 2, 2, hx('#5a4a22'));
+  });
+  // ---- item icons ----
+  const IT = (name, fn) => tile(name, p => { p.clear(); fn(p); pxOutline(p, 0.58); });
+  const shade = (c, x, y) => mulc(c, 1.15 - (x + y) * 0.022);
+  const carrotArt = (p, body, hi) => {
+    pxLine(p, 11.5, 4.5, 3.2, 13.2, 2.3, 0.35, (x, y, t) => mulc(body, 1.12 - t * 0.28 - ((x + y) % 3 === 0 ? 0.07 : 0)));
+    pxLine(p, 10.6, 4.6, 6.2, 9.2, 0.45, 0.4, () => hi);
+    for (const [x0, y0, x1, y1] of [[12, 4, 11, 0.5], [12.5, 4.5, 14.8, 1.5], [12, 4.2, 14.5, 3.8]]) pxLine(p, x0, y0, x1, y1, 0.7, 0.35, (x, y, t) => mulc(leafG[1], 0.8 + 0.4 * t));
+    for (const [x, y] of [[8, 8], [6, 10], [9, 6]]) p.set(x, y, mulc(body, 0.7));
+  };
+  IT('carrot', p => carrotArt(p, hx('#ec8a2c'), hx('#ffc27a')));
+  IT('golden_carrot', p => { carrotArt(p, hx('#f2c63a'), hx('#fff3a8')); p.set(5, 11, [255, 255, 255]); p.set(10, 5, [255, 255, 255]); });
+  const potato = (name, body, mark) => IT(name, p => {
+    pxEll(p, 8, 8.6, 5.6, 4.4, (x, y, nx, ny) => mulc(body, 1.14 - (nx + ny) * 0.17 + ((x * 7 + y * 3) % 5 === 0 ? -0.07 : 0)));
+    mark(p);
+  });
+  potato('potato', hx('#c79a52'), p => { for (const [x, y] of [[6, 7], [10, 10], [8, 11], [11, 7]]) p.set(x, y, hx('#8a6628')); p.set(5, 6, hx('#e6c486')); });
+  potato('baked_potato', hx('#d9a53f'), p => { for (let x = 5; x < 11; x++) p.set(x, 6, hx('#fff2c0')); for (let x = 6; x < 10; x++) p.set(x, 7, hx('#f2d680')); p.set(5, 9, hx('#a06a1c')); p.set(10, 10, hx('#a06a1c')); });
+  IT('melon_slice', p => {
+    // a half-moon wedge: rind on the outside, red flesh with seeds
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const dx = x + 0.5 - 8, dy = y + 0.5 - 3.5, d = Math.hypot(dx, dy);
+      if (dy < -0.5 || d > 9.2) continue;
+      const rind = d > 8.2, pith = d > 7.2 && !rind;
+      p.set(x, y, rind ? mulc(melonG, 0.85) : pith ? hx('#e9f2c4') : mulc(hx('#e8453c'), 1.05 - (y - 3) * 0.018));
+    }
+    for (const [x, y] of [[5, 6], [8, 8], [11, 6], [7, 4], [10, 9]]) { p.set(x, y, hx('#2a1f18')); p.set(x, y + 1, hx('#2a1f18')); }
+  });
+  const seeds = (name, col, dark) => IT(name, p => {
+    for (const [x, y, a] of [[5, 9, 0], [8, 7, 1], [10, 10, 0], [7, 11, 1], [11, 7, 0], [4, 6, 1], [9, 4, 0]]) {
+      if (a) { p.set(x, y, col); p.set(x + 1, y + 1, dark); p.set(x, y + 1, col); } else { p.set(x, y, col); p.set(x + 1, y, col); p.set(x + 1, y + 1, dark); }
+    }
+  });
+  seeds('pumpkin_seeds', hx('#efe3b8'), hx('#b3a272')); seeds('melon_seeds', hx('#4a3a2a'), hx('#241a12'));
+  IT('sugar', p => {
+    pxEll(p, 8, 10.5, 5.6, 3.4, (x, y, nx, ny) => mulc(hx('#f4f4f6'), 1.04 - (nx * 0.5 + ny) * 0.12));
+    pxEll(p, 8, 8.2, 3.4, 2.6, (x, y, nx, ny) => mulc(hx('#ffffff'), 1 - (nx + ny) * 0.04));
+    for (const [x, y] of [[4, 11], [12, 11], [8, 13], [6, 9]]) p.set(x, y, hx('#c9ced6'));
+  });
+  IT('pumpkin_pie', p => {
+    pxEll(p, 8, 9.2, 6.8, 4.6, (x, y, nx, ny) => mulc(hx('#c88a4a'), 1.05 - (nx + ny) * 0.12));
+    pxEll(p, 8, 8.4, 5.2, 3.2, (x, y, nx, ny) => mulc(hx('#e0801f'), 1.1 - (nx + ny) * 0.12));
+    pxEll(p, 8, 7.6, 1.8, 1.3, () => hx('#f6efd8'));
+    for (let a = 0; a < 12; a++) p.set(Math.round(8 + Math.cos(a / 12 * 6.283) * 6.4), Math.round(9.4 + Math.sin(a / 12 * 6.283) * 4.3), hx('#8a5a26'));
+  });
+  IT('fishing_rod', p => {
+    pxLine(p, 2.5, 13.5, 11.5, 3.5, 0.75, 0.55, (x, y, t) => mulc(hx('#9a6b3c'), 0.82 + t * 0.35));
+    pxLine(p, 11.8, 3.2, 13.2, 1.8, 0.5, 0.4, () => hx('#c9a36a'));
+    for (let y = 2; y < 11; y++) p.set(13 + (y > 7 ? 0 : 0), y, hx('#e8e4d8'));
+    p.set(12, 11, hx('#c9ccd1')); p.set(11, 12, hx('#c9ccd1')); p.set(12, 12, hx('#c9ccd1'));
+    p.rect(5, 9, 2, 2, hx('#6b6e75'));
+  });
+  const fish = (name, body, belly, fin, glaze) => IT(name, p => {
+    pxEll(p, 8.2, 8.4, 5.6, 3.1, (x, y, nx, ny) => { const c = ny > 0.2 ? belly : body; return mulc(c, 1.12 - (nx + ny) * 0.12 + ((x * 5 + y * 11) % 7 === 0 ? -0.06 : 0)); });
+    for (let i = 0; i < 4; i++) for (let j = -i; j <= i; j++) p.set(13 + i - 1, Math.round(8.4 + j * 0.9), mulc(fin, 0.9 + 0.05 * i));
+    for (let x = 6; x < 10; x++) p.set(x, 5, mulc(fin, 0.85));
+    p.set(4, 7, [20, 20, 24]); p.set(4, 6, glaze ? hx('#fff6e0') : hx('#e8e8e8'));
+    for (let y = 6; y < 11; y++) p.set(6, y, mulc(body, 0.78));
+  });
+  fish('raw_cod', hx('#9a8660'), hx('#d8cfb4'), hx('#7a6a48'), false);
+  fish('cooked_cod', hx('#b97a3c'), hx('#e0b070'), hx('#8a5a2a'), true);
+  fish('raw_salmon', hx('#c0605a'), hx('#e8a8a0'), hx('#8a3a3a'), false);
+  fish('cooked_salmon', hx('#c9783a'), hx('#e6a064'), hx('#8f4a24'), true);
 }
 
 // ---- 04_world.js
@@ -2206,6 +2456,20 @@ class World {
       const g = b[(h << 8) | k], above = (h + 1) << 8 | k;
       if (b[above] !== 0) continue;
       const r = hash2(x0 + x, z0 + z, S + 23);
+      if (this.generation >= 3 && g === 2 && (bi === 2 || bi === 3 || bi === 4)) {   // the odd pumpkin or melon lying in the grass
+        const rp = hash2(x0 + x, z0 + z, S + 53);
+        if (rp < 0.0012) { b[above] = B.pumpkin; continue; }
+        if (rp > 0.9993 && bi === 2) { b[above] = B.melon; continue; }
+      }
+      if (this.generation >= 3 && (g === 2 || g === 3 || g === 8) && h === this.sea) {   // sugar cane along the water's edge
+        let wet = false;
+        for (const [dx, dz] of DIRS4) { const ex = x + dx, ez = z + dz; const nh = ex >= 0 && ex < 16 && ez >= 0 && ez < 16 ? heights[(ez << 4) | ex] : this.colInfo(x0 + ex, z0 + ez).h; if (nh < this.sea) wet = true; }
+        if (wet && hash2(x0 + x, z0 + z, S + 59) < 0.3) {
+          const ch = 1 + (hash2(x0 + x, z0 + z, S + 61) * 3 | 0);
+          for (let kk = 0; kk < ch && h + 1 + kk < CH - 1; kk++) b[((h + 1 + kk) << 8) | k] = B.sugar_cane;
+          continue;
+        }
+      }
       if (g === 2) {
         const tg = bi === 2 ? 0.22 : bi === 7 ? 0.1 : 0.12;
         if (r < tg) b[above] = 26;
@@ -2299,7 +2563,8 @@ class World {
     if (d.shape === 'cross') {
       const bk = BLOCKS[below].key;
       let ok;
-      if (id === 48) ok = below === 47;
+      if (d.crop) ok = below === 47;
+      else if (d.soil) ok = caneSupported(this, x, y, z);
       else if (id === 25) ok = below === 8 || below === 25;
       else if (id === 61) ok = below === 8 || below === 3;
       else ok = below === 2 || below === 3 || below === 59 || below === 47 || bk === 'sand' && id === 26;
@@ -2415,13 +2680,22 @@ class World {
       }
     } else if (id === 2) {
       if (BLOCKS[above].opaque) this.set(x, y, z, 3, 0);
-    } else if (id === 48) {
-      const m = this.getM(x, y, z);
-      if (m < 7 && Math.random() < 0.7) this.set(x, y, z, 48, m + 1);
+    } else if (BLOCKS[id].crop) {
+      const m = this.getM(x, y, z), d = BLOCKS[id];
+      if (m < 7) { if (Math.random() < 0.7) this.set(x, y, z, id, m + 1); }
+      else if (d.stem && Math.random() < 0.35) {   // a ripe stem sets a fruit on a free cell beside it
+        const [dx, dz] = DIRS4[Math.random() * 4 | 0], fx = x + dx, fz = z + dz, under = this.get(fx, y - 1, fz);
+        if (this.get(fx, y, fz) === 0 && (under === 2 || under === 3 || under === 47 || under === 59)) this.set(fx, y, fz, B[d.stem], 0);
+      }
+    } else if (BLOCKS[id].soil) {   // sugar cane grows up to three high
+      if (above === 0 && Math.random() < 0.3) {
+        let h = 1; while (this.get(x, y - h, z) === id) h++;
+        if (h < 3) this.set(x, y + 1, z, id, 0);
+      }
     } else if (BLOCKS[id].sapling !== undefined) {
       if (Math.random() < 0.3) this.growTree(x, y, z, BLOCKS[id].sapling);
     } else if (id === 47) {
-      if (above !== 48 && Math.random() < 0.1) this.set(x, y, z, 3, 0);
+      if (!BLOCKS[above].crop && Math.random() < 0.1) this.set(x, y, z, 3, 0);
     }
   }
   growTree(x, y, z, type) {
@@ -2848,7 +3122,8 @@ function cubeBlock(id, x, y, z, pi, liquid) {
 }
 function crossBlock(id, x, y, z, pi) {
   let layer = FACES_OF[id][0];
-  if (id === 48) layer = TILE['wheat' + Math.min(3, PM[pi] >> 1)];
+  const crop = BLOCKS[id].crop;
+  if (crop) layer = TILE[crop + Math.min(3, PM[pi] >> 1)];
   const sky = (PL[pi] >> 4) * 17, flags = T_FLAG[id];
   const quads = [[0.15, 0.15, 0.85, 0.85], [0.85, 0.15, 0.15, 0.85]];
   for (const [ax, az, bx, bz] of quads) {
@@ -4072,7 +4347,7 @@ const MOBS = {
   sheep:    { name: 'Sheep', hp: 8, speed: 1.25, hw: 0.45, h: 1.3, food: [265], drops: (r, m) => [[315, 1 + (r() * 2 | 0)], [m.black ? 41 : 36, m.sheared ? 0 : 1]] },
   chicken:  { name: 'Chicken', hp: 4, speed: 1.2, hw: 0.2, h: 0.7, food: [264], drops: r => [[313, 1], [318, r() * 3 | 0]] },
   wolf:     { name: 'Wolf', hp: 8, speed: 1.7, hw: 0.3, h: 0.85, wolf: true, dmg: [2, 3, 4, 6], drops: () => [] },
-  zombie:   { name: 'Zombie', hp: 20, speed: 2.5, hw: 0.3, h: 1.95, hostile: true, dmg: [0, 2, 3, 4], burns: true, reach: true, drops: r => [[317, r() * 3 | 0], [258, r() < 0.025 ? 1 : 0]] },
+  zombie:   { name: 'Zombie', hp: 20, speed: 2.5, hw: 0.3, h: 1.95, hostile: true, dmg: [0, 2, 3, 4], burns: true, reach: true, drops: r => [[317, r() * 3 | 0], [258, r() < 0.025 ? 1 : 0], [346, r() < 0.04 ? 1 : 0], [347, r() < 0.04 ? 1 : 0]] },
   husk:     { name: 'Husk', hp: 20, speed: 2.5, hw: 0.3, h: 1.95, hostile: true, dmg: [0, 2, 3, 4], reach: true, drops: r => [[317, r() * 3 | 0], [258, r() < 0.025 ? 1 : 0]] },
   skeleton: { name: 'Skeleton', hp: 20, speed: 2.5, hw: 0.3, h: 1.99, hostile: true, dmg: [0, 2, 3, 4], burns: true, archer: true, drops: r => [[267, r() * 3 | 0], [319, r() * 3 | 0], [320, r() < 0.085 ? 1 : 0]] },
   spider:   { name: 'Spider', hp: 16, speed: 3.6, hw: 0.7, h: 0.9, hostile: true, dmg: [0, 2, 2, 3], leap: true, climbs: true, dayCalm: true, drops: r => [[269, r() * 3 | 0]] },
@@ -5648,12 +5923,14 @@ class Player {
   use(g, hit) {
     const w = g.world, s = this.held(), it = s ? def(s.id) : null;
     if (s && s.id === 320 && !(hit && !hit.mob && BLOCKS[hit.id].use && !this.sneaking)) return this.shootBow(g);
+    if (s && s.id === I.fishing_rod && !(hit && !hit.mob && BLOCKS[hit.id].use && !this.sneaking)) return this.useRod(g);
     if (hit && hit.mob) return false;
     if (hit) {
       const bd = BLOCKS[hit.id];
       if (bd.use && !this.sneaking) { g.interact(hit); return true; }
     }
     if (s && s.id >= 256) {
+      if (it.food && it.places && hit && !hit.mob && this.placeBlock(g, hit, it.places)) return true;   // carrots and potatoes: plant them if you can, eat them if not
       if (it.food) return this.eat(g, s);
       if (it.tool && it.tool.type === 'hoe' && hit && (hit.id === 2 || hit.id === 3) && hit.n[1] === 1 && !w.get(hit.x, hit.y + 1, hit.z)) {
         w.set(hit.x, hit.y, hit.z, 47, 0); sfx('step', 'dirt'); this.wearTool(g); return true;
@@ -5681,6 +5958,36 @@ class Player {
     }
     if (s && hit && BLOCKS[s.id].place) return this.placeBlock(g, hit, s.id);
     return false;
+  }
+  // ---- fishing: tap to cast onto water, the bobber dips when something bites, tap again to reel in ----
+  useRod(g) {
+    if (this.rod) { const r = this.rod; this.rod = null; this.swing = 1; if (r.bite) this.catchFish(g, r); else sfx('click'); return true; }
+    const d = this.look(), h = raycast(g.world, this.x, this.eye, this.z, d[0], d[1], d[2], 14, true);
+    if (!h || h.id !== 10) { g.toast('Cast it onto open water'); return false; }
+    this.rod = { x: this.x + d[0] * h.t, y: h.y + 0.9, z: this.z + d[2] * h.t, wait: 4 + Math.random() * 9, bite: false, biteT: 0, age: 0 };
+    sfx('splash'); this.swing = 1; return true;
+  }
+  rodTick(g, dt) {
+    const r = this.rod; if (!r) return;
+    const s = this.held();
+    if (!s || s.id !== I.fishing_rod || !this.alive || Math.hypot(r.x - this.x, r.z - this.z) > 18) { this.rod = null; return; }
+    r.age += dt;
+    if (!r.bite) {
+      r.wait -= dt;
+      if (r.wait <= 0) { r.bite = true; r.biteT = 1.15; sfx('splash'); for (let i = 0; i < 8; i++) g.particle(r.x + (Math.random() - 0.5) * 0.3, r.y + 0.05, r.z + (Math.random() - 0.5) * 0.3, TILE.snow, 0.4); }
+    } else {
+      r.biteT -= dt;
+      if (r.biteT <= 0) { r.bite = false; r.wait = 3 + Math.random() * 8; }
+    }
+  }
+  catchFish(g, r) {
+    const q = Math.random();
+    const id = q < 0.6 ? I.raw_cod : q < 0.85 ? I.raw_salmon : q < 0.95 ? [256, 267, 269, 310, 321][Math.random() * 5 | 0] : [324, 274, 263][Math.random() * 3 | 0];
+    const dx = this.x - r.x, dz = this.z - r.z, dd = Math.hypot(dx, dz) + 0.01;
+    g.items.push(new ItemEnt(id, 1, 0, r.x, r.y, r.z, dx / dd * 3.4 + (Math.random() - 0.5), 6, dz / dd * 3.4 + (Math.random() - 0.5)));
+    if (g.mode === 0) spawnXp(g, this.x, this.y + 0.6, this.z, 1 + (Math.random() * 5 | 0));
+    for (let i = 0; i < 10; i++) g.particle(r.x + (Math.random() - 0.5) * 0.4, r.y, r.z + (Math.random() - 0.5) * 0.4, TILE.snow, 0.6);
+    this.wearTool(g); sfx('splash');
   }
   // the bow: each tap looses one arrow at full draw (in creative no arrows are needed)
   shootBow(g) {
@@ -5728,7 +6035,8 @@ class Player {
     }
     const towardPlayer = () => { const dx = this.x - (x + 0.5), dz = this.z - (z + 0.5); return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 0 : 1) : (dz > 0 ? 2 : 3); };
     if (d.shape === 'cross') {
-      if (id === 48) { if (below !== 47) return false; }
+      if (d.crop) { if (below !== 47) return false; }
+      else if (d.soil) { if (!caneSupported(w, x, y, z)) return false; }
       else if (id === 61) { if (below !== 8) return false; }
       else if (![2, 3, 59, 47].includes(below)) return false;
     }
@@ -5773,7 +6081,8 @@ class Player {
     const w = g.world;
     let ok = false;
     if (BLOCKS[hit.id].sapling !== undefined) ok = Math.random() < 0.45 ? w.growTree(hit.x, hit.y, hit.z, BLOCKS[hit.id].sapling) || true : true;
-    else if (hit.id === 48) { w.set(hit.x, hit.y, hit.z, 48, Math.min(7, w.getM(hit.x, hit.y, hit.z) + 2 + (Math.random() * 3 | 0))); ok = true; }
+    else if (BLOCKS[hit.id].crop) { w.set(hit.x, hit.y, hit.z, hit.id, Math.min(7, w.getM(hit.x, hit.y, hit.z) + 2 + (Math.random() * 3 | 0))); ok = true; }
+    else if (BLOCKS[hit.id].soil) { let top = hit.y; while (w.get(hit.x, top + 1, hit.z) === hit.id) top++; for (let k = 0; k < 2 && w.get(hit.x, top + 1, hit.z) === 0 && top - hit.y < 2; k++) { w.set(hit.x, top + 1, hit.z, hit.id, 0); top++; } ok = true; }
     else if (hit.id === 2) {
       for (let i = 0; i < 24; i++) {
         const x = hit.x + Math.round((Math.random() - 0.5) * 6), z = hit.z + Math.round((Math.random() - 0.5) * 6);
@@ -6007,7 +6316,7 @@ class UI {
     const sym = {};
     for (const k of ['heart', 'food', 'bubble', 'armor']) sym[k] = [uiSymbol(k, 0), uiSymbol(k, 1), uiSymbol(k, 2)];
     this.sym = sym;
-    for (const id of ['hearts', 'food', 'armorbar', 'airbar']) $('#' + id).innerHTML = '<img alt="">'.repeat(10);
+    for (const id of ['hearts', 'food', 'armorbar', 'airbar']) $('#' + id).innerHTML = Array.from({ length: 10 }, (_, i) => `<img alt="" style="--i:${i}">`).join('');
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-act]'); if (!b) return;
       sfx('click'); this.act(b.dataset.act, b);
@@ -6167,7 +6476,7 @@ class UI {
   }
   showDeath(kind) { $('#deathc').textContent = DEATH_MSG[kind] || DEATH_MSG.mob; this.open('death'); }
   toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.opacity = 1; this.toastT = 2.2; }
-  hurtFlash() { const o = $('#ov-hurt'); o.style.transition = 'none'; o.style.opacity = 1; requestAnimationFrame(() => { o.style.transition = 'opacity .5s'; o.style.opacity = 0; }); }
+  hurtFlash() { const hb = $('#hearts'); hb.classList.add('flash'); clearTimeout(this.flashT); this.flashT = setTimeout(() => hb.classList.remove('flash'), 260); const o = $('#ov-hurt'); o.style.transition = 'none'; o.style.opacity = 1; requestAnimationFrame(() => { o.style.transition = 'opacity .5s'; o.style.opacity = 0; }); }
 
   // ---- settings ----
   buildSettings() {
@@ -6461,7 +6770,8 @@ class UI {
   // ---- HUD ----
   bar(id, val, kind, show) {
     const el = $('#' + id);
-    el.style.visibility = show ? 'visible' : 'hidden';
+    if (id === 'armorbar' || id === 'airbar') el.style.display = show ? 'flex' : 'none';   // these rows only take room while they are shown
+    else el.style.visibility = show ? 'visible' : 'hidden';
     if (!show) return;
     const key = id + ':' + val;
     if (this.sig[id] === key) return;
@@ -6497,6 +6807,9 @@ class UI {
       $('#xplvl').textContent = L > 0 ? L : '';
       if (this.screen === 'ench') this.renderEnch();
     }
+    $('#hearts').classList.toggle('low', surv && p.health <= 6);
+    $('#hearts').classList.toggle('regen', surv && p.health < 20 && p.hunger >= 18);
+    $('#food').classList.toggle('low', surv && p.hunger <= 6);
     this.bar('hearts', Math.ceil(p.health), 'heart', surv);
     this.bar('food', Math.ceil(p.hunger), 'food', surv);
     this.bar('armorbar', p.armorPts(), 'armor', surv && p.armorPts() > 0);
@@ -7053,7 +7366,7 @@ class Game {
     const k = 0.0006 * this.settings.sens * (touchMode ? 1.15 : 1);
     p.yaw -= INP.lookX * k; p.pitch = clamp(p.pitch - INP.lookY * k, -1.55, 1.55);
     INP.lookX = INP.lookY = 0;
-    p.update(dt, this, inp);
+    p.update(dt, this, inp); p.rodTick(this, dt);
     p.atkT += dt;
     if (p.useCD > 0) p.useCD -= dt;
     if (p.bowCD > 0) p.bowCD -= dt;
@@ -7248,6 +7561,18 @@ class Game {
         entDraw(om, m, [1, 1, 1], [1.0 + 0.12 * pulse, 0.5 + 0.2 * pulse, 0.06 + 0.06 * pulse, 1]);
       }
     }
+    // the fishing line and bobber
+    if (p.rod && !this.titleMode) {
+      const r = p.rod, om = partMesh('xporb', [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], [TILE.white, TILE.white, TILE.white, TILE.white, TILE.white, TILE.white]);
+      const dip = r.bite ? -0.09 + Math.sin(r.age * 40) * 0.025 : Math.sin(r.age * 2.2) * 0.012;
+      const bx = r.x, by = r.y + dip, bz = r.z;
+      const hx0 = p.x - Math.sin(p.yaw) * 0.6, hz0 = p.z - Math.cos(p.yaw) * 0.6, hy0 = p.eye - 0.35;
+      const ddx = bx - hx0, ddy = by - hy0, ddz = bz - hz0, len = Math.hypot(ddx, ddy, ddz);
+      const lm = M4.mul(M4.trans((bx + hx0) / 2 - cx, (by + hy0) / 2 - cy, (bz + hz0) / 2 - cz), M4.mul(M4.rotY(Math.atan2(ddx, ddz)), M4.mul(M4.rotX(-Math.asin(ddy / len)), M4.scale(0.012, 0.012, len))));
+      entDraw(om, lm, [1, 1, 1], [0.92, 0.92, 0.88, 1]);
+      entDraw(om, M4.mul(M4.trans(bx - cx, by - cy + 0.03, bz - cz), M4.scale(0.13, 0.13, 0.13)), [1, 1, 1], [0.95, 0.15, 0.12, 1]);
+      entDraw(om, M4.mul(M4.trans(bx - cx, by - cy - 0.05, bz - cz), M4.scale(0.13, 0.09, 0.13)), [1, 1, 1], [0.97, 0.97, 0.95, 1]);
+    }
     if (this.camMode && !this.titleMode && p.alive) {
       const l = lightAt(this.world, p.x, p.y + 1, p.z);
       drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
@@ -7393,9 +7718,9 @@ class Game {
 
 const TITLE_SEED = 1005713;
 // ---------- boot ----------
-(function boot() {
+(function boot() { window.__iconStyle = iconStyle;
   try {
-    buildTiles(); buildBuildTiles();
+    buildTiles(); buildBuildTiles(); buildFarmTiles();
     initMeshTables();
     ICON_GRID = buildIcons();
     document.documentElement.style.setProperty('--icons', `url(${iconSheetURL})`);
