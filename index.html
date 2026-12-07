@@ -3533,7 +3533,7 @@ function toolVerts(layer, out = []) {
     const i = (r * TS + c) * 4, R = px[i], G = px[i + 1], B = px[i + 2];
     const wood = R > G && G >= B && R - B > 40 && R < 200;
     const rim = !A(c - 1, r) || !A(c + 1, r) || !A(c, r - 1) || !A(c, r + 1);
-    T[r * TS + c] = (wood || rim ? 0.5 : 1.1) / TS;
+    T[r * TS + c] = (wood ? 0.8 : rim ? 0.5 : 1.1) / TS;
   }
   const t = (c, r) => c >= 0 && r >= 0 && c < TS && r < TS ? T[r * TS + c] : 0;
   const q = (pts, u, v, s) => { for (const p of pts) out.push(p[0], p[1], p[2], u, v, layer, s, s, s); };
@@ -6595,6 +6595,7 @@ class UI {
       const s = e.target.closest('.slot'); if (!s) return;
       const id = +s.dataset.id;
       if (this.cursor) this.cursor = null; else this.cursor = { id, n: stackOf(id), dur: 0 };
+      const r = s.getBoundingClientRect(), k = $('#cursor'); k.style.left = (r.left + r.width / 2) + 'px'; k.style.top = (r.top + r.height / 2) + 'px';
       sfx('click'); this.renderInv();
     });
     // the held stack follows the finger, and starts where you tapped (touch has no hover, so it must not wait for a move)
@@ -6884,15 +6885,22 @@ Object.assign(UI.prototype, {
     };
     const up = e => {
       clearTimeout(timer);
-      const s = slotAt(e), d = drag, f = from; drag = null; from = null;
-      if (held) { held = false; return; }
+      const scr = e.currentTarget, s = slotAt(e), d = drag, f = from; drag = null; from = null;
+      // a stack picked up with a tap sits on its own slot (centred), so it is never hidden under the finger or thrown to a corner
+      const snap = (c, i) => {
+        if (!this.cursor) return;
+        const el = scr.querySelector(`.slot[data-c="${c}"][data-i="${i}"]`), r = el && el.getBoundingClientRect(); if (!r || !r.width) return;
+        const k = $('#cursor'); k.style.left = (r.left + r.width / 2) + 'px'; k.style.top = (r.top + r.height / 2) + 'px';
+      };
+      if (held) { held = false; if (s) snap(s.dataset.c, +s.dataset.i); return; }
       if (d && (d.list.length > 1 || d.one)) return;
       if (f) {   // pressed on a stack: a tap picks it up, a drag carries it to where the finger lifts
         this.slotTap(f.c, f.i, false);
         if (s && (s.dataset.c !== f.c || +s.dataset.i !== f.i)) this.slotTap(s.dataset.c, +s.dataset.i, false);
+        else if (s) snap(f.c, f.i);
         return;
       }
-      if (s) this.slotTap(s.dataset.c, +s.dataset.i, false);
+      if (s) { this.slotTap(s.dataset.c, +s.dataset.i, false); snap(s.dataset.c, +s.dataset.i); }
     };
     for (const id of ['#scr-inv', '#scr-chest', '#scr-furnace', '#scr-ench', '#scr-cut']) {
       const el = $(id); el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up);
