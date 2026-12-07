@@ -4741,7 +4741,7 @@ class Game {
     const f1 = Math.sin(sq * Math.PI), f2 = Math.sin(sq * 2 * Math.PI), f3 = Math.sin(t * Math.PI), f4 = Math.sin(t * t * Math.PI);
     const bx = Math.sin(p.walk * Math.PI) * 0.03 * p.amt, by = Math.abs(Math.cos(p.walk * Math.PI)) * 0.03 * p.amt;
     const lunge = M4.trans(-0.35 * f1, 0.1 * f1, -0.3 * f3);
-    let m = M4.mul(M4.trans(0.62 + bx, -0.62 + by, -1.0), M4.mul(lunge, M4.mul(M4.rotY(-f4 * 0.5), M4.mul(M4.rotZ(-f1 * 0.35), M4.rotX(-f1 * 1.2)))));
+    let m = M4.mul(M4.trans(0.62 + bx, -0.62 + by, -1.0), M4.mul(M4.trans(-0.1 * f1, -0.02 * f1, 0.22 * f1), M4.mul(M4.rotY(-f4 * 0.5), M4.mul(M4.rotZ(-f1 * 0.35), M4.rotX(-f1 * 1.2)))));
     if (!h) {
       // the bare arm: shoulder off screen at the lower right, forearm reaching into the view, hand at the far end
       const arm = modelParts('player')[3];   // right arm (armB)
