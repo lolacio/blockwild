@@ -84,8 +84,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #hotbar .slot b{font-size:.95rem;right:.3rem;bottom:.05rem}
 #hotbar .slot,#invhot .slot,#cinvhot .slot,#finvhot .slot{counter-increment:hot}
 #hotbar .slot{width:var(--hot-size);height:var(--hot-size)}
-#hotbar .slot:before,#invhot .slot:before,#cinvhot .slot:before,#finvhot .slot:before{content:counter(hot);position:absolute;left:.3rem;top:.15rem;font-size:.62rem;font-weight:700;color:rgba(255,255,255,.34);z-index:2;pointer-events:none}
-#hotbar .slot.sel:before{color:var(--accent2)}
+#hotbar .slot:before,#invhot .slot:before,#cinvhot .slot:before,#finvhot .slot:before{content:none}
 #tbtns{position:absolute;right:calc(1rem + var(--sar));bottom:calc(1rem + var(--sab));display:grid;grid-template-columns:repeat(2,max(44px,3.65rem));gap:.45rem;align-items:end}
 .tb{width:100%;height:max(44px,3.45rem);border-radius:1.1rem;background:rgba(24,26,32,.6);backdrop-filter:blur(8px);border:1px solid var(--edge);display:grid;place-items:center;font-weight:800;font-size:.78rem;letter-spacing:.06em;color:var(--steel);pointer-events:auto;touch-action:none;min-width:44px;min-height:44px}
 .tb svg{width:1.7rem;height:1.7rem;fill:none;stroke:var(--steel);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -277,6 +276,11 @@ body.creative #xpbar{visibility:hidden}
 .eopt.empty{opacity:.25;cursor:default}
 #scr-ench .grid .slot{width:var(--s);height:var(--s)}
 #scr-ench .slot:not(.sel){border:1.5px solid #8b909d}
+/* inventory slots: plain squares, grey outline, black inside */
+:is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot,#palette .slot{border-radius:0;background:#000;border:2px solid #8b909d;box-shadow:none}
+:is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot:after,#palette .slot:after{content:none}
+:is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot.ghost{border-color:#5b606c}
+:is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot:is(.sel,.res){border-color:var(--accent)}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
