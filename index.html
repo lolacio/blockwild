@@ -1190,13 +1190,33 @@ RC(360, 1, [' G ', 'GCG', ' G '], { G: 259, C: 346 });
 SM(347, 348); SM(356, 357); SM(358, 359);
 Object.assign(SMELT_XP, { 348: 0.35, 357: 0.35, 359: 0.35 });
 
+// ---- 02d_creatures.js
+// ---------- creature update: rabbit, horse, squid, fish items, the saddle and spawn eggs (ids are append-only) ----------
+defItem(361, 'raw_rabbit', 'Raw Rabbit', { food: 3, sat: 1.8 });
+defItem(362, 'cooked_rabbit', 'Cooked Rabbit', { food: 5, sat: 6 });
+defItem(363, 'rabbit_hide', 'Rabbit Hide');
+defItem(364, 'ink_sac', 'Ink Sac');
+defItem(365, 'saddle', 'Saddle', { stack: 1 });
+SM(361, 362); SMELT_XP[361] = 0.35;
+RS(I.leather, 1, [363, 363, 363, 363]);                       // four hides make a leather
+RS(330 + COLOURS.findIndex(c => c[0] === 'black'), 1, [364]);  // an ink sac is black dye
+RC(365, 1, ['LLL', 'SIS'], { L: I.leather, S: I.string, I: I.iron_ingot });
+// spawn eggs (creative only): [creature, name, shell colour, spot colour]
+const EGGS = [['pig', 'Pig', '#f0a5a0', '#c2706d'], ['cow', 'Cow', '#4a3426', '#ece7de'], ['sheep', 'Sheep', '#ece6da', '#e0a89a'], ['chicken', 'Chicken', '#f5f2ec', '#d93b2b'],
+  ['wolf', 'Wolf', '#d8d4cc', '#8f8a83'], ['rabbit', 'Rabbit', '#a4774c', '#e9dccb'], ['horse', 'Horse', '#9a6a3c', '#2e2118'], ['squid', 'Squid', '#2c4a66', '#6f93b3'],
+  ['cod', 'Cod', '#b8a47a', '#7a6a48'], ['salmon', 'Salmon', '#b04a40', '#5d7a5a'], ['zombie', 'Zombie', '#4f7e9a', '#6e9b5a'], ['husk', 'Husk', '#8a7a58', '#d1bd8e'],
+  ['skeleton', 'Skeleton', '#c9c5b8', '#4a4740'], ['spider', 'Spider', '#2f2a26', '#c9302a'], ['slime', 'Slime', '#6cc452', '#3c7d2d']];
+EGGS.forEach(([t, n, a, b], i) => defItem(366 + i, 'egg_' + t, n + ' Spawn Egg', { egg: t, cols: [a, b] }));
+
 // ---- 02z_final.js
 // ---------- the creative palette: built last, after every block and item exists ----------
 // categories drive the tabs in the creative screen
-const CAT_NAMES = ['All', 'Nature', 'Stone', 'Wood', 'Colour', 'Light & Decor', 'Tools', 'Food & Misc'];
+const CAT_NAMES = ['All', 'Nature', 'Stone', 'Wood', 'Colour', 'Light & Decor', 'Tools', 'Food & Misc', 'Spawn Eggs'];
 function catOf(id) {
   if (id >= 256) {
     const d = ITEMS[id], t = d.key;
+    if (d.egg) return 8;
+    if (t === 'saddle') return 6;
     if (d.tool || d.armor || ['bow', 'arrow', 'shears', 'bucket', 'water_bucket', 'lava_bucket', 'fishing_rod'].includes(t)) return 6;
     if (/^dye_/.test(t)) return 4;
     if (/door_item$/.test(t)) return 3;
@@ -2378,6 +2398,54 @@ function buildFoodTiles() {
       let c = m > 0.7 ? hx('#7d8a3c') : m < -0.8 ? hx('#5a3e24') : hx('#8c6a40');
       if (H(x, y, 8) < 0.08) c = hx('#3e2c1a');
       return shade(n8(c, x, y, 8, 0.1), d, sx, sy);
+    });
+  });
+  // ---- new items from the creature update (these are new tiles, not repaints) ----
+  const NT = (name, fn) => tile(name, p => { p.clear(); fn(p); pxOutline(p, 0.55); });
+  const rabbitMeat = (meat, cooked) => p => {
+    bone(p, 11.2, 11.6, 13.4, 13.6, 0.8);
+    blob(p, [[7.4, 6.8, 3.6], [5.4, 10.0, 2.4], [10.2, 10.6, 2.1]], (x, y, d, sx, sy) => {
+      let c = meat;
+      if (!cooked && Math.abs(Math.sin(x * 1.4 + y * 0.5)) < 0.12 && d < 0.7) c = mixc(meat, WHITE, 0.3);
+      if (cooked && (x + y) % 4 === 0 && d < 0.66) c = mulc(meat, 0.62);
+      return glint(shade(n8(c, x, y, 12), d, sx, sy), sx, sy, -0.25, -0.3, 0.12, 0.35);
+    });
+  };
+  NT('raw_rabbit', rabbitMeat(hx('#e8958c'), false)); NT('cooked_rabbit', rabbitMeat(hx('#b4703c'), true));
+  NT('rabbit_hide', p => {
+    const fur = hx('#b08a60');
+    for (const [x0, y0, x1, y1] of [[4, 4, 2, 2], [12, 4, 14, 2], [4, 12, 2, 14], [12, 12, 14, 14]]) pxLine(p, x0, y0, x1, y1, 1.0, 0.8, () => mulc(fur, 0.85));
+    blob(p, [[8, 6, 4.2], [8, 10, 4.2]], (x, y, d, sx, sy) => {
+      const h = H(x, y, 13); let c = h < 0.18 ? mixc(fur, WHITE, 0.3) : h > 0.85 ? mulc(fur, 0.8) : fur;
+      if (d > 0.82) c = mulc(c, 0.85);
+      return shade(c, d, sx, sy);
+    });
+  });
+  NT('ink_sac', p => {
+    blob(p, [[8, 9.4, 4.2], [8, 5.6, 2.2]], (x, y, d, sx, sy) => {
+      const c = shade(n8(hx('#262a3a'), x, y, 14, 0.05), d, sx, sy);
+      return glint(c, sx, sy, -0.35, -0.2, 0.16, 0.5);
+    });
+    p.rect(7, 2, 2, 2, hx('#3a3f52')); p.set(9, 14, hx('#1a1c26')); p.set(9, 15, hx('#1a1c26'));
+  });
+  NT('saddle', p => {
+    const lt = hx('#8a4f28'), ir = hx('#c9ccd1');
+    pxLine(p, 5.2, 9, 4.2, 13.6, 0.55, 0.55, () => hx('#5c3418')); pxLine(p, 10.8, 9, 11.8, 13.6, 0.55, 0.55, () => hx('#5c3418'));
+    for (const x of [3, 11]) { p.rect(x, 13, 3, 2, ir); p.set(x + 1, 13, hx('#7c8088')); }
+    blob(p, [[4.4, 6.6, 2.6], [8, 8.4, 3.2], [11.6, 6.6, 2.6]], (x, y, d, sx, sy) => {
+      let c = y < 6 + Math.abs(x + 0.5 - 8) * 0.3 ? mulc(lt, 1.15) : lt;
+      if (Math.abs(x + 0.5 - 8) < 1 && y > 6) c = mulc(lt, 0.8);
+      return shade(n8(c, x, y, 15, 0.05), d, sx, sy);
+    });
+    p.set(8, 6, ir); p.set(7, 6, ir);
+  });
+  for (const [t, , a, b] of EGGS) NT('egg_' + t, p => {
+    const A = hx(a), Bc = hx(b);
+    pxEll(p, 8, 8.8, 4.6, 5.8, (x, y, nx, ny) => {
+      const sp = H(x >> 1, y >> 1, 16 + t.length) < 0.3 && H(x, y, 17) < 0.8;
+      let c = sp ? Bc : A;
+      c = mulc(c, 1.12 - (nx + ny) * 0.2 - Math.max(0, nx * nx + ny * ny - 0.6) * 0.3);
+      return Math.hypot(nx + 0.4, ny + 0.45) < 0.22 ? mixc(c, WHITE, 0.55) : c;
     });
   });
   // pumpkin pie: crust side, crimped rim, glossy spiced filling
@@ -4717,6 +4785,7 @@ function rollXp(v) { const f = Math.floor(v); return f + (Math.random() < v - f 
 // ---------- creatures ----------
 // Animals: pig, cow, sheep (shear it, it regrows its wool by eating grass), chicken, wolf (tame it with bones).
 // Monsters: zombie (husk in the desert), skeleton (shoots arrows), spider (calm in daylight, climbs walls), slime (splits).
+// Rabbit, horse (tame by riding, saddle to steer), squid and fish are in 07dz_newmodels.js / 07ez_newai.js.
 // Animals follow you while you hold their food; feed two of a kind and a baby is born.
 const PX = 1 / 16;
 const MEATS = [261, 262, 311, 312, 313, 314, 315, 316, 317];
@@ -4744,14 +4813,18 @@ function drawModel(key, x, y, z, yaw, scale, anim, light, tint) {
   const base = _mBase;
   M4.pS(M4.pRY(M4.setT(base, x - CAM.cx, y - CAM.cy, z - CAM.cz), yaw), sxz, sy, sxz);
   if (anim.sit) { M4.pT(base, 0, 5, 6); M4.pRX(base, 0.42); M4.pT(base, 0, -8, -6); }   // sit back on the hind legs
+  if (anim.tilt) { M4.pT(base, 0, 9, 0); M4.pRX(base, anim.tilt); M4.pT(base, 0, -9, 0); }   // a squid pitching as it swims
+  if (anim.roll) { M4.pT(base, 0, 2, 0); M4.pRZ(base, anim.roll); M4.pT(base, 0, -2, 0); }   // a fish flopping on its side
   const sw = Math.sin(anim.walk) * 0.8 * anim.amt;
   const drawPart = (pt) => {
     const m = _mPart;
     m.set(base); M4.pT(m, pt.p[0], pt.p[1], pt.p[2]);
     switch (pt.a) {
       case 'head': M4.pRY(m, anim.headYaw || 0); M4.pRX(m, anim.headPitch || 0); if (anim.baby) M4.pS(m, 1.45, 1.45, 1.45); break;
-      case 'legA': M4.pRX(m, anim.sit ? -0.42 : sw); break;
-      case 'legB': M4.pRX(m, anim.sit ? -0.42 : -sw); break;
+      case 'legA': if (anim.ride) { M4.pRZ(M4.pRX(m, -1.3), -0.35); break; } M4.pRX(m, anim.sit ? -0.42 : sw); break;
+      case 'legB': if (anim.ride) { M4.pRZ(M4.pRX(m, -1.3), 0.35); break; } M4.pRX(m, anim.sit ? -0.42 : -sw); break;
+      case 'tent': M4.pRY(m, pt.ang); M4.pRX(m, -(anim.tent || 0) - 0.08); break;
+      case 'fin': M4.pRY(m, anim.wiggle || 0); break;
       case 'rearA': M4.pRX(m, anim.sit ? 1.1 : sw); break;
       case 'rearB': M4.pRX(m, anim.sit ? 1.1 : -sw); break;
       case 'armA': M4.pRX(m, -sw * 0.8 + (anim.swing || 0) + (anim.reach || 0)); break;
@@ -5646,6 +5719,221 @@ function arrowVox(x, y, z) {
 let ARROW_MESH = null;
 function arrowMesh() { return ARROW_MESH || (ARROW_MESH = voxMesh([-2, -2, -12, 3, 3, 12], arrowVox)); }
 
+// ---- 07dz_newmodels.js
+// ---------- creature update: rabbit, horse, squid, cod and salmon (stats + hand-built voxel models) ----------
+// same rules as 07d: one voxel = half a pixel, one shade per pixel, pivots in pixels
+Object.assign(MOBS, {
+  rabbit: { name: 'Rabbit', hp: 3, speed: 2.6, hw: 0.2, h: 0.5, hop: true, food: [346, 360], drops: r => [[361, r() < 0.8 ? 1 : 0], [363, r() < 0.5 ? 1 : 0]] },
+  horse:  { name: 'Horse', hp: 22, speed: 2.0, hw: 0.65, h: 1.6, horse: true, food: [360, 274], drops: r => [[310, r() * 3 | 0]] },
+  squid:  { name: 'Squid', hp: 10, speed: 1.6, hw: 0.4, h: 0.8, swim: true, drops: r => [[364, 1 + (r() * 3 | 0)]] },
+  cod:    { name: 'Cod', hp: 3, speed: 2.2, hw: 0.25, h: 0.3, swim: true, fish: true, drops: () => [[356, 1]] },
+  salmon: { name: 'Salmon', hp: 3, speed: 2.4, hw: 0.3, h: 0.35, swim: true, fish: true, drops: () => [[358, 1]] },
+});
+
+// ---------------- rabbit ----------------
+const RABBIT_COATS = [   // brown, snow white, spotted, sandy
+  { m: H('#9b7653'), l: H('#b8936b'), d: H('#7a5a3c'), b: H('#e2d3bd') },
+  { m: H('#ece8e2'), l: H('#fbf9f6'), d: H('#cfc9bf'), b: H('#fbf9f6') },
+  { m: H('#ece8e2'), l: H('#fbf9f6'), d: H('#2a2624'), b: H('#fbf9f6'), spot: true },
+  { m: H('#d9b77a'), l: H('#ead09c'), d: H('#b8945a'), b: H('#f2e4c4') },
+];
+const RB = { ear: H('#e8a3a3'), eye: H('#151010'), glint: H('#ffffff'), nose: H('#e88a96'), tail: H('#fbf9f6') };
+function rabbitFur(P, x, y, z, s) {
+  let c = y >= 3 ? P.l : y <= -3 ? P.b : P.m;
+  if (P.spot && vr(x >> 2, y >> 2, z >> 2, 40 + s) < 0.35) c = P.d;
+  else if (!P.spot && vr(x >> 1, y >> 1, z >> 1, 41 + s) < 0.15) c = P.d;
+  return pj(c, x, y, z, 0.04);
+}
+function rabbitBody(P) {
+  return (x, y, z) => {
+    if (z >= 8) return inb(x, y, z, -2, -1, 8, 2, 3, 10) ? pj(RB.tail, x, y, z, 0.03) : null;   // cotton tail
+    const top = z > 2 ? 5 : 4;   // hunched back
+    if (!inb(x, y, z, -5, -5, -6, 5, top, 8)) return null;
+    if (edge2(x, y, z, -5, -5, -6, 5, top, 8) >= 2) return null;
+    if (y === top - 1 && (x === -5 || x === 4)) return null;
+    return rabbitFur(P, x, y, z, 1);
+  };
+}
+function rabbitHead(P) {
+  return (x, y, z) => {
+    if (y >= 4) {   // tall ears, leaning back a little
+      const zz = z + ((y - 4) >> 2), L = x >= -3 && x <= -2, R = x >= 1 && x <= 2;
+      if (!(L || R) || zz < -3 || zz > -2 || y > 14) return null;
+      if (y === 14 && (x === -3 || x === 2)) return null;
+      return zz === -3 && y < 13 && (x === -2 || x === 1) ? RB.ear : rabbitFur(P, x, y, z, 2);
+    }
+    if (!inb(x, y, z, -4, -4, -7, 4, 4, 0)) return null;
+    if (edge2(x, y, z, -4, -4, -7, 4, 4, 0) >= 2 && !(z === -1)) return null;
+    if ((x === -4 || x === 3) && (y === 0 || y === 1) && (z === -5 || z === -4)) return y === 1 && z === -5 ? RB.glint : RB.eye;   // eyes on the sides
+    if (z === -7 && (x === -1 || x === 0) && y === -1) return RB.nose;
+    if (z === -7 && y <= -2) return pj(P.b, x, y, z, 0.03);
+    return rabbitFur(P, x, y, z, 3);
+  };
+}
+function rabbitFoot(P, hind) {
+  return (x, y, z) => {
+    if (hind) {
+      if (y <= -4) return inb(x, y, z, -2, -6, -5, 2, -4, 4) ? pj(P.d, x, y, z, 0.05) : null;   // long hind foot
+      return inb(x, y, z, -2, -4, -2, 2, 2, 4) ? rabbitFur(P, x, y, z, 4) : null;              // haunch
+    }
+    return inb(x, y, z, -1, -6, -1, 1, 0, 1) ? pj(y <= -5 ? P.b : P.m, x, y, z, 0.04) : null;
+  };
+}
+RABBIT_COATS.forEach((P, i) => {
+  MODELS['rabbit' + i] = () => [
+    vpart('rabbit' + i + '_body', [-5, -5, -6, 5, 6, 10], rabbitBody(P), [0, 5, 0]),
+    vpart('rabbit' + i + '_head', [-4, -4, -7, 4, 15, 2], rabbitHead(P), [0, 7, -3], 'head'),
+    vpart('rabbit' + i + '_fl', [-1, -6, -1, 1, 0, 1], rabbitFoot(P, false), [-1.5, 3, -2.5], 'legA'),
+    vpart('rabbit' + i + '_fl', [-1, -6, -1, 1, 0, 1], rabbitFoot(P, false), [1.5, 3, -2.5], 'legA'),
+    vpart('rabbit' + i + '_hl', [-2, -6, -5, 2, 2, 4], rabbitFoot(P, true), [-2.5, 3, 2.5], 'rearB'),
+    vpart('rabbit' + i + '_hl', [-2, -6, -5, 2, 2, 4], rabbitFoot(P, true), [2.5, 3, 2.5], 'rearB'),
+  ];
+});
+
+// ---------------- horse ----------------
+const HORSE_COATS = [   // chestnut, bay, black, white, dapple grey, cream
+  { m: H('#8a5530'), l: H('#a5683c'), d: H('#6a3f22'), mane: H('#5a3418'), maneL: H('#74452a'), sock: true },
+  { m: H('#6b4024'), l: H('#82502e'), d: H('#4e2e1a'), mane: H('#1e1814'), maneL: H('#2e2620'), sock: true },
+  { m: H('#2c2622'), l: H('#3c3430'), d: H('#1c1816'), mane: H('#141110'), maneL: H('#24201c') },
+  { m: H('#e8e4dc'), l: H('#f6f3ee'), d: H('#cdc7bc'), mane: H('#d8d2c6'), maneL: H('#ece7de') },
+  { m: H('#a19e98'), l: H('#c2bfb9'), d: H('#7e7b76'), mane: H('#4a4846'), maneL: H('#62605c'), dapple: true },
+  { m: H('#c9a77a'), l: H('#dcbf94'), d: H('#a8875c'), mane: H('#efe2c4'), maneL: H('#fbf2dc') },
+];
+const HS = { hoof: H('#2e2620'), hoofL: H('#3e342c'), eye: H('#120e0c'), glint: H('#ffffff'), nos: H('#1a1412'), white: H('#f2eee8'),
+  sad: H('#7a4422'), sadL: H('#9a5a30'), sadD: H('#5a3018'), iron: H('#c9ccd1') };
+function horseCoat(P, x, y, z, s) {
+  let c = y >= 6 ? P.l : y <= -7 ? P.d : P.m;
+  if (P.dapple && vr(x >> 1, y >> 1, z >> 1, 50 + s) < 0.28) c = P.l;
+  return pj(c, x, y, z, 0.035);
+}
+function horseBody(P, saddle) {
+  return (x, y, z) => {
+    if (saddle) {   // leather seat on the back, a girth strap round the belly, stirrups hanging on both sides
+      const seat = y >= 9 && y <= 11 && z >= -9 && z <= 5 && Math.abs(x + 0.5) <= 8.5 - (y - 9) * 1.5;
+      if (seat) return (z === -9 || z === 5) && y === 11 ? HS.sadD : y === 11 ? HS.sadL : HS.sad;
+      if (z >= -4 && z <= -3 && (x === -11 || x === 10) && y >= -9 && y <= 8) return HS.sadD;
+      if (z >= -4 && z <= -3 && y === -11 && x >= -10 && x <= 9) return HS.sadD;
+      if ((x === -12 || x === 11) && z >= -5 && z <= -2 && y >= -14 && y <= -12) return y === -14 || z === -5 || z === -2 ? HS.iron : null;
+    }
+    if (!inb(x, y, z, -10, -10, -22, 10, 10, 22)) return null;
+    const nx = (x + 0.5) / 10, ny = (y + 0.5) / 10;
+    if (nx * nx * 0.8 + ny * ny * 0.6 > 1) return null;                         // a round barrel, not a box
+    if ((z <= -21 || z >= 21) && nx * nx + ny * ny > 0.7) return null;
+    if (z >= 18 && y >= 5 && Math.abs(x + 0.5) < 6) return horseCoat(P, x, y, z, 1);  // rounded rump
+    return horseCoat(P, x, y, z, 2);
+  };
+}
+function horseHead(P) {   // a long neck leaning forward, then the head angled down; they turn together (grazing tips the whole neck)
+  return (x, y, z) => {
+    const ax = Math.abs(x + 0.5);
+    if (y >= 30 && y <= 35 && ax >= 1.5 && ax <= 3.5 && z >= -12 && z <= -10) return y === 35 && ax > 3 ? null : y <= 32 && z === -12 && ax < 3 ? P.mane : P.d;   // ears
+    const skull = inb(x, y, z, -5, 18, -19, 5, 30, -6), muzzle = inb(x, y, z, -4, 15, -28, 4, 25, -18);
+    if (skull || muzzle) {
+      if (skull && edge2(x, y, z, -5, 18, -19, 5, 30, -6) >= 2) return null;
+      if (muzzle && !skull && edge2(x, y, z, -4, 15, -28, 4, 25, -18) >= 2) return null;
+      if ((x === -5 || x === 4) && y >= 25 && y <= 26 && z >= -16 && z <= -15) return y === 26 && z === -16 ? HS.glint : HS.eye;
+      if (z === -28 && y >= 18 && y <= 19 && (x === -3 || x === 2)) return HS.nos;
+      if (muzzle && y === 15) return pj(P.d, x, y, z, 0.04);   // the lower lip
+      if (y >= 28 && z >= -14 && z <= -8 && ax < 2.5) return pj(P.mane, x, y, z, 0.05);   // forelock
+      if (P.sock && z <= -16 && z >= -27 && y >= 22 && ax < 1.5) return HS.white;        // a white blaze
+      return horseCoat(P, x, y, z, muzzle ? 4 : 3);
+    }
+    const zc = -2 - Math.max(0, y) * 0.45;
+    if (y >= -6 && y < 22 && Math.abs(z + 0.5 - zc) <= 6 - Math.max(0, y - 10) * 0.12 && ax <= 4.5) return horseCoat(P, x, y, z, 5);
+    return manePart(P, x, y, z);
+  };
+}
+function manePart(P, x, y, z) {   // a mane down the back of the neck
+  if (y < -4 || y > 28 || Math.abs(x + 0.5) > 1.5) return null;
+  const back = -2 - Math.max(0, y) * 0.45 + 6;
+  if (z >= back && z <= back + 2 && !(y > 20 && z > -4)) return pj(vr(x, y >> 1, z, 52) < 0.4 ? P.maneL : P.mane, x, y, z, 0.05);
+  return null;
+}
+function horseLeg(P) {
+  return (x, y, z) => {
+    if (!inb(x, y, z, -3, -22, -3, 3, 2, 3)) return null;
+    if (y <= -20) return z === -3 ? HS.hoofL : HS.hoof;
+    if (P.sock && y <= -14) return pj(HS.white, x, y, z, 0.03);
+    if (y >= -8 && edge2(x, y, z, -3, -22, -3, 3, 2, 3) >= 2) return null;
+    return horseCoat(P, x, y, z, 6);
+  };
+}
+function horseTail(P) {
+  return (x, y, z) => {
+    const w = y < -10 ? 2 : 1;
+    if (y < -24 || y > 0 || Math.abs(x + 0.5) > w + 0.5 || z < -1 || z > w) return null;
+    return pj(vr(x, y >> 1, z, 53) < 0.4 ? P.maneL : P.mane, x, y, z, 0.05);
+  };
+}
+HORSE_COATS.forEach((P, i) => {
+  for (const s of [0, 1]) MODELS['horse' + i + (s ? '_s' : '')] = () => [
+    vpart('horse' + i + (s ? '_bs' : '_b'), [-12, -15, -22, 12, 12, 22], horseBody(P, s), [0, 16, 0]),
+    vpart('horse' + i + '_head', [-6, -6, -29, 6, 36, 10], horseHead(P), [0, 18, -8], 'head'),
+    vpart('horse' + i + '_leg', [-3, -22, -3, 3, 2, 3], horseLeg(P), [-5, 11, -8], 'legA'),
+    vpart('horse' + i + '_leg', [-3, -22, -3, 3, 2, 3], horseLeg(P), [5, 11, -8], 'legB'),
+    vpart('horse' + i + '_leg', [-3, -22, -3, 3, 2, 3], horseLeg(P), [-5, 11, 8], 'rearB'),
+    vpart('horse' + i + '_leg', [-3, -22, -3, 3, 2, 3], horseLeg(P), [5, 11, 8], 'rearA'),
+    vpart('horse' + i + '_tail', [-3, -24, -1, 3, 1, 3], horseTail(P), [0, 20, 11], 'tail'),
+  ];
+});
+
+// ---------------- squid ----------------
+const SQD = { m: H('#2c4a66'), l: H('#3f6688'), d: H('#1e3449'), b: H('#5a7fa3'), spot: H('#173047'), ew: H('#e8eef2'), eye: H('#0c1218'), glint: H('#ffffff'), tip: H('#6f93b3') };
+function squidBody(x, y, z) {
+  if (!inb(x, y, z, -6, -8, -6, 6, 13, 6)) return null;
+  const r = y > 4 ? 6.2 - (y - 4) * 0.42 : 6.2;   // a mantle that tapers to a rounded top
+  if ((x + 0.5) ** 2 + (z + 0.5) ** 2 > r * r) return null;
+  if (z <= -5 && y >= -5 && y <= -2) {
+    const ax = Math.abs(x + 0.5);
+    if (ax >= 1.5 && ax <= 4.5) return ax >= 2.5 && ax <= 3.5 && y >= -4 && y <= -3 ? (y === -3 && ax === 2.5 ? SQD.glint : SQD.eye) : SQD.ew;
+  }
+  let c = y <= -6 ? SQD.b : y >= 8 ? SQD.l : SQD.m;
+  if (vr(x >> 1, y >> 1, z >> 1, 60) < 0.18 && y > -6) c = SQD.spot;
+  return pj(c, x, y, z, 0.05);
+}
+function squidTent(x, y, z) {
+  if (!inb(x, y, z, -1, -18, -1, 1, 0, 1)) return null;
+  if (y < -12 && (x === 0 || z === 0) && y < -15) return null;
+  return pj(y <= -14 ? SQD.tip : y >= -2 ? SQD.d : SQD.m, x, y, z, 0.06);
+}
+MODELS.squid = () => {
+  const ps = [vpart('squid_body', [-6, -8, -6, 6, 13, 6], squidBody, [0, 9, 0])];
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2, px = Math.sin(a) * 2.2, pz = Math.cos(a) * 2.2;
+    ps.push(vpart('squid_tent', [-1, -18, -1, 1, 0, 1], squidTent, [px, 5.5, pz], 'tent', { ang: a }));
+  }
+  return ps;
+};
+
+// ---------------- cod and salmon ----------------
+const FISHES = {
+  cod: { back: H('#8a7a54'), m: H('#b8a47a'), b: H('#e3dbc4'), spot: H('#6e6040'), fin: H('#a08c62') },
+  salmon: { back: H('#5d6a5a'), m: H('#b04a40'), b: H('#e8b8a8'), spot: H('#3e4a3c'), fin: H('#8a3a34') },
+};
+function fishBody(F) {
+  return (x, y, z) => {
+    if (!inb(x, y, z, -3, -5, -9, 3, 7, 9)) return null;
+    const t = (z + 0.5) / 9.5, hw = 2.6 * (1 - t * t), hh = 4.6 * (1 - t * t * 0.9);
+    if (y >= 4 && y <= 6 && z >= -3 && z <= 3 && (x === -1 || x === 0)) return y - 4 <= (3 - Math.abs(z)) * 0.7 ? F.fin : null;   // dorsal fin
+    if (Math.abs(x + 0.5) > hw || Math.abs(y + 0.5) > hh) return null;
+    if (z <= -6 && y >= 1 && y <= 2 && (x === -3 || x === 2 || (Math.abs(x + 0.5) > hw - 1))) return y === 2 ? HS.glint : HS.eye;
+    if (z <= -8 && y === -1) return F.spot;   // mouth
+    let c = y >= 2 ? F.back : y <= -2 ? F.b : F.m;
+    if (y > -2 && vr(x, y >> 1, z >> 1, 61) < 0.14) c = F.spot;
+    return pj(c, x, y, z, 0.04);
+  };
+}
+function fishTail(F) {
+  return (x, y, z) => {
+    if (!inb(x, y, z, -1, -6, 0, 1, 7, 7)) return null;
+    return Math.abs(y + 0.5) <= 1 + z * 0.8 ? pj(z >= 5 ? F.spot : F.fin, x, y, z, 0.05) : null;
+  };
+}
+for (const k of ['cod', 'salmon']) MODELS[k] = () => [
+  vpart(k + '_body', [-3, -5, -9, 3, 7, 9], fishBody(FISHES[k]), [0, 3, 0]),
+  vpart(k + '_tail', [-1, -6, 0, 1, 7, 7], fishTail(FISHES[k]), [0, 3, 4], 'fin'),
+];
+
 // ---- 07e_mobs.js
 // ---------- creatures: Mob class and AI, tapping a creature ----------
 // tame wolves go after whatever hurt their owner or what their owner hits
@@ -5663,10 +5951,13 @@ class Mob {
     if (T.slime) { this.size = this.size || 1; this.hw = 0.26 * this.size; this.h = 0.52 * this.size; this.hp = this.maxHp = this.size * this.size; }
     if (T.wolf && this.tame) { this.maxHp = 20; if (!o || o.hp === undefined) this.hp = 20; }
     if (this.baby) { this.hw = T.hw * 0.5; this.h = T.h * 0.5; }
+    if (this.coat === undefined && (T.horse || T.hop)) this.coat = T.horse ? Math.random() * HORSE_COATS.length | 0 : 0;
   }
   modelKey() {
     if (this.type === 'sheep') return 'sheep' + (this.black ? (this.sheared ? '_bs' : '_b') : (this.sheared ? '_s' : ''));
     if (this.type === 'wolf') return this.tame ? 'wolf_t' : this.angry > 0 ? 'wolf_a' : 'wolf';
+    if (this.type === 'rabbit') return 'rabbit' + (this.coat || 0);
+    if (this.T.horse) return 'horse' + (this.coat || 0) + (this.saddle ? '_s' : '');
     return this.type;
   }
   growUp() { this.baby = false; this.hw = this.T.hw; this.h = this.T.h; }
@@ -5723,6 +6014,11 @@ class Mob {
       if (dist > (T.hostile ? 96 : 140)) { this.dead = true; return; }
       if (T.hostile && dist > 32 && (this.life = (this.life || 0) + dt) > 30 && Math.random() < dt / 40) { this.dead = true; return; }   // far monsters fade away
     } else if (dist > 24 && !this.sit && p.alive) this.teleportNear(w, p);
+    if (T.swim) return this.swimUpdate(dt, g, dist);
+    if (p.mount === this) return this.rideUpdate(dt, g);
+    if (this.rear > 0) this.rear = Math.max(0, this.rear - dt);
+    // rabbits bolt when you come close, unless you hold a carrot
+    if (T.hop && dist < 4.5 && p.alive && !(this.panic > 0) && !(p.held() && T.food.includes(p.held().id))) this.panic = 1.5;
     if (this.baby && (this.age += dt) > 1200) this.growUp();
     if (this.loveCD > 0) this.loveCD -= dt;
     if (this.love > 0) { this.love -= dt; if (Math.random() < dt * 2) g.heart(this.x, this.y + this.h + 0.2, this.z); }
@@ -5842,6 +6138,12 @@ class Mob {
           this.squash = -0.3;
         }
       }
+    } else if (T.hop) {   // rabbits only move in quick hops
+      if (this.onGround) {
+        this.vx *= Math.max(0, 1 - dt * 14); this.vz *= Math.max(0, 1 - dt * 14);
+        this.hopT -= dt;
+        if ((mx || mz) && this.hopT <= 0) { this.vy = 5.2; this.vx = mx * speed * 1.5; this.vz = mz * speed * 1.5; this.hopT = this.panic > 0 ? 0.05 : 0.25; }
+      }
     } else {
       const accel = this.onGround ? 12 : 3;
       this.vx += (mx * speed - this.vx) * Math.min(1, accel * dt);
@@ -5893,6 +6195,10 @@ class Mob {
       anim.tailUp = this.tame ? 0.2 + 0.9 * (this.hp / this.maxHp) : this.angry > 0 ? 1.0 : 0.05;
       anim.wag = this.tame && !this.sit && this.amt < 0.3 ? Math.sin(t * 40) * 0.4 : 0;
     }
+    if (T.hop) { anim.walk = this.onGround ? 0 : 1.2; anim.amt = this.onGround ? 0 : 1; }
+    if (T.horse) { anim.tailUp = 0.05 + Math.sin(g.time * 0.08 + this.x) * 0.08; anim.wag = Math.sin(g.time * 0.05 + this.z) * 0.18; if (this.rear) anim.tilt = -this.rear; }
+    if (this.type === 'squid') { anim.tilt = -clamp(Math.hypot(this.vx, this.vz) * 0.45, 0, 1.1); anim.tent = 0.12 + (this.thrust || 0) * 0.9 + Math.sin(this.walk * 2) * 0.08; }
+    if (T.fish) { anim.wiggle = Math.sin(this.walk * 3) * 0.5; anim.roll = this.roll || 0; }
     const scale = (this.baby ? 0.55 : 1) * (T.slime ? this.size : 1);
     drawModel(this.modelKey(), this.x, this.y, this.z, yaw, scale, anim, l, tint);
   }
@@ -5902,6 +6208,7 @@ class Mob {
 function mobInteract(g, m) {
   const p = g.player, s = p.held(), id = s ? s.id : 0, T = m.T;
   if (m.dying) return false;
+  if (T.horse) return horseInteract(g, m);
   if (m.type === 'sheep' && id === 323 && !m.sheared && !m.baby) {
     m.sheared = true;
     g.items.push(new ItemEnt(m.black ? 41 : 36, 1 + (Math.random() * 3 | 0), 0, m.x, m.y + 1, m.z));
@@ -5927,6 +6234,162 @@ function mobInteract(g, m) {
     if (m.loveCD <= 0 && !(m.love > 0)) { p.useHeld(g); m.love = 30; return true; }
   }
   return false;
+}
+
+// ---- 07ez_newai.js
+// ---------- creature update AI: swimmers (squid, cod, salmon), the ridden horse, horse taming, spawn options ----------
+MOBS.horse.drops = (r, m) => [[310, r() * 3 | 0], [365, m.saddle ? 1 : 0]];
+
+// coat and other start-up details for a creature appearing at x, z (herds and spawn eggs)
+function mobSpawnOpts(g, type, x, z) {
+  const bi = g.world.colInfo(Math.floor(x), Math.floor(z)).b;
+  if (type === 'rabbit') return { coat: bi === 6 || bi === 9 ? 1 : bi === 5 ? 3 : Math.random() < 0.25 ? 2 : 0 };
+  if (type === 'horse') return { coat: Math.random() * HORSE_COATS.length | 0 };
+  if (type === 'sheep') return { black: Math.random() < 0.08 };
+  if (type === 'slime') return { size: 2 };
+  return {};
+}
+
+Object.assign(Mob.prototype, {
+  // swimming: drift or dart about under water, keep to the water, fish keep together and flee you; stranded ones flop and dry out
+  swimUpdate(dt, g, dist) {
+    const w = g.world, p = g.player, T = this.T;
+    if (dist > 72) { this.dead = true; return; }
+    const wet = (x, y, z) => BLOCKS[w.get(Math.floor(x), Math.floor(y), Math.floor(z))].fluid === 1;
+    const inW = wet(this.x, this.y + this.h * 0.5, this.z);
+    this.swimT = (this.swimT || 0) - dt;
+    if (inW) {
+      this.air = 0;
+      if (this.swimT <= 0) {
+        this.swimT = T.fish ? 0.6 + Math.random() * 1.6 : 2 + Math.random() * 3;
+        let a = Math.random() * 6.283, up = (Math.random() - 0.5) * (T.fish ? 0.5 : 0.9);
+        const dx = this.x - p.x, dz = this.z - p.z;
+        if (Math.hypot(dx, dz) < (T.fish ? 5 : 3) && p.alive && Math.abs(p.y - this.y) < 4) { a = Math.atan2(dx, dz) + (Math.random() - 0.5); this.swimT = 0.5; this.fast = 1.2; }
+        else if (T.fish) {   // swim back toward the school
+          let sx = 0, sz = 0, n = 0;
+          for (const o of g.mobs) if (o !== this && o.type === this.type && Math.abs(o.x - this.x) < 8 && Math.abs(o.z - this.z) < 8) { sx += o.x; sz += o.z; n++; }
+          if (n) { const cx = sx / n - this.x, cz = sz / n - this.z; if (Math.hypot(cx, cz) > 2.5) a = Math.atan2(cx, cz) + (Math.random() - 0.5) * 0.8; }
+        }
+        for (let k = 0; k < 6; k++) {   // never steer out of the water
+          if (wet(this.x + Math.sin(a) * 1.5, this.y + this.h * 0.5 + up * 1.5, this.z + Math.cos(a) * 1.5)) break;
+          a += 1.1; up = -Math.abs(up) - 0.2;
+        }
+        this.dirX = Math.sin(a); this.dirZ = Math.cos(a); this.dirY = up;
+        if (!T.fish) this.thrust = 1;
+      }
+      if (this.fast > 0) this.fast -= dt;
+      this.thrust = Math.max(0, (this.thrust || 0) - dt * 0.9);
+      const sp = T.speed * (this.fast > 0 ? 2.2 : 1) * (T.fish ? 1 : 0.3 + this.thrust * 1.7), k = Math.min(1, dt * 3);
+      this.vx += ((this.dirX || 0) * sp - this.vx) * k; this.vz += ((this.dirZ || 0) * sp - this.vz) * k; this.vy += ((this.dirY || 0) * sp - this.vy) * k;
+      if (!wet(this.x, this.y + this.h + 0.15, this.z) && this.vy > 0) this.vy = -0.3;   // stays under the surface
+      this.roll = lerp(this.roll || 0, 0, Math.min(1, dt * 5));
+    } else {
+      this.vy -= GRAV * dt; this.vx *= 0.94; this.vz *= 0.94;
+      if (this.onGround && Math.random() < dt * 2.5) { this.vy = 4; this.vx = (Math.random() - 0.5) * 3; this.vz = (Math.random() - 0.5) * 3; this.yaw += (Math.random() - 0.5) * 2; }
+      this.roll = lerp(this.roll || 0, T.fish ? Math.PI / 2 : 0, Math.min(1, dt * 6));
+      this.air = (this.air || 0) + dt;
+      if (this.air > 1) { this.air = 0; this.damage(g, 1, this.x, this.z, 'dry'); }
+    }
+    collide(w, this, this.vx * dt, this.vy * dt, this.vz * dt);
+    if (this.onGround || this.hitY) this.vy = 0;
+    if (this.hitX || this.hitZ) this.swimT = 0;
+    const hs = Math.hypot(this.vx, this.vz);
+    if (inW && hs > 0.05) { const ty = Math.atan2(-this.vx, -this.vz); let d = ty - this.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; this.yaw += d * Math.min(1, dt * 5); }
+    this.walk += (T.fish ? 6 + hs * 4 : hs + this.thrust * 3) * dt;
+    this.amt = 0; this.headPitch = 0; this.headYaw = 0;
+  },
+  // a horse with you on its back: an untamed one bucks until it gives in or throws you; a saddled tame one goes where you steer
+  rideUpdate(dt, g) {
+    const w = g.world, p = g.player, c = this.ctl || { x: 0, z: 0 };
+    let mx = 0, mz = 0, speed = 0;
+    if (!this.tame) {
+      this.buckT = (this.buckT || 2) - dt; this.wanderT -= dt;
+      if (this.wanderT <= 0) { this.wanderT = 0.5 + Math.random() * 0.6; const a = Math.random() * 6.283; this.dirX = Math.sin(a); this.dirZ = Math.cos(a); }
+      mx = this.dirX; mz = this.dirZ; speed = 3.2; this.rear = Math.abs(Math.sin(this.buckT * 5)) * 0.35;
+      if (this.buckT <= 0) {
+        if (Math.random() * 100 < (this.temper || 0) + 15) {
+          this.tame = true; this.rear = 0;
+          for (let i = 0; i < 7; i++) g.heart(this.x + (Math.random() - 0.5), this.y + this.h + Math.random() * 0.4, this.z + (Math.random() - 0.5));
+          sfx('mob', 'horse');
+        } else {
+          this.temper = Math.min(100, (this.temper || 0) + 10); this.rear = 0.6;
+          dismount(p, g); p.vy = 6; sfx('mob', 'horse');
+          for (let i = 0; i < 5; i++) g.parts.fx(this.x + (Math.random() - 0.5), this.y + this.h + Math.random() * 0.3, this.z + (Math.random() - 0.5), TILE.fx_smoke);
+          return;
+        }
+      }
+    } else if (this.saddle) { mx = c.x; mz = c.z; speed = c.sprint ? 11.5 : 9; this.rear = 0; }
+    const inWater = inBlock(w, this, b => BLOCKS[b].fluid === 1);
+    const accel = this.onGround ? 5 : 1.5;
+    this.vx += (mx * speed - this.vx) * Math.min(1, accel * dt);
+    this.vz += (mz * speed - this.vz) * Math.min(1, accel * dt);
+    if (c.jump && this.onGround && this.tame && this.saddle) this.vy = 9.8;   // clears about two and a half blocks
+    if (inWater) { this.vy = Math.min(this.vy + 18 * dt, 2.5); this.vx *= 0.95; this.vz *= 0.95; }
+    else this.vy -= GRAV * dt;
+    collide(w, this, this.vx * dt, this.vy * dt, this.vz * dt);
+    if (this.onGround || this.hitY) { if (this.onGround && this.vy < -16) this.damage(g, Math.floor(-this.vy - 15), this.x, this.z, 'fall'); this.vy = 0; }
+    if ((this.hitX || this.hitZ) && this.onGround && (mx || mz)) this.vy = 8.2;   // steps up a block on its own
+    if (mx || mz) {
+      const ty = Math.atan2(-mx, -mz); let d = ty - this.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283;
+      this.yaw += d * Math.min(1, dt * 6);
+    }
+    const sp = Math.hypot(this.vx, this.vz);
+    this.walk += sp * dt * 1.5; this.amt = lerp(this.amt, Math.min(1, sp / 3), Math.min(1, dt * 8));
+    this.headPitch = lerp(this.headPitch, 0, Math.min(1, dt * 4)); this.headYaw = 0;
+    if (sp > 4 && this.onGround && Math.floor(this.walk) !== Math.floor(this.walk - sp * dt * 1.5)) sfx('step', 'dirt');
+  },
+});
+
+// the player on a horse: steer it with the move controls, jump with jump, sneak to climb off
+function rideControl(p, g, inp) {
+  const h = p.mount;
+  if (!h || h.dead || h.dying || !p.alive) { dismount(p, g); return false; }
+  if (inp.sneak) { INP.sneakToggle = false; dismount(p, g); return false; }
+  let mx = inp.mx, mz = inp.mz; const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+  h.ctl = { x: -sy * mz + cy * mx, z: -cy * mz - sy * mx, jump: inp.jump, sprint: inp.sprint || (inp.joySprint && mz > 0.7) };
+  rideSnap(p);
+  return true;
+}
+function rideSnap(p) {
+  const h = p.mount; if (!h) return;
+  p.x = h.x; p.z = h.z; p.y = h.y + 0.95; p.vx = h.vx; p.vy = 0; p.vz = h.vz;
+  p.onGround = true; p.peakY = p.y; p.sneaking = p.sprinting = false; p.amt = 0;
+}
+function dismount(p, g) {
+  const h = p.mount; p.mount = null; if (!h) return;
+  h.ctl = null;
+  const w = g.world, free = (x, y, z) => !BLOCKS[w.get(Math.floor(x), Math.floor(y), Math.floor(z))].solid && !BLOCKS[w.get(Math.floor(x), Math.floor(y) + 1, Math.floor(z))].solid;
+  for (const s of [1, -1]) {   // step down to one side of the horse
+    const x = h.x + Math.cos(h.yaw) * 1.1 * s, z = h.z - Math.sin(h.yaw) * 1.1 * s;
+    if (free(x, h.y + 0.05, z)) { p.x = x; p.y = h.y + 0.05; p.z = z; return; }
+  }
+  p.y = h.y + h.h + 0.05;
+}
+
+// tapping a horse: feed it, saddle it, or climb on
+const HORSE_FEED = { 265: [2, 3, 0], 263: [3, 3, 0], 353: [1, 3, 0], 360: [4, 5, 1], 274: [10, 10, 1] };   // [heal, temper, lets it breed]
+function horseInteract(g, m) {
+  const p = g.player, s = p.held(), id = s ? s.id : 0;
+  if (p.mount === m) return true;
+  const f = HORSE_FEED[id];
+  if (f) {
+    let used = false;
+    if (m.hp < m.maxHp) { m.hp = Math.min(m.maxHp, m.hp + f[0]); used = true; }
+    if (!m.tame && !m.baby) { m.temper = Math.min(100, (m.temper || 0) + f[1]); used = true; }
+    if (m.baby) { m.age += 60; used = true; }
+    else if (f[2] && m.tame && m.loveCD <= 0 && !(m.love > 0)) { m.love = 30; used = true; }
+    if (used) { p.useHeld(g); sfx('eat'); g.heart(m.x, m.y + m.h + 0.2, m.z); }
+    return true;
+  }
+  if (id === 365 && m.tame && !m.saddle && !m.baby) { m.saddle = true; p.useHeld(g); sfx('equip'); return true; }
+  if (m.baby || (s && id >= 256 && ITEMS[id].tool)) return false;   // a weapon or tool in hand: that's a punch
+  p.mount = m; m.ctl = null; m.vx = m.vz = 0; p.eating = null;
+  if (!m.tame) { m.buckT = 1.5 + Math.random() * 2.5; m.wanderT = 0; }
+  sfx('mob', 'horse');
+  if (!m.tame) g.toast('Hold on, it is trying to throw you off');
+  else if (!m.saddle) g.toast('Tamed! Put a saddle on it to ride');
+  return true;
 }
 
 // ---- 07f_projectiles.js
@@ -6241,6 +6704,7 @@ class Player {
   update(dt, g, inp) {
     const w = g.world, creative = g.mode === 1;
     if (!this.alive) return;
+    if (this.mount && rideControl(this, g, inp)) return;
     const inWater = inBlock(w, this, b => BLOCKS[b].fluid === 1), inLava = inBlock(w, this, b => b === 11);
     const onLadder = inBlock(w, this, b => BLOCKS[b].climb);
     if (!creative) this.flying = false;
@@ -6380,6 +6844,11 @@ Object.assign(Player.prototype, {
       if (bd.use && !this.sneaking) { g.interact(hit); return true; }
     }
     if (s && s.id >= 256) {
+      if (it.egg && hit) {   // spawn eggs: the creature appears where you tap
+        const c = this.placeCell(w, hit) || [hit.x, hit.y + 1, hit.z];
+        g.mobs.push(new Mob(it.egg, c[0] + 0.5, c[1] + (MOBS[it.egg].swim ? 0.2 : 0), c[2] + 0.5, mobSpawnOpts(g, it.egg, c[0], c[2])));
+        this.useHeld(g); sfx('equip'); return true;
+      }
       if (it.food && it.places && hit && !hit.mob && this.placeBlock(g, hit, it.places)) return true;   // carrots and potatoes: plant them if you can, eat them if not
       if (it.food) return this.eat(g, s);
       if (it.tool && it.tool.type === 'hoe' && hit && (hit.id === 2 || hit.id === 3) && hit.n[1] === 1 && !w.get(hit.x, hit.y + 1, hit.z)) {
@@ -7517,6 +7986,9 @@ function sfx(kind, arg) {
       else if (arg === 'zombie' || arg === 'husk') tn(160, 80, 0.3, 'sawtooth', 0.08);
       else if (arg === 'skeleton') { for (let i = 0; i < 4; i++) nz(0.04, 2600, 5, 0.22, 'bandpass', i * 0.05); }
       else if (arg === 'slime') { nz(0.15, 320, 0.8, 0.3, 'lowpass'); tn(260, 140, 0.15, 'sine', 0.08); }
+      else if (arg === 'rabbit') tn(1700, 1100, 0.08, 'sine', 0.06);
+      else if (arg === 'horse') { tn(520, 300, 0.22, 'sawtooth', 0.05); nz(0.15, 900, 1, 0.08); }
+      else if (arg === 'squid' || arg === 'cod' || arg === 'salmon') nz(0.12, 700, 1.5, 0.15, 'lowpass');
       else tn(1200, 700, 0.12, 'square', 0.05);
       break;
     case 'mob':
@@ -7529,6 +8001,9 @@ function sfx(kind, arg) {
       else if (arg === 'zombie' || arg === 'husk') { tn(110, 80, 0.8, 'sawtooth', 0.035); nz(0.6, 200, 1, 0.05, 'lowpass'); }
       else if (arg === 'skeleton') { for (let i = 0; i < 6; i++) nz(0.03, 2200 + i * 150, 6, 0.12, 'bandpass', i * 0.07); }
       else if (arg === 'slime') { /* slimes only squelch when they land */ }
+      else if (arg === 'rabbit' || arg === 'cod' || arg === 'salmon') { /* quiet */ }
+      else if (arg === 'squid') nz(0.4, 500, 1, 0.05, 'lowpass');
+      else if (arg === 'horse') { tn(640, 900, 0.18, 'sawtooth', 0.04); tn(900, 420, 0.5, 'sawtooth', 0.04, 0.16); nz(0.35, 1400, 2, 0.05, 'bandpass', 0.1); }
       else { for (let i = 0; i < 5; i++) tn(2200, 1800, 0.03, 'square', 0.02, i * 0.06); }
       break;
     case 'slime': nz(0.12, 380, 0.8, 0.22, 'lowpass'); tn(180, 110, 0.12, 'sine', 0.05); break;
@@ -7775,8 +8250,8 @@ class Game {
       player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, sat: p.sat, air: p.air, xp: p.xp || 0, enchSeed: p.enchSeed, inv: p.inv, armor: p.armor, sel: p.sel, spawn: p.spawn, flying: p.flying },
     };
     // animals (and tame wolves) are kept with the world, like in the original; monsters are not
-    data.mobs = this.mobs.filter(m => !m.T.hostile && !m.dying && Math.hypot(m.x - p.x, m.z - p.z) < 128)
-      .map(m => ({ t: m.type, x: m.x, y: m.y, z: m.z, yaw: m.yaw, hp: m.hp, baby: m.baby, age: m.age, black: m.black, sheared: m.sheared, tame: m.tame, sit: m.sit, loveCD: m.loveCD }));
+    data.mobs = this.mobs.filter(m => !m.T.hostile && !m.T.swim && !m.dying && Math.hypot(m.x - p.x, m.z - p.z) < 128)
+      .map(m => ({ t: m.type, x: m.x, y: m.y, z: m.z, yaw: m.yaw, hp: m.hp, baby: m.baby, age: m.age, black: m.black, sheared: m.sheared, tame: m.tame, sit: m.sit, loveCD: m.loveCD, coat: m.coat, saddle: m.saddle, temper: m.temper }));
     data.player.inv = p.inv.map(s => s && { ...s }); data.player.armor = p.armor.map(s => s && { ...s });
     data.chests = data.chests.map(([k, v]) => [k, v.map(s => s && { ...s })]);
     data.furnaces = data.furnaces.map(([k, f]) => [k, { ...f, s: f.s.map(s => s && { ...s }) }]);
@@ -7930,6 +8405,7 @@ class Game {
           this.tickAcc += dt;
           while (this.tickAcc > 0.05) { this.tickAcc -= 0.05; this.world.step(p.x, p.z, true); }
           tickAll(this.mobs, dt, this);
+          rideSnap(p);
           tickAll(this.arrows, dt, this);
           if (this.arrows.length > 120) this.arrows.splice(0, this.arrows.length - 120);
           tickAll(this.items, dt, this);
@@ -8104,7 +8580,7 @@ Object.assign(Game.prototype, {
       const l = lightAt(this.world, p.x, p.y + 1, p.z), pe = p.eating;
       // eating raises the arm to the mouth and bobs it with each bite
       const armX = pe ? -(1.55 + Math.abs(Math.cos((1.6 - pe.t) * Math.PI * 4.6)) * 0.18) * smooth(0, 0.2, 1.6 - pe.t) : -Math.sin(p.swing * Math.PI) * 1.2;
-      drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8 + (pe ? 0.12 : 0), swing: armX, extra: armorParts(p.armor), parts: heroParts(wornBits(p.armor)) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
+      drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8 + (pe ? 0.12 : 0), swing: armX, ride: !!p.mount, extra: armorParts(p.armor), parts: heroParts(wornBits(p.armor)) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
       const h = p.held();
       if (h) {
         const mesh = itemMesh(h.id), sc = mesh.cube ? 0.22 : 0.4;   // (third person)
@@ -8255,7 +8731,7 @@ Object.assign(Game.prototype, {
     if (hit && extra && hit.t < extra - 0.5) hit = null;
     let best = hit ? hit.t : reach, mob = null;
     for (const m of this.mobs) {
-      if (m.dying) continue;
+      if (m.dying || m === p.mount) continue;
       const t = rayBox(o[0], o[1], o[2], d[0], d[1], d[2], [m.x - m.hw, m.y, m.z - m.hw, m.x + m.hw, m.y + m.h, m.z + m.hw]);
       if (t >= 0 && t < best && t < mreach) { best = t; mob = m; }
     }
@@ -8340,8 +8816,21 @@ Object.assign(Game.prototype, {
   spawnMobs() {
     const w = this.world, p = this.player;
     let passive = 0, hostile = 0;
-    for (const m of this.mobs) m.T.hostile ? hostile++ : passive++;
     const ring = (min, max) => { const a = Math.random() * 6.28, d = min + Math.random() * (max - min); return [Math.floor(p.x + Math.cos(a) * d), Math.floor(p.z + Math.sin(a) * d)]; };
+    let water = 0;
+    for (const m of this.mobs) m.T.swim ? water++ : m.T.hostile ? hostile++ : passive++;
+    // squid and schools of fish in deep water, day or night
+    if (water < 12 && Math.random() < 0.2) {
+      const [x, z] = ring(12, 40), s = w.sea;
+      if (w.loaded(x, z) && w.get(x, s - 1, z) === 10 && w.get(x, s - 4, z) === 10) {
+        const bi = w.colInfo(x, z).b, type = Math.random() < 0.3 ? 'squid' : bi === 6 || bi === 9 || Math.random() < 0.3 ? 'salmon' : 'cod';
+        const n = type === 'squid' ? 1 + (Math.random() * 2 | 0) : 3 + (Math.random() * 4 | 0);
+        for (let i = 0; i < n; i++) {
+          const bx = x + (Math.random() - 0.5) * 3, bz = z + (Math.random() - 0.5) * 3, by = s - 2 - Math.random() * 2;
+          if (w.get(Math.floor(bx), Math.floor(by), Math.floor(bz)) === 10) this.mobs.push(new Mob(type, bx, by, bz));
+        }
+      }
+    }
     if (passive < 10 && this.daylight > 0.5 && Math.random() < 0.25) {
       const [x, z] = ring(24, 48);
       const grassy = id => id === 2 || id === 59;
@@ -8349,13 +8838,13 @@ Object.assign(Game.prototype, {
         const y = w.topY(x, z);
         if (grassy(w.get(x, y, z)) && !BLOCKS[w.get(x, y + 1, z)].solid && !BLOCKS[w.get(x, y + 2, z)].solid) {
           // herds by the original weights (sheep 12, pig 10, chicken 10, cow 8); wolf packs in the cold forests
-          const bi = w.colInfo(x, z).b, r = Math.random() * 40;
-          const type = (bi === 6 || bi === 9) && Math.random() < 0.35 ? 'wolf' : r < 12 ? 'sheep' : r < 22 ? 'pig' : r < 32 ? 'chicken' : 'cow';
+          const bi = w.colInfo(x, z).b, r = Math.random() * 52;
+          const type = (bi === 6 || bi === 9) && Math.random() < 0.35 ? 'wolf' : r < 12 ? 'sheep' : r < 22 ? 'pig' : r < 32 ? 'chicken' : r < 40 ? 'cow' : r < 46 || bi !== 2 ? 'rabbit' : 'horse';
           const n = 2 + (Math.random() * 3 | 0);
           for (let i = 0; i < n; i++) {
             const bx = x + (Math.random()*5|0)-2, bz = z + (Math.random()*5|0)-2, by = w.topY(bx,bz);
             if (grassy(w.get(bx,by,bz)) && !BLOCKS[w.get(bx,by+1,bz)].solid && !BLOCKS[w.get(bx,by+2,bz)].solid) {
-              const o = type === 'sheep' ? { black: Math.random() < 0.08 } : {};
+              const o = mobSpawnOpts(this, type, bx, bz);
               if (type !== 'wolf' && Math.random() < 0.08) o.baby = true;
               this.mobs.push(new Mob(type, bx + 0.5, by + 1, bz + 0.5, o));
             }
