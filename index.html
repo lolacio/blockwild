@@ -4736,14 +4736,18 @@ class Game {
     entBegin(proj);
     gl.uniform1f(progEnt.u.u_fogFar, 1000); gl.uniform1f(progEnt.u.u_fogNear, 999);
     const l = lightAt(this.world, p.x, p.eye, p.z);
-    const sw = Math.sin(p.swing * Math.PI), bx = Math.sin(p.walk * Math.PI) * 0.03 * p.amt, by = Math.abs(Math.cos(p.walk * Math.PI)) * 0.03 * p.amt;
-    let m = M4.trans(0.62 + bx - sw * 0.25, -0.62 + by - sw * 0.15, -1.0 + sw * 0.15);
-    m = M4.mul(m, M4.rotX(-sw * 0.9));
+    // swing: the hand lunges forward and inward, then sweeps down in an arc (t runs 0 -> 1 over one swing)
+    const t = p.swing > 0 ? 1 - p.swing : 0, sq = Math.sqrt(t);
+    const f1 = Math.sin(sq * Math.PI), f2 = Math.sin(sq * 2 * Math.PI), f3 = Math.sin(t * Math.PI), f4 = Math.sin(t * t * Math.PI);
+    const bx = Math.sin(p.walk * Math.PI) * 0.03 * p.amt, by = Math.abs(Math.cos(p.walk * Math.PI)) * 0.03 * p.amt;
+    const lunge = M4.trans(-0.22 * f1, 0.04 * f1 + 0.04 * f2, -0.16 * f3);
+    let m = M4.mul(M4.trans(0.62 + bx, -0.62 + by, -1.0), M4.mul(lunge, M4.mul(M4.rotY(-f4 * 0.3), M4.mul(M4.rotZ(-f1 * 0.2), M4.rotX(-f1 * 0.8)))));
     if (!h) {
-      const arm = modelParts('player')[2];
-      let a = M4.trans(0.55 + bx - sw * 0.2, -0.75 + by, -0.45 - sw * 0.1);
-      a = M4.mul(a, M4.mul(M4.rotX(-1.15 - sw * 0.6), M4.mul(M4.rotZ(0.25), M4.scale(PX * 1.4, PX * 1.4, PX * 1.4))));
-      entDraw(arm.mesh || partMesh(arm.k, arm.b, arm.t), M4.mul(a, M4.trans(0, 10, 0)), l);
+      // the bare arm: shoulder off screen at the lower right, forearm reaching into the view, hand at the far end
+      const arm = modelParts('player')[3];   // right arm (armB)
+      let a = M4.mul(M4.trans(0.56 + bx, -0.55 + by, -0.12), lunge);
+      a = M4.mul(a, M4.mul(M4.rotY(0.32 + f1 * 0.25), M4.mul(M4.rotZ(-f1 * 0.2), M4.mul(M4.rotX(1.72 + f1 * 0.1 - f4 * 0.3), M4.scale(PX * 1.3, PX * 1.3, PX * 1.3)))));
+      entDraw(arm.mesh || partMesh(arm.k, arm.b, arm.t), a, l);
     } else {
       const mesh = itemMesh(h.id);
       if (mesh.cube) m = M4.mul(m, M4.mul(M4.trans(-0.05, 0.05, 0.05), M4.mul(M4.rotY(0.75), M4.scale(0.42, 0.42, 0.42))));
