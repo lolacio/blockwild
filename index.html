@@ -3522,6 +3522,35 @@ function extrudeVerts(layer, out = []) {
   }
   return out;
 }
+// tools get a shaped model: the wooden handle stays one texel thick, the head is twice as thick with its
+// rim texels thin, so blades and picks read as solid metal with sharpened edges
+function toolVerts(layer, out = []) {
+  extrudeVerts(layer, []);   // fills the pixel cache
+  const px = _texPix.get(layer), T = new Float32Array(TS * TS);
+  const A = (c, r) => c >= 0 && r >= 0 && c < TS && r < TS && px[(r * TS + c) * 4 + 3] > 127;
+  for (let r = 0; r < TS; r++) for (let c = 0; c < TS; c++) {
+    if (!A(c, r)) continue;
+    const i = (r * TS + c) * 4, R = px[i], G = px[i + 1], B = px[i + 2];
+    const wood = R > G && G >= B && R - B > 40 && R < 200;
+    const rim = !A(c - 1, r) || !A(c + 1, r) || !A(c, r - 1) || !A(c, r + 1);
+    T[r * TS + c] = (wood || rim ? 0.5 : 1.1) / TS;
+  }
+  const t = (c, r) => c >= 0 && r >= 0 && c < TS && r < TS ? T[r * TS + c] : 0;
+  const q = (pts, u, v, s) => { for (const p of pts) out.push(p[0], p[1], p[2], u, v, layer, s, s, s); };
+  const wall = (h, hn, f) => { if (hn >= h) return; if (!hn) f(-h, h); else { f(hn, h); f(-h, -hn); } };
+  for (let r = 0; r < TS; r++) for (let c = 0; c < TS; c++) {
+    const h = t(c, r); if (!h) continue;
+    const x0 = c / TS - 0.5, x1 = x0 + 1 / TS, y0 = (TS - 1 - r) / TS, y1 = y0 + 1 / TS, u = (c + 0.5) / TS, v = (TS - 0.5 - r) / TS;
+    const lift = h > 0.6 / TS ? 1.06 : 1;   // the thick metal catches a little more light
+    q([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], u, v, lift);
+    q([[x1, y0, -h], [x0, y0, -h], [x0, y1, -h], [x1, y1, -h]], u, v, 0.84 * lift);
+    wall(h, t(c - 1, r), (za, zb) => q([[x0, y0, za], [x0, y0, zb], [x0, y1, zb], [x0, y1, za]], u, v, 0.7));
+    wall(h, t(c + 1, r), (za, zb) => q([[x1, y0, zb], [x1, y0, za], [x1, y1, za], [x1, y1, zb]], u, v, 0.7));
+    wall(h, t(c, r + 1), (za, zb) => q([[x0, y0, za], [x1, y0, za], [x1, y0, zb], [x0, y0, zb]], u, v, 0.52));
+    wall(h, t(c, r - 1), (za, zb) => q([[x0, y1, zb], [x1, y1, zb], [x1, y1, za], [x0, y1, za]], u, v, 0.92));
+  }
+  return out;
+}
 function isHandheld(id) { const d = id >= 256 && ITEMS[id]; return !!(d && (d.tool || d.key === 'stick' || d.key === 'bone' || d.key === 'fishing_rod')); }
 function itemMesh(id) {
   let m = meshCache.get(id);
@@ -3536,7 +3565,7 @@ function itemMesh(id) {
     for (const b of blockBoxes(id, 0, () => 0, false)) boxVerts([b[0] - 0.5, b[1], b[2] - 0.5, b[3] - 0.5, b[4], b[5] - 0.5], f, v);
     m = makeEntMesh(v); m.cube = true;
   } else {
-    m = makeEntMesh(extrudeVerts(itemLayer(id))); m.cube = false;
+    m = makeEntMesh(isHandheld(id) ? toolVerts(itemLayer(id)) : extrudeVerts(itemLayer(id))); m.cube = false;
   }
   meshCache.set(id, m);
   return m;
@@ -6568,7 +6597,9 @@ class UI {
       if (this.cursor) this.cursor = null; else this.cursor = { id, n: stackOf(id), dur: 0 };
       sfx('click'); this.renderInv();
     });
-    document.addEventListener('pointermove', e => { const c = $('#cursor'); c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px'; });
+    // the held stack follows the finger, and starts where you tapped (touch has no hover, so it must not wait for a move)
+    const follow = e => { const c = $('#cursor'); c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px'; };
+    document.addEventListener('pointermove', follow); document.addEventListener('pointerdown', follow, true);
     this.buildSettings();
     // drag the portrait to spin the hero; it keeps turning on its own when left alone
     this.hero = { yaw: 0.55, vel: 0, drag: false, lx: 0, lt: 0, idle: 0, acc: 0 };
