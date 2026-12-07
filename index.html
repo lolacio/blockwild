@@ -159,7 +159,7 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 .fprog{width:5rem;height:.7rem;background:rgba(10,11,14,.55);border:1px solid var(--edge);border-radius:1rem;overflow:hidden}
 .fprog s{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd9a0,#e9ae62)}
 #scr-furnace .panel{align-items:center}
-#guide,#palette{height:min(24rem,52vh);overflow:auto;display:flex;flex-direction:column;gap:.35rem;padding-right:.3rem;touch-action:pan-y}
+#palette{height:min(24rem,52vh);overflow:auto;display:flex;flex-direction:column;gap:.35rem;padding-right:.3rem;touch-action:pan-y}
 #palette{display:grid;grid-template-columns:repeat(auto-fill,3.3rem);gap:.28rem;align-content:start}
 .rec{display:flex;align-items:center;gap:.55rem;padding:.4rem .6rem;border-radius:.9rem;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);border-left:3px solid transparent}
 .rec.ok{border-left-color:var(--accent);background:rgba(239,186,116,.07)} .rec.no{opacity:.42}
@@ -224,10 +224,10 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 #cgwrap .sect{margin:0}
 #cgrid{padding:.4rem}
 .icol-r #craft{width:auto;flex:1;min-height:calc(var(--s) * 2.6);display:flex;flex-direction:column;gap:.45rem}
-.icol-r #guide,.icol-r #palette{height:auto;flex:1 1 0;min-height:0}
+.icol-r #palette{height:auto;flex:1 1 0;min-height:0}
 #invgrid,#invhot{margin:0}
 @media (max-height:520px){.icol-r #craft{min-height:calc(var(--s) * 2)}}
-.icol-r #craft,.icol-r #guide,.icol-r #palette{width:100%;min-width:0;overflow-x:hidden}
+.icol-r #craft,.icol-r #palette{width:100%;min-width:0;overflow-x:hidden}
 .icol-r #craft{overflow:hidden}
 .rec .ings{max-width:7rem}
 
@@ -307,39 +307,63 @@ body.creative #xpbar{visibility:hidden}
 #cmp-marks .mk em{font-family:Georgia,"Times New Roman",serif;font-style:normal;font-size:.6rem;letter-spacing:.05em;color:#efe6d4;text-shadow:0 0 4px #000,0 1px 2px #000}
 #cmp-marks .mk.edge{opacity:.75}
 #cmp-deg{position:absolute;left:50%;top:calc(var(--sat) + 0.5rem + 2.95rem * var(--cmp,1));transform:translateX(-50%) scale(var(--cmp,1));transform-origin:50% 0;font-family:Georgia,"Times New Roman",serif;font-size:.68rem;letter-spacing:.12em;color:rgba(243,234,216,.72);text-shadow:0 0 4px #000;pointer-events:none}
-/* the guide: section chips with icons, subsection chips, then a page of entry cards (or one entry) */
-.guide{display:flex;flex-direction:column;gap:.5rem;min-height:0;overflow:hidden}
-#guide{flex-direction:column}
-.gsecs{display:flex;gap:.35rem;overflow-x:auto;overflow-y:hidden;flex:none;padding-bottom:.2rem;scrollbar-width:none;touch-action:pan-x}
-.gsecs::-webkit-scrollbar{display:none}
-.gsec{flex:none;display:flex;align-items:center;gap:.45rem;padding:.35rem .75rem .35rem .4rem;min-height:2.6rem;border-radius:.8rem;background:rgba(255,255,255,.05);border:1px solid var(--edge);color:var(--dim);font-weight:700;font-size:.82rem;white-space:nowrap}
-.gsec i{width:1.7rem;height:1.7rem;flex:none;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-.gsec.on{color:var(--ink);background:rgba(239,186,116,.13);border-color:rgba(239,186,116,.55);box-shadow:inset 0 0 0 1px rgba(239,186,116,.15)}
-.gmain{display:flex;flex-direction:column;gap:.55rem;min-height:0;flex:1 1 0;overflow:auto;touch-action:pan-y;padding-right:.2rem}
-.gsubs{flex:none}
-.gsubs button.on{color:#2a1c0c;background:var(--accent)}
-.gpage h3,.gentry h3{margin:0;font-size:1.05rem}
-.gblurb{margin:.15rem 0 .4rem;color:var(--dim);font-size:.85rem}
-.gempty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;text-align:center;padding:1.6rem 1rem;border:1px dashed rgba(255,255,255,.14);border-radius:1rem;background:rgba(255,255,255,.025)}
-.gempty b{font-size:.92rem}.gempty span{font-size:.8rem;color:var(--dim)}
-.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.45rem}
-.gcard{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:.6rem .4rem;border-radius:.9rem;background:linear-gradient(160deg,rgba(58,62,74,.7),rgba(34,37,46,.8));border:1px solid var(--edge);color:var(--ink);font-size:.8rem;font-weight:600;text-align:center}
-.gcard i{width:2.6rem;height:2.6rem;background-repeat:no-repeat;image-rendering:pixelated}
-.gcard:active{border-color:rgba(239,186,116,.6)}
-.gback{align-self:flex-start;background:none;border:none;color:var(--accent);font-weight:700;font-size:.85rem;padding:.2rem 0;min-height:2rem}
-.gentry{display:flex;flex-direction:column;gap:.5rem}
-.gentry p{margin:0;font-size:.9rem;line-height:1.5}
-.ghead{display:flex;align-items:center;gap:.7rem}
-.ghead i{width:3.2rem;height:3.2rem;flex:none;background-repeat:no-repeat;image-rendering:pixelated}
-.gfacts{border-collapse:collapse;font-size:.85rem}
-.gfacts th{text-align:left;color:var(--dim);font-weight:600;padding:.25rem .9rem .25rem 0}
-.gfacts td{padding:.25rem 0}
-/* full screen from the pause menu: sections down the left, the page on the right */
-.gpanel{box-sizing:border-box;width:min(62rem,calc(100vw - 1.5rem));height:min(42rem,calc(100vh - 1.5rem - var(--sat,0px)));overflow:hidden}
-.guide.wide{flex-direction:row;flex:1;gap:1rem}
-.guide.wide .gsecs{flex-direction:column;overflow-x:hidden;overflow-y:auto;width:13.5rem;touch-action:pan-y}
-.guide.wide .gsec{min-height:3rem;font-size:.9rem}
-@media (max-width:640px){.guide.wide{flex-direction:column}.guide.wide .gsecs{flex-direction:row;width:auto;overflow-x:auto;touch-action:pan-x}}
+/* the guide: a big button in the inventory opens it full screen; graphite badges, cream line icons, amber glow */
+.gbadge{--b:3rem;flex:none;width:var(--b);height:var(--b);display:grid;place-items:center;border-radius:28%;color:#f3e6cf;background:radial-gradient(120% 90% at 50% 0%,rgba(239,186,116,.32),rgba(239,186,116,0) 62%),linear-gradient(160deg,#4a4f5c,#2a2d36);border:1px solid rgba(239,186,116,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 6px rgba(0,0,0,.25),0 3px 10px rgba(10,10,14,.35)}
+.gbadge svg{width:58%;height:58%;filter:drop-shadow(0 0 3px rgba(239,186,116,.45))}
+.gbadge i{width:68%;height:68%;background-repeat:no-repeat;image-rendering:pixelated}
+.gbadge.big{--b:3.4rem}.gbadge.huge{--b:4.4rem}
+.guidebtn{display:flex;align-items:center;gap:1rem;width:100%;flex:1;min-height:6rem;padding:1rem 1.2rem;border-radius:1.1rem;text-align:left;color:var(--ink);background:radial-gradient(90% 140% at 0% 0%,rgba(239,186,116,.16),rgba(239,186,116,0) 60%),linear-gradient(160deg,rgba(66,70,82,.9),rgba(36,39,48,.94));border:1px solid rgba(239,186,116,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(10,10,14,.3);cursor:pointer;transition:transform .12s,border-color .12s}
+.guidebtn:active{transform:scale(.98);border-color:rgba(239,186,116,.7)}
+.guidebtn .gbt{display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:0}
+.guidebtn b{font-size:1.5rem;letter-spacing:.02em}
+.guidebtn small{font-size:.85rem;color:var(--dim)}
+.gminis{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.45rem;color:rgba(239,186,116,.8)}
+.gminis svg{width:1.15rem;height:1.15rem}
+.gchev{font-size:2.4rem;line-height:1;color:var(--accent);opacity:.85}
+.gpanel{display:flex;flex-direction:column;box-sizing:border-box;width:min(64rem,calc(100vw - 1.5rem));height:calc(100vh - 1.5rem - var(--sat,0px));max-height:56rem;overflow:hidden}
+.ghd{gap:.6rem}
+.gbk{flex:none;width:2.6rem;height:2.6rem;border-radius:.8rem;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);font-size:1.7rem;line-height:1;padding:0 0 .2rem}
+.gcrumbs{flex:1;min-width:0;display:flex;align-items:center;gap:.15rem;overflow:hidden;white-space:nowrap}
+.gcrumbs button{background:none;border:none;color:var(--dim);font-weight:700;font-size:.95rem;padding:.3rem .35rem;min-height:2.4rem;overflow:hidden;text-overflow:ellipsis}
+.gcrumbs button:first-child{font-size:1.3rem;color:var(--ink)}
+.gcrumbs button.on{color:var(--accent)}
+.gcrumbs i{font-style:normal;color:rgba(255,255,255,.3);font-size:1.1rem}
+.gbody{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;touch-action:pan-y;padding:.2rem .3rem .6rem 0}
+.gview{display:flex;flex-direction:column;gap:1rem;flex:1 0 auto;animation:gin .22s ease-out}
+@keyframes gin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.gintro{margin:0;color:var(--dim);font-size:.95rem}
+.ghome{display:flex;flex-direction:column;gap:.9rem;flex:1}
+.gtiles{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));grid-auto-rows:minmax(11.5rem,1fr);gap:.9rem}
+.gtile,.gtopic,.gcard{color:var(--ink);background:linear-gradient(160deg,rgba(62,66,78,.78),rgba(36,39,48,.86));border:1px solid var(--edge);border-radius:1.1rem;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.gtile:active,.gtopic:active,.gcard:active{transform:scale(.97);border-color:rgba(239,186,116,.65)}
+@media (hover:hover){.gtile:hover,.gtopic:hover,.gcard:hover{border-color:rgba(239,186,116,.5)}}
+.gtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;padding:1.1rem 1rem 1.2rem;text-align:center}
+.gtile .gbadge{--b:5.2rem;margin-bottom:.2rem}
+.gtile b{font-size:1.25rem}
+.gtile>span:last-child{font-size:.78rem;line-height:1.4;color:var(--dim)}
+.ghero{display:flex;align-items:center;gap:1rem;padding:.2rem 0 .3rem}
+.ghero h3{margin:0;font-size:1.55rem}
+.ghero p{margin:.25rem 0 0;color:var(--dim);font-size:.92rem}
+.gtopics{flex:1;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:minmax(9.5rem,1fr);gap:.9rem}
+.gtopic{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;padding:1.2rem 1.4rem;text-align:center}
+.gtopic .gbadge{--b:4.8rem}
+.gtx{display:flex;flex-direction:column;align-items:center;gap:.3rem;max-width:24rem}
+.gtx b{font-size:1.2rem}.gtx span{font-size:.85rem;line-height:1.4;color:var(--dim)}
+.gtopic em{position:absolute;top:.75rem;right:.75rem;font-style:normal;font-size:.72rem;font-weight:700;padding:.25rem .55rem;border-radius:1rem;color:#2a1c0c;background:var(--accent)}
+.gtopic em.soon{color:var(--dim);background:rgba(255,255,255,.07)}
+.gempty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;text-align:center;padding:2.6rem 1rem;border:1px dashed rgba(255,255,255,.14);border-radius:1.1rem;background:rgba(255,255,255,.025)}
+.gempty svg{width:3.4rem;height:3.4rem;color:rgba(239,186,116,.35);margin-bottom:.3rem}
+.gempty b{font-size:1rem}.gempty span{font-size:.85rem;color:var(--dim)}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.7rem}
+.gcard{display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:.9rem .5rem;font-size:.88rem;font-weight:600;text-align:center}
+.gentry{display:flex;flex-direction:column;gap:.6rem;max-width:44rem}
+.gentry p{margin:0;font-size:.95rem;line-height:1.55}
+.gfacts{border-collapse:collapse;font-size:.9rem;margin-top:.3rem}
+.gfacts th{text-align:left;color:var(--dim);font-weight:600;padding:.35rem 1.2rem .35rem 0;border-top:1px solid rgba(255,255,255,.07)}
+.gfacts td{padding:.35rem 0;border-top:1px solid rgba(255,255,255,.07)}
+@media (max-width:640px){.gtiles{grid-template-columns:repeat(2,1fr)}.gtiles{grid-auto-rows:minmax(10rem,1fr)}.gtile .gbadge{--b:4.2rem}.gtopics{grid-template-columns:1fr;grid-auto-rows:minmax(8rem,1fr)}.gtopic .gbadge{--b:3.8rem}.gbadge.huge{--b:3.6rem}.ghero h3{font-size:1.3rem}}
+@media (max-height:560px){.guidebtn{min-height:4rem;padding:.6rem .9rem}.guidebtn .gbadge.huge{--b:3.2rem}.gminis{display:none}}
+@media (orientation:portrait) and (min-width:641px){.gtiles,.gtopics{grid-template-columns:repeat(2,1fr)}.gpanel{max-height:calc(100vh - 6rem)}}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
@@ -470,7 +494,7 @@ body.creative #xpbar{visibility:hidden}
 
 <div id="scr-inv" class="screen dim hidden">
   <div class="panel">
-    <div class="invhead"><h2 id="inv-title">Inventory</h2><div class="stations" id="stations"></div><button class="btn sm alt" data-act="closeinv">Close</button></div>
+    <div class="invhead"><h2 id="inv-title">Inventory</h2><div class="stations" id="stations"></div><button class="btn sm alt hidden" id="inv-guide" data-act="guide">Guide</button><button class="btn sm alt" data-act="closeinv">Close</button></div>
     <div class="invlayout">
       <div class="icol-l">
         <div class="charrow">
@@ -484,8 +508,7 @@ body.creative #xpbar{visibility:hidden}
       </div>
       <div class="icol-r">
         <div id="craft">
-          <div class="tabs hidden" id="gswitch"><button data-gw="0" class="on">Items</button><button data-gw="1">Guide</button></div>
-          <div id="guide" class="guide"></div>
+          <button id="guidebtn" class="guidebtn" data-act="guide"><span class="gbadge huge"></span><span class="gbt"><b>Guide</b><small>Creatures, crafting, the world and more</small><span class="gminis"></span></span><span class="gchev">&#8250;</span></button>
           <div id="pbar" class="hidden"><div class="tabs" id="ptabs"></div><input id="psearch" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><button id="pbag" class="pchip" title="Show or hide your backpack">Bag</button></div>
           <div id="palette" class="hidden"></div>
         </div>
@@ -498,8 +521,8 @@ body.creative #xpbar{visibility:hidden}
 
 <div id="scr-guide" class="screen dim hidden">
   <div class="panel gpanel" style="flex-direction:column">
-    <div class="invhead"><h2>Guide</h2><button class="btn sm alt" data-act="back">Done</button></div>
-    <div id="guide-full" class="guide wide"></div>
+    <div class="invhead ghd"><button id="gback" class="gbk hidden" data-gnav="back" aria-label="Back">&#8249;</button><div id="gcrumbs" class="gcrumbs"></div><button class="btn sm alt" data-act="back">Done</button></div>
+    <div id="guide-full" class="gbody"></div>
   </div>
 </div>
 
@@ -1250,47 +1273,48 @@ const EGGS = [['pig', 'Pig', '#f0a5a0', '#c2706d'], ['cow', 'Cow', '#4a3426', '#
 EGGS.forEach(([t, n, a, b], i) => defItem(366 + i, 'egg_' + t, n + ' Spawn Egg', { egg: t, cols: [a, b] }));
 
 // ---- 02y_guide.js
-// ---------- the Guide: sections, subsections and (later) entries; mods add to this, the UI in 10d_ui_guide.js just draws it ----------
-// an entry, once there are some: { id, name, icon: block/item key, text: ['paragraph', ...], facts: [['Health', '20'], ...] }
-const gsub = (id, name, blurb) => ({ id, name, blurb, entries: [] });
+// ---------- the Guide: sections, topics and (later) pages; mods add to this, the UI in 10d_ui_guide.js just draws it ----------
+// icon: a name from GUIDE_ICONS (10d_ui_guide.js), or any block/item key
+// a page, once there are some: { id, name, icon, text: ['paragraph', ...], facts: [['Health', '20'], ...] }
+const gsub = (id, name, icon, blurb) => ({ id, name, icon, blurb, entries: [] });
 const GUIDE = [
-  { id: 'start', name: 'Getting Started', icon: 'book', subs: [
-    gsub('controls', 'Controls', 'Moving, looking, mining, placing and the buttons on screen.'),
-    gsub('basics', 'Survival basics', 'Health, hunger, air and experience.'),
-    gsub('firstday', 'Your first day', 'What to do before the first night falls.'),
-    gsub('modes', 'Game modes', 'Survival and creative, and the difficulty levels.')] },
-  { id: 'craft', name: 'Crafting', icon: 'bench', subs: [
-    gsub('basics', 'Crafting basics', 'The 2×2 backpack grid and the 3×3 workbench.'),
-    gsub('stations', 'Crafting stations', 'Workbench, furnace, stonecutter, enchanting table and what each does.'),
-    gsub('smelting', 'Smelting', 'Fuel, what can be smelted and what it turns into.'),
-    gsub('tiers', 'Tool & armour tiers', 'From wood to diamond: what each tier can mine and how long it lasts.')] },
-  { id: 'items', name: 'Items & Blocks', icon: 'cobble', subs: [
-    gsub('building', 'Building blocks', 'Stone, wood, glass, slabs, stairs and colours.'),
-    gsub('ores', 'Ores & minerals', 'Where each ore is found and what it is used for.'),
-    gsub('food', 'Food', 'Every food, how much it fills you and how to cook it.'),
-    gsub('materials', 'Materials & drops', 'Things creatures and blocks drop, and what they make.')] },
-  { id: 'mobs', name: 'Creatures', icon: 'egg_pig', subs: [
-    gsub('animals', 'Animals', 'Peaceful creatures, where they live and what they drop.'),
-    gsub('monsters', 'Monsters', 'Hostile creatures, when they appear and how to fight them.'),
-    gsub('water', 'Water life', 'Squid, fish and anything else that swims.'),
-    gsub('taming', 'Taming & breeding', 'Which creatures can be tamed or bred, and with what.')] },
-  { id: 'world', name: 'World', icon: 'grass', subs: [
-    gsub('biomes', 'Biomes', 'Every biome, what grows there and what lives there.'),
-    gsub('weather', 'Weather', 'Rain, snow and thunderstorms.'),
-    gsub('daynight', 'Day & night', 'The day cycle, sleeping and when monsters come out.'),
-    gsub('structures', 'Structures', 'Places to discover out in the world.')] },
-  { id: 'dims', name: 'Dimensions', icon: 'obsidian', subs: [
-    gsub('overworld', 'Overworld', 'The world you start in.'),
-    gsub('portals', 'Portals & travel', 'How to reach other dimensions and get back.')] },
-  { id: 'combat', name: 'Combat & Magic', icon: 'sword_2', subs: [
-    gsub('weapons', 'Weapons', 'Swords, axes, bows and how much damage they deal.'),
-    gsub('armour', 'Armour', 'Armour sets and how much they protect you.'),
-    gsub('enchanting', 'Enchanting', 'Every enchantment and how to get it.'),
-    gsub('effects', 'Status effects', 'Effects that help or harm you.')] },
-  { id: 'lore', name: 'Bosses & Lore', icon: 'bone', subs: [
-    gsub('bosses', 'Bosses', 'The great foes, how to summon them and what they leave behind.'),
-    gsub('story', 'Lore & story', 'The history of this world.'),
-    gsub('progress', 'Progress & achievements', 'Milestones on your journey.')] },
+  { id: 'start', name: 'Getting Started', icon: 'signpost', subs: [
+    gsub('controls', 'Controls', 'gamepad', 'Moving, looking, mining, placing and the buttons on screen.'),
+    gsub('basics', 'Survival basics', 'heart', 'Health, hunger, air and experience.'),
+    gsub('firstday', 'Your first day', 'sunrise', 'What to do before the first night falls.'),
+    gsub('modes', 'Game modes', 'sliders', 'Survival and creative, and the difficulty levels.')] },
+  { id: 'craft', name: 'Crafting', icon: 'anvil', subs: [
+    gsub('basics', 'Crafting basics', 'grid', 'The 2×2 backpack grid and the 3×3 workbench.'),
+    gsub('stations', 'Crafting stations', 'bench', 'Workbench, furnace, stonecutter, enchanting table and what each does.'),
+    gsub('smelting', 'Smelting', 'flame', 'Fuel, what can be smelted and what it turns into.'),
+    gsub('tiers', 'Tool & armour tiers', 'tiers', 'From wood to diamond: what each tier can mine and how long it lasts.')] },
+  { id: 'items', name: 'Items & Blocks', icon: 'cube', subs: [
+    gsub('building', 'Building blocks', 'bricks', 'Stone, wood, glass, slabs, stairs and colours.'),
+    gsub('ores', 'Ores & minerals', 'gem', 'Where each ore is found and what it is used for.'),
+    gsub('food', 'Food', 'apple', 'Every food, how much it fills you and how to cook it.'),
+    gsub('materials', 'Materials & drops', 'pouch', 'Things creatures and blocks drop, and what they make.')] },
+  { id: 'mobs', name: 'Creatures', icon: 'paw', subs: [
+    gsub('animals', 'Animals', 'pig', 'Peaceful creatures, where they live and what they drop.'),
+    gsub('monsters', 'Monsters', 'skull', 'Hostile creatures, when they appear and how to fight them.'),
+    gsub('water', 'Water life', 'fish', 'Squid, fish and anything else that swims.'),
+    gsub('taming', 'Taming & breeding', 'bone', 'Which creatures can be tamed or bred, and with what.')] },
+  { id: 'world', name: 'World', icon: 'globe', subs: [
+    gsub('biomes', 'Biomes', 'tree', 'Every biome, what grows there and what lives there.'),
+    gsub('weather', 'Weather', 'cloud', 'Rain, snow and thunderstorms.'),
+    gsub('daynight', 'Day & night', 'moon', 'The day cycle, sleeping and when monsters come out.'),
+    gsub('structures', 'Structures', 'tower', 'Places to discover out in the world.')] },
+  { id: 'dims', name: 'Dimensions', icon: 'portal', subs: [
+    gsub('overworld', 'Overworld', 'mountain', 'The world you start in.'),
+    gsub('portals', 'Portals & travel', 'arch', 'How to reach other dimensions and get back.')] },
+  { id: 'combat', name: 'Combat & Magic', icon: 'swords', subs: [
+    gsub('weapons', 'Weapons', 'sword', 'Swords, axes, bows and how much damage they deal.'),
+    gsub('armour', 'Armour', 'shield', 'Armour sets and how much they protect you.'),
+    gsub('enchanting', 'Enchanting', 'sparkle', 'Every enchantment and how to get it.'),
+    gsub('effects', 'Status effects', 'potion', 'Effects that help or harm you.')] },
+  { id: 'lore', name: 'Bosses & Lore', icon: 'crown', subs: [
+    gsub('bosses', 'Bosses', 'horns', 'The great foes, how to summon them and what they leave behind.'),
+    gsub('story', 'Lore & story', 'scroll', 'The history of this world.'),
+    gsub('progress', 'Progress & achievements', 'trophy', 'Milestones on your journey.')] },
 ];
 
 // ---- 02z_final.js
@@ -7351,9 +7375,8 @@ class UI {
     this.showBag = false;
     $('#pbag').addEventListener('click', () => { this.showBag = !this.showBag; this.renderInv(); });
     $('#psearch').addEventListener('input', e => { this.psearch = e.target.value.trim().toLowerCase(); this.renderPalette(); });
-    // the guide (inventory and full screen); in creative a switch picks the block list or the guide
-    this.bindGuide($('#guide')); this.bindGuide($('#guide-full')); this.creGuide = false;
-    $('#gswitch').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.creGuide = b.dataset.gw === '1'; $$('#gswitch button').forEach(x => x.classList.toggle('on', x === b)); this.renderInv(); });
+    // the guide: full screen, opened from the big button in the inventory (or its header in creative) and the pause menu
+    this.bindGuide();
     $('#palette').addEventListener('pointerup', e => {
       const s = e.target.closest('.slot'); if (!s) return;
       const id = +s.dataset.id;
@@ -7399,6 +7422,7 @@ class UI {
   open(name, size) {
     const g = this.g;
     if (['settings', 'help', 'guide'].includes(name)) this.ret = this.screen;
+    if (name === 'guide') this.retSize = this.screen === 'inv' ? this.gridSize : 2;
     if (this.screen === 'inv' || this.screen === 'chest' || this.screen === 'furnace' || this.screen === 'ench' || this.screen === 'cut') this.closeInv();
     if (name === 'inv') this.gridSize = size || 2;
     this.screen = name;
@@ -7412,7 +7436,7 @@ class UI {
     if (name === 'pause') { this.segSet('#p-mode', g.mode); this.segSet('#p-diff', g.difficulty); $$('#p-time button').forEach(x => x.classList.remove('on')); g.save(); }
     if (name === 'settings') this.syncSettings();
     if (name === 'inv') this.renderInv();
-    if (name === 'guide') this.renderGuide($('#guide-full'));
+    if (name === 'guide') this.renderGuide();
     if (name === 'furnace') this.renderFurnace();
     if (name === 'chest') this.renderChest();
     if (name === 'ench') this.renderEnch();
@@ -7422,7 +7446,8 @@ class UI {
   close() { this.open(null); }
   back() {
     const s = this.screen;
-    if (s === 'settings' || s === 'help' || s === 'guide') return this.open(this.ret || 'title');
+    if (s === 'guide') return this.open(this.ret || 'title', this.retSize);
+    if (s === 'settings' || s === 'help') return this.open(this.ret || 'title');
     if (s === 'pause' || s === 'inv' || s === 'chest' || s === 'furnace' || s === 'ench' || s === 'cut') return this.close();
     if (s === 'worlds' || s === 'new') return this.open('title');
   }
@@ -7791,10 +7816,8 @@ Object.assign(UI.prototype, {
     const rec = matchRecipe(this.cgrid.slice(0, size * size), size); this.cres = rec;
     $('#cresult').innerHTML = rec ? slotHTML({ id: rec.o, n: rec.n, dur: 0 }, 'data-c="cr" data-i="0"', 'res') : '<div class="slot" data-c="cr" data-i="0"></div>';
     $('#inv-title').textContent = creative ? 'Creative' : 'Inventory';
-    const guide = !creative || this.creGuide;
-    $('#gswitch').classList.toggle('hidden', !creative); $('#guide').classList.toggle('hidden', !guide);
-    $('#palette').classList.toggle('hidden', guide); $('#pbar').classList.toggle('hidden', guide);
-    if (guide && !$('#guide').childElementCount) this.renderGuide($('#guide'));
+    $('#guidebtn').classList.toggle('hidden', creative); $('#inv-guide').classList.toggle('hidden', !creative);
+    $('#palette').classList.toggle('hidden', !creative); $('#pbar').classList.toggle('hidden', !creative);
     $('.icol-r').classList.toggle('nobag', creative && !this.showBag); $('#pbag').classList.toggle('on', !!this.showBag);
     if (creative) {
       if (!$('#palette').childElementCount) this.renderPalette();
@@ -7951,36 +7974,98 @@ Object.assign(UI.prototype, {
 });
 
 // ---- 10d_ui_guide.js
-// ---------- the Guide (in the inventory where the recipe list was, and full screen from the pause menu) ----------
-// draws GUIDE from 02y_guide.js: section tabs, subsection chips, then the page (entry cards, or one entry opened)
-const guideIcon = key => { const id = B[key] !== undefined ? B[key] : I[key]; return id !== undefined ? iconStyle(id) : ''; };
+// ---------- the Guide: a big button in the inventory (and one in the pause menu) opens it full screen ----------
+// home (big section tiles) -> a section (topic tiles) -> a topic (its pages) -> one page; draws GUIDE from 02y_guide.js
+// icons: line drawings on a 24x24 grid, stroked in currentColor
+const GUIDE_ICONS = {
+  book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/><path d="M6 8.5c1.6-.1 3 .2 4 .8M6 11.5c1.6-.1 3 .2 4 .8M14 9.3c1-.6 2.4-.9 4-.8M14 12.3c1-.6 2.4-.9 4-.8"/>',
+  signpost: '<path d="M12 3v18M9 21h6"/><path d="M12 5h7l2 2.5-2 2.5h-7M12 12H5l-2 2.5L5 17h7"/>',
+  gamepad: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3.6a2.4 2.4 0 0 1-4.2 1.1L14.5 15h-5l-1.7 2.2a2.4 2.4 0 0 1-4.2-1.1L3 12.5A4 4 0 0 1 7 8z"/><path d="M7.5 10.5v3.5M5.75 12.25h3.5"/><circle cx="15.5" cy="11.2" r=".9"/><circle cx="17.6" cy="13.3" r=".9"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M7.6 10.2a2 2 0 0 1 1.7-1.9"/>',
+  sunrise: '<path d="M3 17.5h18M6.5 17.5a5.5 5.5 0 0 1 11 0M12 5v3M4.6 9.6l2 1.6M19.4 9.6l-2 1.6M8 21h8"/>',
+  sliders: '<path d="M5 4v9M5 17v3M12 4v3M12 11v9M19 4v7M19 15v5"/><circle cx="5" cy="15" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="19" cy="13" r="2"/>',
+  anvil: '<path d="M4 7.5h11c0 2.5 2 3.5 5 3.5v1.5h-4L14.5 15v3h2v2.5h-9V18h2v-3L6 12.5H4z"/>',
+  grid: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/>',
+  bench: '<path d="M3 9h18v3H3zM5 12v8M19 12v8M5 16.5h14"/><path d="M7.5 9V5.5h3.5V9"/><path d="M14.5 9l2.6-4.6M15.6 4l3 1.7"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-3.2 2.4-4.8 3.3-8 1.8 1.3 2.4 3 2.3 4.6 1-.6 1.7-1.7 1.9-3.1 2.5 2 5.5 4.7 5.5 6.5 0 3.4-2.6 6-6.5 6z"/><path d="M12 21c-1.6 0-2.7-1.1-2.7-2.6 0-1.7 1.6-2.7 2.7-4.4 1.1 1.7 2.7 2.7 2.7 4.4 0 1.5-1.1 2.6-2.7 2.6z"/>',
+  tiers: '<path d="M3.5 20.5h17"/><rect x="5" y="14.5" width="3.5" height="6" rx=".6"/><rect x="10.25" y="10.5" width="3.5" height="10" rx=".6"/><rect x="15.5" y="6.5" width="3.5" height="14" rx=".6"/><path d="M17.25 2.2l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.7-1.4.7.3-1.5-1.1-1 1.5-.2z"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  bricks: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19"/>',
+  gem: '<path d="M6.5 4h11l4 5L12 20.5 2.5 9zM2.5 9h19M9.5 4L8 9l4 11.5L16 9l-1.5-5"/>',
+  apple: '<path d="M12 7.6c-1.5-1-4.5-1.5-6.3.6C3.5 10.7 4.5 16 7 19c1.3 1.6 2.6 1.8 3.6 1.3.9-.4 1.9-.4 2.8 0 1 .5 2.3.3 3.6-1.3 2.5-3 3.5-8.3 1.3-10.9-1.8-2.1-4.8-1.6-6.3-.5z"/><path d="M12 7.6c0-2 .7-3.5 2-4.6"/><path d="M12.6 6.2c1.6.3 3.4-.3 4.2-2-1.7-.5-3.5.2-4.2 2z"/>',
+  pouch: '<path d="M9 7h6l-1.3-2.7c-.3-.6-.8-.8-1.7-.8s-1.4.2-1.7.8z"/><path d="M8.6 7.6C5.8 9.6 4 12.6 4 15.8 4 19 6 20.5 12 20.5s8-1.5 8-4.7c0-3.2-1.8-6.2-4.6-8.2"/><path d="M8.5 7.6h7"/><path d="M12 12v4M10 14h4"/>',
+  paw: '<path d="M12 12.4c-2.6 0-5.2 2.8-5.2 5.1 0 1.6 1.2 2.5 2.7 2.5 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.5 0 2.7-.9 2.7-2.5 0-2.3-2.6-5.1-5.2-5.1z"/><ellipse cx="5.6" cy="10.6" rx="1.7" ry="2.1"/><ellipse cx="9.4" cy="6.2" rx="1.7" ry="2.2"/><ellipse cx="14.6" cy="6.2" rx="1.7" ry="2.2"/><ellipse cx="18.4" cy="10.6" rx="1.7" ry="2.1"/>',
+  pig: '<rect x="4" y="5.5" width="16" height="14" rx="4.5"/><rect x="8.5" y="12" width="7" height="4.6" rx="1.8"/><path d="M10.7 14.3v.1M13.3 14.3v.1M8.3 9.6v.1M15.7 9.6v.1M5 7.2 3.4 3.8l4.2 1.9M19 7.2l1.6-3.4-4.2 1.9"/>',
+  skull: '<path d="M12 3.5c-4.4 0-7.5 3-7.5 7 0 2.4 1 4 2.5 5V19h2.3v-1.8h1.5V19h2.4v-1.8h1.5V19H17v-3.5c1.5-1 2.5-2.6 2.5-5 0-4-3.1-7-7.5-7z"/><circle cx="9" cy="11" r="1.8"/><circle cx="15" cy="11" r="1.8"/><path d="M12 13.4l-.9 1.8h1.8z"/>',
+  fish: '<path d="M17 12c-1.8-3.4-4.6-5.5-8-5.5S3.6 9 2.5 12c1.1 3 3.1 5.5 6.5 5.5s6.2-2.1 8-5.5zM17 12l4.5-4v8z"/><circle cx="6.6" cy="11" r=".8"/><path d="M10.2 9.4c.9 1.7.9 3.5 0 5.2"/>',
+  bone: '<path d="M8.4 10.6l5-5a2.3 2.3 0 1 1 3.9 1.1 2.3 2.3 0 1 1 1.1 3.9l-5 5a2.3 2.3 0 1 1-3.9-1.1 2.3 2.3 0 1 1-1.1-3.9z" transform="translate(-1.2 1.4)"/>',
+  tree: '<path d="M12 21v-5.5M8 21h8"/><path d="M12 15.5c-4 0-6.5-2.2-6.5-5 0-2 1.3-3.3 2.6-3.8C8.6 4.3 10.2 3 12 3s3.4 1.3 3.9 3.7c1.3.5 2.6 1.8 2.6 3.8 0 2.8-2.5 5-6.5 5z"/><path d="M12 15.5l-2.4-2.4M12 13.6l2.3-2"/>',
+  cloud: '<path d="M7 17h10a4 4 0 0 0 .6-8 5.6 5.6 0 0 0-10.8 1.1A3.5 3.5 0 0 0 7 17z"/><path d="M8.5 19.5l-.8 1.6M12.5 19.5l-.8 1.6M16.5 19.5l-.8 1.6"/>',
+  moon: '<path d="M18.5 15A7.5 7.5 0 1 1 9 5.5a6 6 0 0 0 9.5 9.5z"/><path d="M17 3.5v3M15.5 5h3M20.5 9v2M19.5 10h2"/>',
+  tower: '<path d="M6 9V4.5h2.4v2h2.4v-2h2.4v2h2.4v-2H18V9z"/><path d="M7 9v12h10V9M4.5 21h15"/><path d="M10.5 21v-3a1.5 1.5 0 0 1 3 0v3M12 11.5v2"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M5 7.5h14M5 16.5h14M12 3.5c2.5 2.6 3.6 5.5 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.5-3.6-8.5s1.1-5.9 3.6-8.5z"/>',
+  portal: '<path d="M5 21V9.5a7 7 0 0 1 14 0V21M3 21h18"/><path d="M12 14.2a1.3 1.3 0 1 1 1.3-1.3c0 1.7-1.4 2.8-3 2.8a3 3 0 0 1-3-3c0-2.6 2.2-4.3 4.7-4.3 2.9 0 4.6 2.3 4.6 4.8"/>',
+  mountain: '<path d="M2.5 19.5l6.5-11 3.5 5.5 2.5-3.5 6.5 9z"/><path d="M6.4 12.9l1.6 1.2 1.3-1 1.5 1.1"/>',
+  arch: '<path d="M4 21V10a8 8 0 0 1 16 0v11h-4V10a4 4 0 0 0-8 0v11z"/><path d="M12 2v4M6.3 4.3l2.9 2.9M17.7 4.3l-2.9 2.9M4 13.5h4M16 13.5h4M4 17.5h4M16 17.5h4"/>',
+  swords: '<path d="M4 4h2.6l8.2 8.2-2.6 2.6L4 6.6zM20 4h-2.6l-8.2 8.2 2.6 2.6L20 6.6z"/><path d="M11.4 17.2l5.8-5.8M6.8 11.4l5.8 5.8M15.6 15.6l3.6 3.6M8.4 15.6l-3.6 3.6"/>',
+  sword: '<path d="M20 4v3.2l-9 9L7.8 13l9-9z"/><path d="M5.6 12.4l6 6M8.6 15.4L4.5 19.5"/><circle cx="4" cy="20" r=".9"/>',
+  shield: '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8-7.5 9.5-4.3-1.5-7.5-4.8-7.5-9.5V6z"/><path d="M8.5 10.5l3.5 3 3.5-3M8.5 14.5l3.5 3 3.5-3"/>',
+  sparkle: '<path d="M10.5 2.5c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z"/><path d="M18 15c.25 1.6.9 2.25 2.5 2.5-1.6.25-2.25.9-2.5 2.5-.25-1.6-.9-2.25-2.5-2.5 1.6-.25 2.25-.9 2.5-2.5z"/>',
+  potion: '<path d="M9.5 3h5M10.5 3v5.2L5.6 16.5A3 3 0 0 0 8.2 21h7.6a3 3 0 0 0 2.6-4.5L13.5 8.2V3"/><path d="M7.6 13.6h8.8"/><circle cx="10.8" cy="17" r=".9"/><circle cx="13.8" cy="15.9" r=".6"/>',
+  crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5.6 15.5h12.8"/><circle cx="12" cy="12.3" r="1"/>',
+  horns: '<path d="M7.2 8.4C4.6 7.6 3.1 5.3 3.4 2.7c1.4 1.9 3.1 2.6 5 2.6M16.8 8.4c2.6-.8 4.1-3.1 3.8-5.7-1.4 1.9-3.1 2.6-5 2.6"/><path d="M12 6c-3.6 0-6 2.5-6 5.7 0 1.9.8 3.2 2 4V20h8v-4.3c1.2-.8 2-2.1 2-4C18 8.5 15.6 6 12 6z"/><path d="M8.6 11.2l2.4 1.1M15.4 11.2L13 12.3M10.5 20v-1.8M13.5 20v-1.8"/>',
+  scroll: '<path d="M5 6.5a2 2 0 0 1 2-2h12a2 2 0 0 0-2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 0 2-2z"/><path d="M10 9h4.5M10 12h4.5M10 15h3"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4.2M16 6h3a3 3 0 0 1-3 4.2"/><path d="M12 13v3.5M8.5 20.5h7l-.8-4H9.3z"/>',
+};
 const gesc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const gsvg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GUIDE_ICONS[name] || GUIDE_ICONS.book}</svg>`;
+// a badge: a guide icon, or (for a block/item key) the item's own icon
+const gbadge = (icon, size) => {
+  if (GUIDE_ICONS[icon]) return `<span class="gbadge ${size || ''}">${gsvg(icon)}</span>`;
+  const id = B[icon] !== undefined ? B[icon] : I[icon];
+  return `<span class="gbadge ${size || ''}">${id !== undefined ? `<i style="${iconStyle(id)}"></i>` : gsvg('book')}</span>`;
+};
 Object.assign(UI.prototype, {
-  guideState() { return this.gs || (this.gs = { s: 0, u: 0, e: -1 }); },
-  renderGuide(root) {
-    const st = this.guideState(), S = GUIDE[st.s] || GUIDE[0], U = S.subs[st.u] || S.subs[0], E = st.e >= 0 ? U.entries[st.e] : null;
-    const keep = root.querySelector('.gsecs'), sl = keep ? keep.scrollLeft : 0, stp = keep ? keep.scrollTop : 0;
-    const tabs = GUIDE.map((s, i) => `<button class="gsec${i === st.s ? ' on' : ''}" data-gs="${i}"><i style="${guideIcon(s.icon)}"></i><span>${gesc(s.name)}</span></button>`).join('');
-    const subs = S.subs.map((u, i) => `<button class="${i === st.u ? 'on' : ''}" data-gu="${i}">${gesc(u.name)}</button>`).join('');
-    let page;
-    if (E) page = `<div class="gentry"><button class="gback" data-ge="-1">&#8249; ${gesc(U.name)}</button>
-      <div class="ghead"><i style="${guideIcon(E.icon)}"></i><h3>${gesc(E.name)}</h3></div>
+  guideState() { return this.gs || (this.gs = { s: -1, u: -1, e: -1 }); },
+  renderGuide() {
+    const root = $('#guide-full'), st = this.guideState();
+    const S = GUIDE[st.s], U = S && S.subs[st.u], E = U && st.e >= 0 ? U.entries[st.e] : null;
+    if (!S) st.s = st.u = st.e = -1; else if (!U) st.u = st.e = -1; else if (!E) st.e = -1;
+    const pages = s => s.subs.reduce((n, u) => n + u.entries.length, 0);
+    let html;
+    if (!S) html = `<div class="ghome"><p class="gintro">Everything about this world in one place. Pick a section.</p><div class="gtiles">${GUIDE.map((s, i) =>
+      `<button class="gtile" data-gs="${i}">${gbadge(s.icon, 'big')}<b>${gesc(s.name)}</b><span>${s.subs.map(u => gesc(u.name)).join(' · ')}</span></button>`).join('')}</div></div>`;
+    else if (!U) html = `<div class="ghero">${gbadge(S.icon, 'huge')}<div><h3>${gesc(S.name)}</h3><p>${S.subs.length} topics${pages(S) ? ` · ${pages(S)} pages` : ''}</p></div></div>
+      <div class="gtopics">${S.subs.map((u, i) => `<button class="gtopic" data-gu="${i}">${gbadge(u.icon, 'big')}<span class="gtx"><b>${gesc(u.name)}</b><span>${gesc(u.blurb || '')}</span></span><em class="${u.entries.length ? '' : 'soon'}">${u.entries.length ? u.entries.length + (u.entries.length > 1 ? ' pages' : ' page') : 'Soon'}</em></button>`).join('')}</div>`;
+    else if (!E) html = `<div class="ghero">${gbadge(U.icon, 'huge')}<div><h3>${gesc(U.name)}</h3><p>${gesc(U.blurb || '')}</p></div></div>${U.entries.length
+      ? `<div class="gcards">${U.entries.map((e, i) => `<button class="gcard" data-ge="${i}">${gbadge(e.icon, 'big')}<span>${gesc(e.name)}</span></button>`).join('')}</div>`
+      : `<div class="gempty">${gsvg(U.icon)}<b>Nothing written here yet</b><span>Pages for this part of the guide are on their way.</span></div>`}`;
+    else html = `<div class="ghero">${gbadge(E.icon, 'huge')}<div><h3>${gesc(E.name)}</h3><p>${gesc(U.name)}</p></div></div><div class="gentry">
       ${(E.text || []).map(t => `<p>${gesc(t)}</p>`).join('')}
       ${E.facts && E.facts.length ? `<table class="gfacts">${E.facts.map(([a, b]) => `<tr><th>${gesc(a)}</th><td>${gesc(b)}</td></tr>`).join('')}</table>` : ''}</div>`;
-    else page = `<div class="gpage"><h3>${gesc(U.name)}</h3><p class="gblurb">${gesc(U.blurb || '')}</p>${U.entries.length
-      ? `<div class="gcards">${U.entries.map((e, i) => `<button class="gcard" data-ge="${i}"><i style="${guideIcon(e.icon)}"></i><span>${gesc(e.name)}</span></button>`).join('')}</div>`
-      : '<div class="gempty"><b>Nothing written here yet</b><span>Pages for this part of the guide are on their way.</span></div>'}</div>`;
-    root.innerHTML = `<div class="gsecs">${tabs}</div><div class="gmain"><div class="tabs gsubs">${subs}</div>${page}</div>`;
-    const ns = root.querySelector('.gsecs'); ns.scrollLeft = sl; ns.scrollTop = stp;
+    root.innerHTML = `<div class="gview">${html}</div>`; root.scrollTop = 0;
+    const cr = [`<button data-gnav="home"${S ? '' : ' class="on"'}>Guide</button>`];
+    if (S) cr.push(`<button data-gnav="s"${U ? '' : ' class="on"'}>${gesc(S.name)}</button>`);
+    if (U) cr.push(`<button data-gnav="u"${E ? '' : ' class="on"'}>${gesc(U.name)}</button>`);
+    if (E) cr.push(`<button class="on">${gesc(E.name)}</button>`);
+    $('#gcrumbs').innerHTML = cr.join('<i>&#8250;</i>');
+    $('#gback').classList.toggle('hidden', !S);
   },
-  bindGuide(root) {
-    root.addEventListener('click', e => {
-      const b = e.target.closest('[data-gs],[data-gu],[data-ge]'); if (!b) return;
-      const st = this.guideState();
-      if (b.dataset.gs !== undefined) { st.s = +b.dataset.gs; st.u = 0; st.e = -1; }
-      else if (b.dataset.gu !== undefined) { st.u = +b.dataset.gu; st.e = -1; }
-      else st.e = +b.dataset.ge;
-      this.renderGuide(root);
+  guideBack() { const st = this.guideState(); if (st.e >= 0) st.e = -1; else if (st.u >= 0) st.u = -1; else st.s = -1; this.renderGuide(); },
+  bindGuide() {
+    $('#guidebtn .gbadge').innerHTML = gsvg('book');
+    $('#guidebtn .gminis').innerHTML = GUIDE.map(s => gsvg(s.icon)).join('');
+    $('#scr-guide').addEventListener('click', e => {
+      const b = e.target.closest('[data-gs],[data-gu],[data-ge],[data-gnav]'); if (!b) return;
+      const st = this.guideState(), d = b.dataset; sfx('click');
+      if (d.gs !== undefined) { st.s = +d.gs; st.u = st.e = -1; }
+      else if (d.gu !== undefined) { st.u = +d.gu; st.e = -1; }
+      else if (d.ge !== undefined) st.e = +d.ge;
+      else if (d.gnav === 'back') return this.guideBack();
+      else if (d.gnav === 'home') st.s = st.u = st.e = -1;
+      else if (d.gnav === 's') st.u = st.e = -1;
+      else if (d.gnav === 'u') st.e = -1;
+      this.renderGuide();
     });
   },
 });
