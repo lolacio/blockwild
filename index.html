@@ -290,6 +290,20 @@ body.creative #xpbar{visibility:hidden}
 /* hotbar without its outer bar; slot insides a soft graphite instead of black */
 #hotbar{background:none;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
 :is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot,#palette .slot,#hotbar .slot,#hotbar .slot.sel{background:linear-gradient(160deg,rgba(58,62,74,.88),rgba(34,37,46,.92))}
+/* compass bar: centred, below the top edge of the screen */
+#compass{position:absolute;left:50%;top:calc(var(--sat) + 3.4rem);transform:translateX(-50%);width:min(22rem,62vw);height:2.5rem;overflow:hidden;background:linear-gradient(180deg,rgba(46,49,58,.74),rgba(26,28,34,.8));border:1px solid rgba(255,255,255,.14);border-radius:.6rem;box-shadow:0 6px 18px rgba(0,0,0,.35);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+#cmp-strip{position:absolute;left:0;top:0;height:1.4rem;width:400%;will-change:transform}
+#cmp-strip i{position:absolute;top:.35rem;width:2px;height:.45rem;margin-left:-1px;background:rgba(255,255,255,.42)}
+#cmp-strip i.m{top:.25rem;height:.7rem;background:rgba(255,255,255,.7)}
+#cmp-strip b{position:absolute;top:.1rem;transform:translateX(-50%);font-weight:800;font-size:1rem;line-height:1.2;color:#e8e9ee;text-shadow:0 1px 2px #000}
+#cmp-strip b.n{color:var(--accent)}
+#cmp-mid{position:absolute;left:50%;top:0;height:1.25rem;width:2px;margin-left:-1px;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+#cmp-marks{position:absolute;left:0;right:0;bottom:0;height:1.1rem}
+#cmp-marks .mk{position:absolute;bottom:.12rem;transform:translateX(-50%);display:flex;align-items:center;gap:.22rem;white-space:nowrap}
+#cmp-marks .mk span{width:.5rem;height:.5rem;transform:rotate(45deg);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+#cmp-marks .mk em{font-style:normal;font-size:.62rem;font-weight:700;color:var(--ink);text-shadow:0 1px 2px #000}
+#cmp-marks .mk.edge{opacity:.55}
+#cmp-deg{position:absolute;left:50%;top:calc(var(--sat) + 6rem);transform:translateX(-50%);font-size:.72rem;font-weight:700;color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
@@ -306,6 +320,7 @@ body.creative #xpbar{visibility:hidden}
     <button class="hbtn" id="b-inv" aria-label="Inventory"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg></button>
     <button class="hbtn" id="b-cam" aria-label="Camera view"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
+  <div id="compass" class="hidden"><div id="cmp-strip"></div><div id="cmp-mid"></div><div id="cmp-marks"></div></div><div id="cmp-deg" class="hidden"></div>
   <div id="info"></div>
   <div id="cross"></div>
   <div id="tbtns">
@@ -5651,7 +5666,7 @@ class Mob {
     if (eating) this.headPitch = lerp(this.headPitch, -0.9, Math.min(1, dt * 8));
     // monsters burn in daylight
     const inWater = inBlock(w, this, b => BLOCKS[b].fluid);
-    if (T.burns && !inWater && g.daylight > 0.6 && this.y + 1.6 > w.topY(Math.floor(this.x), Math.floor(this.z))) {
+    if (T.burns && !inWater && g.daylight > 0.6 && g.weather.wet < 0.5 && this.y + 1.6 > w.topY(Math.floor(this.x), Math.floor(this.z))) {
       this.ambient -= dt;
       if (this.ambient < 0) { this.ambient = 1; this.damage(g, 1, this.x, this.z, 'sun'); for (let i = 0; i < 3; i++) g.particle(this.x, this.y + 1.8, this.z, TILE.lava, 0.4); }
     }
@@ -6241,7 +6256,7 @@ Object.assign(Player.prototype, {
     if (!s || s.id !== I.fishing_rod || !this.alive || Math.hypot(r.x - this.x, r.z - this.z) > 18) { this.rod = null; return; }
     r.age += dt;
     if (!r.bite) {
-      r.wait -= dt;
+      r.wait -= dt * (g.weather.wet > 0.5 ? 1.25 : 1);   // fish bite sooner in the rain
       if (r.wait <= 0) { r.bite = true; r.biteT = 1.15; sfx('splash'); for (let i = 0; i < 8; i++) g.particle(r.x + (Math.random() - 0.5) * 0.3, r.y + 0.05, r.z + (Math.random() - 0.5) * 0.3, TILE.snow, 0.4); }
     } else {
       r.biteT -= dt;
@@ -6519,6 +6534,7 @@ function initInput(game) {
       if (/^Digit[1-9]$/.test(k)) { game.player.sel = +k.slice(5) - 1; game.ui.hotbarDirty = true; }
       if (k === 'KeyQ') game.dropHeld(e.ctrlKey);
       if (k === 'KeyV' || k === 'F5') { game.cycleCam(); e.preventDefault(); }
+      if (k === 'KeyC') game.settings.compass = !game.settings.compass;
       if (k === 'F3') { game.settings.coords = !game.settings.coords; e.preventDefault(); }
     }
     INP.keys.add(k);
@@ -6568,6 +6584,7 @@ const SETTINGS_DEF = [
   { k: 'autojump', label: 'Auto-jump', type: 'toggle' },
   { k: 'bob', label: 'View bobbing', type: 'toggle' },
   { k: 'coords', label: 'Show position and FPS', type: 'toggle' },
+  { k: 'compass', label: 'Show compass', type: 'toggle' },
   { k: 'lefty', label: 'Left-handed touch controls', type: 'toggle' },
   { k: 'gui', label: 'Interface size', type: 'seg', opts: [['Small', 0.85], ['Normal', 1], ['Large', 1.15]] },
   { k: 'vol', label: 'Sound volume', type: 'range', min: 0, max: 100, step: 5, fmt: v => v + '%' },
@@ -6859,6 +6876,7 @@ class UI {
       $('#t-up').classList.toggle('hidden', !p.flying); $('#t-down').classList.toggle('hidden', !p.flying);
       $('#t-sneak').classList.toggle('hidden', p.flying); $('#t-sprint').classList.toggle('hidden', p.flying);
     }
+    this.compassTick(g, p);
     this.infoT = (this.infoT || 0) - dt;
     if (g.settings.coords && this.infoT <= 0) {
       this.infoT = 0.25;
@@ -6867,6 +6885,49 @@ class UI {
       $('#info').textContent = `${g.fps} fps · slowest ${Math.round(Math.max(PERF.worst, PERF.worstLast))} ms\nX ${Math.floor(p.x)}  Y ${Math.floor(p.y)}  Z ${Math.floor(p.z)}\n${BIOME_NAMES[ci.b]}\nDay ${day}, ${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
     } else if (!g.settings.coords && this.sig.info !== 0) { $('#info').textContent = ''; this.sig.info = 0; }
     if (g.settings.coords) this.sig.info = 1;
+  }
+  // ---- the compass bar: a strip of ticks slid sideways with your heading (north = -z), markers at their bearings ----
+  // mods add markers by pushing {x, z, color, label} onto game.compassMarks
+  compassTick(g, p) {
+    const on = !!g.settings.compass && !g.titleMode;
+    if (this.sig.cmpOn !== on) { this.sig.cmpOn = on; $('#compass').classList.toggle('hidden', !on); $('#cmp-deg').classList.toggle('hidden', !on); }
+    if (g.titleMode || !g.world) rainSound(0, false);
+    if (!on) return;
+    if (!this.cmpBuilt) {
+      let h = '';
+      for (let d = -360; d <= 360; d += 15) {
+        const a = ((d % 360) + 360) % 360, left = ((d + 360) / 7.2).toFixed(3);
+        h += a % 90 === 0 ? `<b style="left:${left}%"${a === 0 ? ' class="n"' : ''}>${'NESW'[a / 90]}</b>` : `<i style="left:${left}%"${a % 45 === 0 ? ' class="m"' : ''}></i>`;
+      }
+      $('#cmp-strip').innerHTML = h; this.cmpBuilt = true; this.cmpEls = [];
+    }
+    let head = (-p.yaw * 180 / Math.PI) % 360; if (head < 0) head += 360;
+    const hr = Math.round(head * 2) / 2;
+    if (this.sig.cmpH !== hr) {
+      this.sig.cmpH = hr;
+      const hh = hr >= 180 ? hr - 360 : hr;
+      $('#cmp-strip').style.transform = `translateX(${(12.5 - (hh + 360) / 7.2).toFixed(3)}%)`;
+      $('#cmp-deg').textContent = Math.round(hr) % 360 + '° ' + ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(hr / 45) % 8];
+    }
+    // the spawn (or your bed) is always marked; found once per world, refreshed now and then
+    this.cmpT = (this.cmpT || 0) - 1 / 60;
+    if (!this.cmpSpawn || this.cmpSpawn.w !== g.world || this.cmpT <= 0) {
+      this.cmpT = 2;
+      if (!this.cmpSpawn || this.cmpSpawn.w !== g.world) { const sp = g.world.findSpawn(); this.cmpSpawn = { w: g.world, wx: sp[0], wz: sp[2], x: 0, z: 0, color: '#efba74', label: '' }; }
+      const s = this.cmpSpawn, bed = p.spawn;
+      s.x = bed ? bed[0] : s.wx; s.z = bed ? bed[2] : s.wz; s.label = bed ? 'Bed' : 'Spawn';
+    }
+    const marks = g.compassMarks, n = 1 + marks.length, els = this.cmpEls, box = $('#cmp-marks');
+    while (els.length < n) { const e = document.createElement('div'); e.className = 'mk'; e.innerHTML = '<span></span><em></em>'; box.appendChild(e); els.push({ e, col: '', left: '', txt: '' }); }
+    while (els.length > n) els.pop().e.remove();
+    for (let i = 0; i < n; i++) {
+      const m = i ? marks[i - 1] : this.cmpSpawn, o = els[i], dx = m.x - p.x, dz = m.z - p.z;
+      let rel = Math.atan2(dx, -dz) * 180 / Math.PI - head; rel = ((rel + 540) % 360) - 180;
+      const left = (50 + clamp(rel, -88, 88) / 1.8).toFixed(1) + '%', txt = (m.label ? m.label + ' ' : '') + Math.round(Math.hypot(dx, dz)) + 'm', col = m.color || '#efba74';
+      if (o.left !== left) { o.left = left; o.e.style.left = left; o.e.classList.toggle('edge', Math.abs(rel) > 88); }
+      if (o.txt !== txt) { o.txt = txt; o.e.lastChild.textContent = txt; }
+      if (o.col !== col) { o.col = col; o.e.firstChild.style.background = col; }
+    }
   }
 }
 
@@ -7215,6 +7276,30 @@ function audioUnlock() {
   }
   if (AC && AC.state === 'suspended') AC.resume();
 }
+// rain: one looping hiss whose level follows the weather (muffled under a roof); thunder: a long low rumble
+let RAIN = null;
+function rainSound(level, roof) {
+  if (!AC) return;
+  if (!RAIN) {
+    if (level <= 0) return;
+    const s = AC.createBufferSource(); s.buffer = NOISE; s.loop = true;
+    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3200;
+    const h = AC.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 400;
+    const g = AC.createGain(); g.gain.value = 0;
+    s.connect(h); h.connect(f); f.connect(g); g.connect(SFXG); s.start();
+    RAIN = { s, f, g, lv: -1, roof: null };
+  }
+  const lv = Math.round(level * 40) / 40;
+  if (lv !== RAIN.lv) { RAIN.lv = lv; RAIN.g.gain.setTargetAtTime(lv * 0.16, AC.currentTime, 0.4); }
+  if (roof !== RAIN.roof) { RAIN.roof = roof; RAIN.f.frequency.setTargetAtTime(roof ? 700 : 3200, AC.currentTime, 0.3); }
+}
+function thunderSound(dist) {
+  if (!AC) return;
+  const k = clamp(1 - dist / 60, 0.25, 1);
+  nz(0.35, 900, 0.6, 0.35 * k, 'lowpass');            // the crack
+  nz(3.2, 140, 0.7, 0.55 * k, 'lowpass', 0.08);       // the roll
+  nz(2.4, 90, 0.9, 0.4 * k, 'lowpass', 0.6);
+}
 function setVolume(v, music) { VOL = v; MUSIC_ON = music; if (MASTER) MASTER.gain.value = v; }
 function nz(dur, freq, q, gain, type = 'bandpass', at = 0) {
   if (!AC) return;
@@ -7371,7 +7456,7 @@ const Store = {
     this.lsSet('bw.meta', (this.lsGet('bw.meta') || []).filter(m => m.id !== id));
   },
 };
-const SETTINGS_DEFAULT = { dist: 6, fov: 75, sens: 5, quality: 1, fx: 2, bright: 40, autojump: true, bob: true, coords: false, lefty: false, gui: 1, vol: 70, music: true };
+const SETTINGS_DEFAULT = { dist: 6, fov: 75, sens: 5, quality: 1, fx: 2, bright: 40, autojump: true, bob: true, coords: false, compass: true, lefty: false, gui: 1, vol: 70, music: true };
 function loadSettings() {
   const s = Object.assign({}, SETTINGS_DEFAULT);
   try { Object.assign(s, JSON.parse(localStorage.getItem('bw.settings') || '{}')); } catch (e) { }
@@ -7384,7 +7469,8 @@ function saveSettings(s) { try { localStorage.setItem('bw.settings', JSON.string
 class Game {
   constructor() {
     this.settings = loadSettings();
-    this.world = null; this.player = new Player(); this.mobs = []; this.items = []; this.arrows = []; this.orbs = []; this.parts = new Particles();
+    this.world = null; this.player = new Player(); this.mobs = []; this.items = []; this.arrows = []; this.orbs = []; this.parts = new Particles(); this.weather = new Weather();
+    this.compassMarks = [];   // {x, z, color, label}: mods push their own markers here
     this.mode = 0; this.difficulty = 2; this.time = 1000; this.totalTime = 1000; this.daylight = 1;
     this.titleMode = true; this.camMode = 0; this.fps = 60; this.stats = { mined: 0, kills: 0 }; this.worldId = null;
     this.worldName = ''; this.worldCount = 0; this.tickAcc = 0; this.spawnT = 0; this.saveT = 0; this.unloadT = 0;
@@ -7417,7 +7503,7 @@ class Game {
   // ---- worlds ----
   setupWorld(seed, generation = 4) {
     if (this.world) for (const c of this.world.chunks.values()) freeChunk(c);
-    this.world = new World(seed, generation);
+    this.world = new World(seed, generation); this.weather = new Weather();
     this.world.onBreak = (x, y, z, id, m) => { if (this.mode === 0) this.dropsFor(id, m, x, y, z); };
     this.mobs = []; this.items = []; this.arrows = []; this.orbs = []; this.parts.list = [];
   }
@@ -7488,7 +7574,7 @@ class Game {
     if (!d) { this.toast('Could not load that world'); return; }
     this.titleMode = false; this.worldId = d.id; this.worldName = d.name;
     this.setupWorld(d.seed, d.generation || 1);
-    this.world.loadEdits(d.edits || {});
+    this.world.loadEdits(d.edits || {}); this.weather.load(d.weather);
     for (const [k, v] of d.chests || []) this.world.chests.set(k, v);
     for (const [k, v] of d.furnaces || []) this.world.furnaces.set(k, v);
     for (const o of d.mobs || []) if (MOBS[o.t]) { const { t, ...rest } = o; this.mobs.push(new Mob(t, o.x, o.y, o.z, rest)); }
@@ -7514,7 +7600,7 @@ class Game {
     const p = this.player;
     const data = {
       id: this.worldId, name: this.worldName, seed: this.world.seed, generation: this.world.generation, mode: this.mode, difficulty: this.difficulty, time: this.time, totalTime: this.totalTime,
-      stats: this.stats, edits: this.world.serializeEdits(), chests: [...this.world.chests], furnaces: [...this.world.furnaces],
+      weather: this.weather.save(), stats: this.stats, edits: this.world.serializeEdits(), chests: [...this.world.chests], furnaces: [...this.world.furnaces],
       player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, sat: p.sat, air: p.air, xp: p.xp || 0, enchSeed: p.enchSeed, inv: p.inv, armor: p.armor, sel: p.sel, spawn: p.spawn, flying: p.flying },
     };
     // animals (and tame wolves) are kept with the world, like in the original; monsters are not
@@ -7681,6 +7767,7 @@ class Game {
           if (this.items.length > 300) this.items.splice(0, this.items.length - 300);
           this.enchGlyphs(dt);
           this.parts.update(dt, this.world);
+          this.weather.update(dt, this);
           this.time += dt * 20; this.totalTime += dt * 20;
           if (this.time >= 24000) this.time -= 24000;
           this.spawnT -= dt; if (this.spawnT <= 0) { this.spawnT = 1; this.spawnMobs(); }
@@ -7742,8 +7829,19 @@ Object.assign(Game.prototype, {
     let grade = mix3([0.82, 0.92, 1.12], [1, 1, 1], day);
     grade = mix3(grade, [1.06, 0.97, 0.86], glow * 0.8 * smooth(-0.1, 0.05, sy));
     this.daylight = day;
-    return { sun, zen, hor, sky, cloud, night: 1 - day, glow, time: performance.now() / 1000, Ldir, Lcol, ang: a, shadow: sy > -0.005,
-      cover: 0.49 + 0.06 * Math.sin(this.totalTime * 0.00008), grade, warm };
+    // weather: rain greys and darkens the sky and dims the sun; a lightning flash lights everything for a moment
+    const W = this.weather, wet = W && !this.titleMode ? W.wet : 0, fl = W && !this.titleMode ? W.flash : 0;
+    let cover = 0.49 + 0.06 * Math.sin(this.totalTime * 0.00008);
+    if (wet > 0) {
+      const grey = (c, k) => { const L = (c[0] + c[1] + c[2]) / 3 * k; return mix3(c, [L, L, L * 1.06], wet * 0.8); };
+      zen = grey(zen, 0.55); hor = grey(hor, 0.62); sky = grey(sky, 0.7);
+      for (let i = 0; i < 3; i++) Lcol[i] *= 1 - 0.45 * wet;
+      cover = Math.min(0.97, cover + 0.42 * wet);
+    }
+    if (fl > 0) for (let i = 0; i < 3; i++) { Lcol[i] += fl * 1.4; sky[i] += fl * 0.9; zen[i] += fl * 0.5; hor[i] += fl * 0.5; }
+    const cloudW = wet > 0 ? mix3(cloud, [cloud[0] * 0.55, cloud[1] * 0.56, cloud[2] * 0.6], wet) : cloud;
+    return { sun, zen, hor, sky, cloud: cloudW, night: 1 - day, glow, time: performance.now() / 1000, Ldir, Lcol, ang: a, shadow: sy > -0.005,
+      cover, grade, warm, wet };
   },
   // ---- render ----
   render() {
@@ -7857,6 +7955,7 @@ Object.assign(Game.prototype, {
       gl.uniform1f(progEnt.u.u_layer, -1); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND);
     }
     this.parts.draw(this.world, yaw, pitch);
+    if (!this.titleMode) this.weather.draw(this, yaw, pitch);
     drawWater(vis, CAM);
     const t = this.target;
     if (t && !t.mob && !this.titleMode) drawOutline(t.x, t.y, t.z, selBox(t.id, this.world.getM(t.x, t.y, t.z), this.world, t.x, t.y, t.z), CAM);
@@ -8116,6 +8215,146 @@ Object.assign(Game.prototype, {
     }
   },
 });
+
+// ---- 13d_weather.js
+// ---------- weather: clear spells, rain (snow in cold biomes, nothing in the dunes), thunderstorms with lightning ----------
+// wet (0..1) eases in and out and darkens the sky in env(); drops live in a fixed pool around the camera and are written
+// straight into float buffers, so a storm makes no garbage
+const WX_N = 1700, WX_R = 15;
+const WX_DRY = 5, WX_SNOWY = [6, 7, 9];   // Dunes / Frost Taiga, Peaks, Alpine Grove
+class Weather {
+  constructor() {
+    this.state = 'clear'; this.timer = 600 + Math.random() * 900; this.wet = 0; this.storm = 0; this.flash = 0;
+    this.strikeT = 8; this.boltT = 0; this.bolt = new Float32Array(3 * 14); this.thunder = [];
+    this.X = new Float32Array(WX_N); this.Y = new Float32Array(WX_N); this.Z = new Float32Array(WX_N);
+    this.S = new Float32Array(WX_N); this.K = new Uint8Array(WX_N); this.ph = new Float32Array(WX_N);
+    this.rainV = new Float32Array(WX_N * 36); this.snowV = new Float32Array(WX_N * 36); this.init = false;
+    this.here = 1; this.roof = false;
+  }
+  set(s, secs) {
+    this.state = s;
+    this.timer = secs || (s === 'clear' ? 600 + Math.random() * 900 : 300 + Math.random() * 420);
+  }
+  save() { return { s: this.state, t: this.timer }; }
+  load(o) {
+    if (!o || !o.s) return;
+    this.state = o.s; this.timer = o.t || 300;
+    this.wet = o.s === 'clear' ? 0 : 1; this.storm = o.s === 'thunder' ? 1 : 0;
+  }
+  // 0 = nothing falls here, 1 = rain, 2 = snow
+  kind(w, x, z) {
+    const c = w.chunk(x >> 4, z >> 4); if (!c) return 0;
+    const b = c.biome[((z & 15) << 4) | (x & 15)];
+    return b === WX_DRY ? 0 : WX_SNOWY.includes(b) ? 2 : 1;
+  }
+  respawn(i, w, cx, cy, cz, top) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * WX_R;
+    const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, k = this.kind(w, Math.floor(x), Math.floor(z));
+    this.X[i] = x; this.Z[i] = z; this.K[i] = k; this.ph[i] = Math.random() * 6.28;
+    this.Y[i] = top ? cy + 5 + Math.random() * 8 : cy - 8 + Math.random() * 21;
+    this.S[i] = k === 2 ? 1.3 + Math.random() * 0.9 : 13 + Math.random() * 5;
+  }
+  update(dt, g) {
+    const w = g.world, p = g.player;
+    this.timer -= dt;
+    if (this.timer <= 0) {
+      if (this.state === 'clear') this.set(Math.random() < 0.34 ? 'thunder' : 'rain');
+      else this.set('clear');
+    }
+    const want = this.state === 'clear' ? 0 : 1, wantS = this.state === 'thunder' ? 1 : 0;
+    this.wet += clamp(want - this.wet, -dt / 10, dt / 10);
+    this.storm += clamp(wantS - this.storm, -dt / 10, dt / 10);
+    this.flash = Math.max(0, this.flash - dt * 3.5);
+    if (this.boltT > 0) this.boltT -= dt;
+    const px = Math.floor(p.x), pz = Math.floor(p.z);
+    this.here = this.kind(w, px, pz);
+    this.roof = w.topY(px, pz) > p.eye;
+    // lightning: a strike somewhere around you every few seconds while it storms
+    if (this.storm > 0.6) {
+      this.strikeT -= dt;
+      if (this.strikeT <= 0) { this.strikeT = 6 + Math.random() * 14; this.strike(g); }
+    }
+    for (const t of this.thunder) t.t -= dt;
+    while (this.thunder.length && this.thunder[0].t <= 0) { const t = this.thunder.shift(); thunderSound(t.d); }
+    rainSound(this.here === 1 ? this.wet * (this.storm > 0.5 ? 1 : 0.75) : 0, this.roof);
+    // the drops
+    if (this.wet <= 0.01) return;
+    const cx = CAM.cx, cy = CAM.cy, cz = CAM.cz;
+    if (!this.init) { this.init = true; for (let i = 0; i < WX_N; i++) this.respawn(i, w, cx, cy, cz, false); }
+    const X = this.X, Y = this.Y, Z = this.Z, S = this.S, K = this.K;
+    for (let i = 0; i < WX_N; i++) {
+      Y[i] -= S[i] * dt;
+      if (K[i] === 2) X[i] += Math.sin(this.ph[i] + Y[i] * 0.9) * dt * 0.4;
+      const ix = Math.floor(X[i]), iz = Math.floor(Z[i]), ground = w.topY(ix, iz) + 1;
+      const far = Math.abs(X[i] - cx) > WX_R + 2 || Math.abs(Z[i] - cz) > WX_R + 2;
+      if (Y[i] < ground || Y[i] < cy - 12 || far) {
+        if (!far && K[i] === 1 && Y[i] < ground && Y[i] > ground - 1 && Math.random() < 0.12 && g.parts.list.length < 400)
+          g.parts.add(X[i], ground + 0.05, Z[i], TILE.water || TILE.snow, 0.12, 0.25);
+        this.respawn(i, w, cx, cy, cz, !far);
+      }
+    }
+  }
+  strike(g) {
+    const p = g.player, a = Math.random() * Math.PI * 2, d = 10 + Math.random() * 32;
+    const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = g.world.topY(Math.floor(x), Math.floor(z)) + 1;
+    const B = this.bolt; let bx = x, bz = z;
+    for (let i = 0; i < 14; i++) {   // a jagged line from high in the clouds down to the strike point
+      const t = i / 13, jy = y + (1 - t) * 70;
+      if (i && i < 13) { bx += (Math.random() - 0.5) * 3.2; bz += (Math.random() - 0.5) * 3.2; }
+      B[i * 3] = i === 13 ? x : bx; B[i * 3 + 1] = jy; B[i * 3 + 2] = i === 13 ? z : bz;
+    }
+    this.boltT = 0.32; this.flash = 1;
+    this.thunder.push({ t: 0.15 + d / 90, d });
+    for (const m of g.mobs) if (Math.hypot(m.x - x, m.z - z) < 3.5 && Math.abs(m.y - y) < 4) m.damage(g, 5, x, z, 'lightning');
+  }
+  draw(g, yaw, pitch) {
+    const w = g.world;
+    if (this.boltT > 0) this.drawBolt();
+    if (this.wet <= 0.01) return;
+    const n = Math.floor(WX_N * this.wet), l = lightAt(w, CAM.cx, CAM.cy, CAM.cz);
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const ux = Math.sin(yaw) * Math.sin(pitch), uy = Math.cos(pitch), uz = Math.cos(yaw) * Math.sin(pitch);
+    const lr = l[0] + this.flash, lg = l[1] + this.flash, lb = l[2] + this.flash, C = PART_CORNERS, layer = TILE.white;
+    let ro = 0, so = 0; const RV = this.rainV, SV = this.snowV;
+    for (let i = 0; i < n; i++) {
+      const k = this.K[i]; if (!k) continue;
+      const x = this.X[i], y = this.Y[i], z = this.Z[i];
+      if (y < w.topY(Math.floor(x), Math.floor(z)) + 1) continue;
+      const cx = x - CAM.cx, cy = y - CAM.cy, cz = z - CAM.cz;
+      if (k === 1) {   // a thin streak standing upright, turned to face you
+        for (let c = 0; c < 16; c += 4) {
+          const a = C[c] * 0.024, b = (C[c + 1] + 1) * 0.5;
+          RV[ro] = cx + rx * a; RV[ro + 1] = cy + b; RV[ro + 2] = cz + rz * a;
+          RV[ro + 3] = C[c + 2]; RV[ro + 4] = C[c + 3]; RV[ro + 5] = layer;
+          RV[ro + 6] = lr * 0.72; RV[ro + 7] = lg * 0.8; RV[ro + 8] = lb * 0.95; ro += 9;
+        }
+      } else {         // a little flake, square to the camera
+        for (let c = 0; c < 16; c += 4) {
+          const a = C[c] * 0.06, b = C[c + 1] * 0.06;
+          SV[so] = cx + rx * a + ux * b; SV[so + 1] = cy + uy * b; SV[so + 2] = cz + rz * a + uz * b;
+          SV[so + 3] = C[c + 2]; SV[so + 4] = C[c + 3]; SV[so + 5] = layer;
+          SV[so + 6] = lr; SV[so + 7] = lg; SV[so + 8] = lb; so += 9;
+        }
+      }
+    }
+    const fu = progEnt.u.u_fade;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    if (fu) gl.uniform1f(fu, 0.35); drawParticles(RV, ro / 36);
+    if (fu) gl.uniform1f(fu, 0.1); drawParticles(SV, so / 36);
+    if (fu) gl.uniform1f(fu, 0);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+  drawBolt() {
+    const om = partMesh('xporb', [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], [TILE.white, TILE.white, TILE.white, TILE.white, TILE.white, TILE.white]);
+    const B = this.bolt, k = this.boltT / 0.32;
+    for (let i = 0; i < 13; i++) {
+      const x0 = B[i * 3], y0 = B[i * 3 + 1], z0 = B[i * 3 + 2], x1 = B[i * 3 + 3], y1 = B[i * 3 + 4], z1 = B[i * 3 + 5];
+      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.hypot(dx, dy, dz);
+      const m = M4.pS(M4.pRX(M4.pRY(M4.setT(MS[0], (x0 + x1) / 2 - CAM.cx, (y0 + y1) / 2 - CAM.cy, (z0 + z1) / 2 - CAM.cz), Math.atan2(dx, dz)), -Math.asin(dy / len)), 0.22, 0.22, len + 0.2);
+      entDraw(om, m, WHITE3, [0.82 + 0.18 * k, 0.88 + 0.12 * k, 1, 1]);
+    }
+  }
+}
 
 // ---- 13z_boot.js
 // ---------- start-up (must be the last module: it creates the Game) ----------
