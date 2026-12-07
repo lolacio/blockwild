@@ -281,6 +281,12 @@ body.creative #xpbar{visibility:hidden}
 :is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot:after,#palette .slot:after{content:none}
 :is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot.ghost{border-color:#5b606c}
 :is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot:is(.sel,.res){border-color:var(--accent)}
+/* thick grey outlines, and the hotbar slots match the inventory */
+:is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot,#palette .slot,#hotbar .slot{border-width:4px!important;border-style:solid!important}
+#hotbar .slot{border-radius:0;background:#000;border-color:#8b909d;box-shadow:none}
+#hotbar .slot:after{content:none}
+#hotbar .slot.sel{border-color:var(--accent);background:#000;transform:none;box-shadow:0 0 14px rgba(239,186,116,.45)}
+#hotbar{border-radius:0;gap:.2rem}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
