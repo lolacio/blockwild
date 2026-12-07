@@ -185,7 +185,7 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 #invgrid,#invhot,#cgrid{width:fit-content}
 
 /* inventory v2: character + armor + crafting on the left, pack + hotbar + recipes on the right, no dead space */
-:root{--s:clamp(2.1rem,min(calc((100vw - 13rem) / 13.4),calc((100vh - 11rem) / 7.4)),3.3rem)}
+:root{--s:clamp(2.1rem,min(calc((100vw - 13rem) / 13.4),calc((100vh - 12rem) / 10)),3.3rem)}
 .grid{grid-template-columns:repeat(9,var(--s))}
 .armorcol{grid-template-columns:var(--s)}
 #scr-inv .slot,#scr-chest .slot,#scr-furnace .slot,#palette .slot{width:var(--s);height:var(--s)}
@@ -209,6 +209,14 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 .icol-r #craft,.icol-r #craftlist,.icol-r #palette{width:100%;min-width:0;overflow-x:hidden}
 .icol-r #craft{overflow:hidden}
 .rec .ings{max-width:7rem}
+
+.charbox{touch-action:none;cursor:grab;user-select:none}
+.charbox:active{cursor:grabbing}
+.charbox canvas{height:100%;width:100%;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45))}
+.spinhint{position:absolute;left:0;right:0;bottom:.45rem;text-align:center;font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.3);pointer-events:none}
+.charbox canvas{position:absolute;inset:0;height:100%;width:100%}
+.charbox{min-width:calc(var(--s) * 3.4)}
+.charrow{min-height:calc(var(--s) * 5.8)}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
@@ -341,7 +349,7 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
       <div class="icol-l">
         <div class="charrow">
           <div class="armorcol" id="armorslots"></div>
-          <div class="charbox"><canvas id="charcv" width="128" height="256"></canvas></div>
+          <div class="charbox" id="charbox"><canvas id="charcv" width="340" height="486"></canvas><span class="spinhint">Drag to spin</span></div>
         </div>
         <div id="cgwrap">
           <div class="sect" id="cg-title">Crafting</div>
@@ -349,13 +357,13 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
         </div>
       </div>
       <div class="icol-r">
-        <div class="grid" id="invgrid"></div>
-        <div class="grid" id="invhot"></div>
         <div id="craft">
           <div class="tabs" id="ctabs"></div>
           <div id="craftlist"></div>
           <div id="palette" class="hidden"></div>
         </div>
+        <div class="grid" id="invgrid"></div>
+        <div class="grid" id="invhot"></div>
       </div>
     </div>
   </div>
@@ -904,6 +912,7 @@ function metalBlock(name, base) {
 }
 
 function buildTiles() {
+  tile('white', p => p.fill([255, 255, 255], 0));   // vertex-coloured voxel models sample this
   tile('stone', stoneBase);
   tile('dirt', dirtBase);
   tile('grass_top', p => { p.fill(C.grass, 0.045); strokes(p, 24, 4, 2, C.grass, 0.81); strokes(p, 18, 3, 1, C.grass, 1.07); });
@@ -2628,13 +2637,13 @@ function humanoidParts(pre) {
   ];
 }
 const _partCache = {};
-function modelParts(type) { return _partCache[type] || (_partCache[type] = (type === 'player' ? humanoidParts('pl') : MOBS[type].parts())); }
+function modelParts(type) { return _partCache[type] || (_partCache[type] = (type === 'player' ? heroParts() : MOBS[type].parts())); }
 
 function drawModel(type, x, y, z, yaw, scale, anim, light, tint) {
   const parts = modelParts(type);
   const base = M4.mul(M4.trans(x - CAM.cx, y - CAM.cy, z - CAM.cz), M4.mul(M4.rotY(yaw), M4.scale(scale * PX, scale * PX, scale * PX)));
   const sw = Math.sin(anim.walk) * 0.8 * anim.amt;
-  for (const pt of parts) {
+  const drawPart = (pt) => {
     let rot = null;
     switch (pt.a) {
       case 'head': rot = M4.mul(M4.rotY(anim.headYaw || 0), M4.rotX(anim.headPitch || 0)); break;
@@ -2647,8 +2656,10 @@ function drawModel(type, x, y, z, yaw, scale, anim, light, tint) {
     }
     let m = M4.mul(base, M4.trans(pt.p[0], pt.p[1], pt.p[2]));
     if (rot) m = M4.mul(m, rot);
-    entDraw(partMesh(pt.k, pt.b, pt.t), m, light, tint);
-  }
+    entDraw(pt.mesh || partMesh(pt.k, pt.b, pt.t), m, light, tint);
+  };
+  for (const pt of parts) drawPart(pt);
+  if (anim.extra) for (const pt of anim.extra) drawPart(pt);
 }
 
 class Mob {
@@ -2777,6 +2788,280 @@ class Particles {
     }
     drawParticles(v, n / 4);
   }
+}
+
+// ---- 07b_hero.js
+// ---------- the hero: a hand-built voxel character ----------
+// Every voxel is half a texture pixel, so the hero carries four times the detail of a normal block face.
+// Parts use the same pivots as the old box model, so walking animation, first person arm and third person view just work.
+const HV = 0.5;
+const vr = (x, y, z, s = 0) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+const HC = {
+  skin: hx('#eab68c'), skinD: hx('#d49c74'), skinL: hx('#f4c9a4'), blush: hx('#ee9f8c'), lip: hx('#b0604e'), lipL: hx('#cc7864'),
+  hair: hx('#5c3a26'), hairL: hx('#84563a'), hairD: hx('#3d2618'),
+  white: hx('#f6f8fc'), irisL: hx('#79c3ff'), iris: hx('#3b8fd6'), irisD: hx('#1f5fa0'), pupil: hx('#101c2a'), lash: hx('#2b1a12'),
+  jk: hx('#3b4252'), jkL: hx('#5b6479'), jkD: hx('#2a2f3c'), trim: hx('#97a2b8'),
+  scarf: hx('#eaa43e'), scarfD: hx('#c4801f'), scarfL: hx('#ffd27f'),
+  belt: hx('#3a291b'), buckle: hx('#f3b65e'), buckleL: hx('#ffe0a6'),
+  pants: hx('#2f3542'), pantsL: hx('#454d60'), pantsD: hx('#222733'),
+  boot: hx('#5d3c25'), bootD: hx('#3a2616'), bootL: hx('#80573a'), sole: hx('#20160e'), cuff: hx('#a67f52'), lace: hx('#dcc9a6'),
+  pack: hx('#7d512f'), packL: hx('#a0703f'), packD: hx('#583820'), strap: hx('#4a3220'),
+  glove: hx('#2a221e'),
+};
+const jig = (c, x, y, z, a = 0.06, s = 0) => mulc(c, 1 + (vr(x, y, z, s) - 0.5) * 2 * a);
+
+// turn a colour function over a voxel box into an entity mesh (per-vertex colour, ambient occlusion)
+function voxMesh(box, fn, sc = 1) {
+  const [x0, y0, z0, x1, y1, z1] = box, W = x1 - x0, H = y1 - y0, D = z1 - z0;
+  const col = new Array(W * H * D).fill(null);
+  const at = (x, y, z) => ((z - z0) * H + (y - y0)) * W + (x - x0);
+  for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) col[at(x, y, z)] = fn(x, y, z) || null;
+  const solid = (x, y, z) => x >= x0 && x < x1 && y >= y0 && y < y1 && z >= z0 && z < z1 && col[at(x, y, z)] !== null;
+  const AOF = [0.5, 0.68, 0.84, 1];
+  const out = [], white = TILE.white;
+  for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const c = col[at(x, y, z)]; if (!c) continue;
+    for (let fi = 0; fi < 6; fi++) {
+      const f = FACE[fi], n = f.n;
+      if (solid(x + n[0], y + n[1], z + n[2])) continue;
+      const na = n[0] ? 0 : n[1] ? 1 : 2, ta = [0, 1, 2].filter(a => a !== na);
+      for (let k = 0; k < 4; k++) {
+        const cc = f.c[k];
+        const d1 = cc[ta[0]] ? 1 : -1, d2 = cc[ta[1]] ? 1 : -1;
+        const bx = x + n[0], by = y + n[1], bz = z + n[2];
+        const p1 = [bx, by, bz], p2 = [bx, by, bz], p3 = [bx, by, bz];
+        p1[ta[0]] += d1; p2[ta[1]] += d2; p3[ta[0]] += d1; p3[ta[1]] += d2;
+        const s1 = solid(...p1) ? 1 : 0, s2 = solid(...p2) ? 1 : 0, s3 = solid(...p3) ? 1 : 0;
+        const ao = s1 && s2 ? 0 : 3 - (s1 + s2 + s3), sh = f.s * AOF[ao] * 1.08;
+        out.push((x + cc[0]) * HV * sc, (y + cc[1]) * HV * sc, (z + cc[2]) * HV * sc, 0.5, 0.5, white, c[0] / 255 * sh, c[1] / 255 * sh, c[2] / 255 * sh);
+      }
+    }
+  }
+  return makeEntMesh(out);
+}
+
+// ---- head: 16 voxels each way, with hair, face, ears and a nose that sticks out ----
+function fringeBottom(x) { return x <= -7 ? 7 : x <= -4 ? 10 : x <= 0 ? 11 : x <= 3 ? 10 : x <= 5 ? 11 : 8; }
+function headVox(x, y, z) {
+  const inX = x >= -8 && x <= 7, inY = y >= 0 && y <= 15, inZ = z >= -8 && z <= 7, cube = inX && inY && inZ;
+  if ((x === -1 || x === 0) && (y === 5 || y === 6) && z === -9) return jig(HC.skinD, x, y, z, 0.03);
+  if ((x === -9 || x === 8) && y >= 4 && y <= 8 && z >= -1 && z <= 2) return (y >= 5 && y <= 7 && z >= 0 && z <= 1) ? HC.skinD : HC.skin;
+  if (y >= 16 && y <= 17 && x >= -7 && x <= 6 && z >= -6 && z <= 6) {   // windswept tufts
+    const cut = y === 16 ? 0.62 : 0.34 - Math.abs(x + 0.5) * 0.02;
+    if (vr(x, y, z, 3) < cut && (y === 16 || (x > -4 && x < 5 && z < 3))) return jig(vr(x, 0, z, 4) > 0.5 ? HC.hairL : HC.hair, x, y, z, 0.08);
+    return null;
+  }
+  if (!cube) return null;
+  const front = z <= -7, back = z >= 4, side = x <= -7 || x >= 6;
+  let hair = false;
+  if (y >= 13) hair = true;
+  else if (back && y >= 2) hair = true;
+  else if (front && y >= fringeBottom(x)) hair = true;
+  else if (side && z >= -3 && y >= 9) hair = true;
+  else if (side && z >= 3 && y >= 3) hair = true;
+  if (hair) {
+    let c = HC.hair;
+    if ((x * 3 + y * 5 + z * 7) % 5 === 0) c = HC.hairL;
+    else if ((x + z * 2 + y) % 7 === 0) c = HC.hairD;
+    if (front && y === fringeBottom(x)) c = HC.hairD;
+    return jig(c, x, y, z, 0.07);
+  }
+  if (z === -8) {   // the face
+    const eyeL = x >= -6 && x <= -4, eyeR = x >= 3 && x <= 5;
+    if ((eyeL || eyeR) && (y === 7 || y === 8)) {
+      const o = eyeL ? x + 6 : 5 - x;   // 0 = outer corner, 2 = by the nose
+      if (y === 8) return o === 0 ? HC.lash : o === 1 ? HC.irisL : HC.iris;
+      return o === 0 ? HC.white : o === 1 ? HC.irisD : HC.pupil;
+    }
+    if (y === 9 && ((x >= -6 && x <= -3) || (x >= 2 && x <= 5))) return HC.hairD;
+    if (y === 3 && x >= -2 && x <= 1) return HC.lip;
+    if (y === 2 && (x === -1 || x === 0)) return HC.lipL;
+    if (y === 4 && ((x >= -6 && x <= -5) || (x >= 4 && x <= 5))) return HC.blush;
+    if (y <= 1) return jig(HC.skinD, x, y, z, 0.04);
+  }
+  return jig(y <= 1 ? HC.skinD : HC.skin, x, y, z, 0.035);
+}
+
+// ---- body: jacket, scarf with a hanging tail, belt, straps and a leather pack ----
+function bodyVox(x, y, z) {
+  // satchel on the back
+  if (z >= 4 && z <= 7 && x >= -6 && x <= 5 && y >= -21 && y <= -7) {
+    let c = HC.pack;
+    if (y >= -11) c = HC.packL;
+    if (y === -12 || x === -6 || x === 5 || y === -21 || z === 7) c = HC.packD;
+    if (z === 7 && y >= -10 && y <= -9 && x >= -2 && x <= 1) c = HC.buckle;
+    if (z === 7 && y >= -16 && y <= -14 && x >= -3 && x <= 2) c = (x + y) % 2 ? HC.packD : HC.pack;   // pocket stitching
+    return jig(c, x, y, z, 0.07);
+  }
+  // scarf tail down the front
+  if (z === -5 && x >= -6 && x <= -4 && y >= -15 && y <= -4 && !(y <= -13 && (x === -6 || x === -4))) {
+    const stripe = ((y + 40) % 4) < 1;
+    return jig(stripe ? HC.scarfD : HC.scarf, x, y, z, 0.05);
+  }
+  // scarf ring
+  if (y >= -5 && y <= -1 && x >= -9 && x <= 8 && z >= -5 && z <= 4) {
+    const inner = x >= -7 && x <= 6 && z >= -3 && z <= 2 && y <= -3;
+    if (!(inner && vr(x, y, z, 9) > 2)) {
+      const wrap = ((x + z + 40) % 5) < 1;
+      return jig(y === -1 ? HC.scarfL : wrap ? HC.scarfD : HC.scarf, x, y, z, 0.05, 2);
+    }
+  }
+  if (x < -8 || x > 7 || y < -24 || y > -1 || z < -4 || z > 3) return null;
+  const front = z === -4, backL = z === 3;
+  // chest straps and belt
+  if (front && (x === -6 || x === -5 || x === 4 || x === 5) && y >= -17 && y <= -5) return jig(HC.strap, x, y, z, 0.05);
+  if (y === -18 || y === -17) {
+    if (front && x >= -2 && x <= 1) return (x === -1 || x === 0) && y === -18 ? HC.buckleL : HC.buckle;
+    return jig(HC.belt, x, y, z, 0.05);
+  }
+  if (y < -18) {   // trousers below the jacket hem
+    if (y === -19) return jig(HC.jkL, x, y, z, 0.04);
+    return jig(HC.pants, x, y, z, 0.05);
+  }
+  let c = HC.jk;
+  if (front && (x === -1 || x === 0) && y >= -16) c = y === -7 ? HC.scarfL : HC.jkL;   // zip with a little pull
+  else if (front && x >= 2 && x <= 5 && y >= -12 && y <= -10) c = HC.jkL;   // chest pocket
+  else if (front && y === -19) c = HC.jkL;
+  else if (x === -8 || x === 7) c = HC.jkD;
+  else if (backL && y >= -4) c = HC.jkD;
+  return jig(c, x, y, z, 0.05);
+}
+
+// ---- arm: sleeve, light cuff, skin forearm with an amber bracelet, bare hand with finger lines ----
+function armVox(side) {
+  return (x, y, z) => {
+    if (x < -4 || x > 3 || y < -24 || y > -1 || z < -4 || z > 3) return null;
+    const outer = side < 0 ? x === -4 : x === 3, front = z === -4;
+    if (y >= -14) {
+      let c = HC.jk;
+      if (y >= -5 && outer) c = HC.jkL;   // shoulder seam catches light
+      if (outer || (side < 0 ? x === 3 : x === -4)) c = mulc(c, 0.92);
+      return jig(c, x, y, z, 0.05);
+    }
+    if (y >= -16) return jig(HC.trim, x, y, z, 0.04);
+    if (y === -19) return jig(HC.scarf, x, y, z, 0.04);
+    if (y >= -21) return jig(y === -20 ? HC.skinD : HC.skin, x, y, z, 0.035);
+    // hand
+    if (front && y <= -22 && (x === -2 || x === 0 || x === 2) && y <= -23) return jig(HC.skinD, x, y, z, 0.03);
+    if (y === -24) return jig(HC.skinD, x, y, z, 0.03);
+    return jig(HC.skin, x, y, z, 0.035);
+  };
+}
+
+// ---- leg: trousers with knee patch, tan cuff, laced boot with a rounded toe and a dark sole ----
+function legVox(x, y, z) {
+  const toe = z >= -6 && z <= -5 && y >= -24 && y <= -21 && x >= -3 && x <= 2 && !(z === -6 && (y >= -21 || x === -3 || x === 2));
+  if (!toe && (x < -4 || x > 3 || y < -24 || y > -1 || z < -4 || z > 3)) return null;
+  if (y === -24) return HC.sole;
+  if (y <= -18) {
+    let c = HC.boot;
+    if (y === -19 || y === -23) c = HC.bootD;
+    if (z <= -4 && y >= -22 && y <= -20 && x >= -1 && x <= 0) c = (y % 2) ? HC.lace : HC.bootL;
+    if (toe && z <= -5 && y >= -22) c = HC.bootL;
+    return jig(c, x, y, z, 0.06);
+  }
+  if (y >= -17 && y <= -16) return jig(HC.cuff, x, y, z, 0.05);
+  let c = HC.pants;
+  if (z === -4 && y >= -13 && y <= -10 && x >= -3 && x <= 2) c = HC.pantsL;   // knee patch
+  if (x === -4 || x === 3) c = HC.pantsD;
+  return jig(c, x, y, z, 0.05);
+}
+
+const HEAD_SC = 1.18;   // a slightly big head: friendlier and easier to read
+const HERO_BOX = {
+  head: [-11, 0, -11, 11, 19, 10], body: [-10, -24, -6, 10, 0, 9], arm: [-5, -24, -5, 5, 0, 5], leg: [-5, -24, -8, 5, 0, 5],
+};
+function heroParts() {
+  const m = (k, f) => { let v = meshCache.get('hero_' + k); if (!v) { v = voxMesh(HERO_BOX[k.replace(/[AB]$/, '')], f, k === 'head' ? HEAD_SC : 1); meshCache.set('hero_' + k, v); } return v; };
+  return [
+    { k: 'hero_head', mesh: m('head', headVox), p: [0, 24, 0], a: 'head' },
+    { k: 'hero_body', mesh: m('body', bodyVox), p: [0, 24, 0] },
+    { k: 'hero_armA', mesh: m('armA', armVox(-1)), p: [-6, 24, 0], a: 'armA' },
+    { k: 'hero_armB', mesh: m('armB', armVox(1)), p: [6, 24, 0], a: 'armB' },
+    { k: 'hero_legA', mesh: m('legA', legVox), p: [-2, 12, 0], a: 'legA' },
+    { k: 'hero_legB', mesh: m('legB', legVox), p: [2, 12, 0], a: 'legB' },
+  ];
+}
+
+// ---- armor: plated shells that sit over the hero, iron (greys) or skystone (violet with a glowing gem) ----
+const ARMOR_MAT = [
+  { mid: hx('#9aa3b5'), light: hx('#d6dce9'), dark: hx('#626a7c'), rivet: hx('#f0f3f8'), gem: null },
+  { mid: hx('#8066d8'), light: hx('#c4adff'), dark: hx('#4a3399'), rivet: hx('#e6dcff'), gem: hx('#72f2ff') },
+];
+function shell(boxes, mat, gems = []) {   // boxes: [x0,y0,z0,x1,y1,z1) in voxels
+  return (x, y, z) => {
+    for (const g of gems) if (mat.gem && x >= g[0] && x < g[3] && y >= g[1] && y < g[4] && z >= g[2] && z < g[5]) return mat.gem;
+    for (const b of boxes) {
+      if (x < b[0] || x >= b[3] || y < b[1] || y >= b[4] || z < b[2] || z >= b[5]) continue;
+      const e = (x === b[0] || x === b[3] - 1 ? 1 : 0) + (y === b[1] || y === b[4] - 1 ? 1 : 0) + (z === b[2] || z === b[5] - 1 ? 1 : 0);
+      if (e >= 2) return jig(mat.light, x, y, z, 0.03);                       // bright bevelled edges
+      const gy = (y - b[1]) % 6 === 0, ridge = x === -1 || x === 0;
+      if (gy) return jig(mat.dark, x, y, z, 0.04, 2);                          // engraved bands
+      if (ridge && e === 1) return jig(mat.light, x, y, z, 0.03, 3);           // centre ridge
+      if (e >= 1 && (x + z) % 6 === 0) return mat.rivet;                       // rivets along the rim only
+      const t = (y - b[1]) / Math.max(1, b[4] - b[1]);
+      return jig(t > 0.55 ? mat.mid : mat.mid.map(v => v * 0.82), x, y, z, 0.035, 5);
+    }
+    return null;
+  };
+}
+const ARMOR_SPEC = {   // slot -> [{ part key, frame box, pivot, anim, boxes, gems }]
+  0: [{ f: 'head', p: [0, 24, 0], a: 'head', boxes: [[-9, 10, -9, 9, 17, 8], [-9, 9, -9, 9, 11, -7], [-9, 3, -8, -7, 11, 8], [7, 3, -8, 9, 11, 8], [-9, 3, 5, 9, 17, 9], [-1, 17, -6, 1, 19, 7]], gems: [[-1, 10, -10, 1, 12, -9]] }],
+  1: [{ f: 'body', p: [0, 24, 0], boxes: [[-9, -20, -5, 9, -4, 5], [-10, -6, -5, -8, -1, 5], [8, -6, -5, 10, -1, 5]], gems: [[-1, -10, -6, 1, -8, -5]] },
+      { f: 'arm', p: [-6, 24, 0], a: 'armA', boxes: [[-5, -7, -5, 4, 0, 5]] },
+      { f: 'arm', p: [6, 24, 0], a: 'armB', boxes: [[-4, -7, -5, 5, 0, 5]] }],
+  2: [{ f: 'body', p: [0, 24, 0], boxes: [[-9, -24, -5, 9, -17, 5]] },
+      { f: 'leg', p: [-2, 12, 0], a: 'legA', boxes: [[-5, -17, -5, 4, -1, 4]] },
+      { f: 'leg', p: [2, 12, 0], a: 'legB', boxes: [[-5, -17, -5, 4, -1, 4]] }],
+  3: [{ f: 'leg', p: [-2, 12, 0], a: 'legA', boxes: [[-5, -24, -7, 4, -16, 4]] },
+      { f: 'leg', p: [2, 12, 0], a: 'legB', boxes: [[-5, -24, -7, 4, -16, 4]] }],
+};
+function armorParts(armor) {
+  const out = [];
+  for (let slot = 0; slot < 4; slot++) {
+    const it = armor && armor[slot]; if (!it) continue;
+    const mat = it.id >= 304 ? 1 : 0;
+    ARMOR_SPEC[slot].forEach((sp, i) => {
+      const key = `armor_${mat}_${slot}_${i}`;
+      let mesh = meshCache.get(key);
+      if (!mesh) { mesh = voxMesh(HERO_BOX[sp.f].map((v, j) => v + (j < 3 ? -2 : 2)), shell(sp.boxes, ARMOR_MAT[mat], sp.gems || []), sp.f === 'head' ? HEAD_SC * 1.0 : 1); meshCache.set(key, mesh); }
+      out.push({ k: key, mesh, p: sp.p, a: sp.a });
+    });
+  }
+  return out;
+}
+
+// ---- the inventory portrait: draw the hero off screen with the game's own renderer, copy it to a 2D canvas ----
+let HPV = null;
+function heroPortrait(cv, yaw, armor, t) {
+  const W = cv.width, H = cv.height;
+  if (!HPV) {
+    const fbo = gl.createFramebuffer(), tex = gl.createTexture(), rb = gl.createRenderbuffer();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+    HPV = { fbo, buf: new Uint8Array(W * H * 4), tmp: document.createElement('canvas') };
+    HPV.tmp.width = W; HPV.tmp.height = H;
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, HPV.fbo);
+  gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+  const oldCam = CAM; CAM = { cx: 0, cy: 0, cz: 0 };
+  const vp = M4.persp(26 * Math.PI / 180, W / H, 0.1, 30);
+  entBegin(vp);
+  gl.uniform1f(progEnt.u.u_fogFar, 1000); gl.uniform1f(progEnt.u.u_fogNear, 999);
+  const idle = { walk: t * 1.6, amt: 0.05, headYaw: Math.sin(t * 0.7) * 0.06, headPitch: 0, extra: armorParts(armor) };
+  drawModel('player', 0, -0.97, -4.85, Math.PI + yaw, 0.9, idle, [1.12, 1.1, 1.08], null);
+  CAM = oldCam;
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, HPV.buf);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, cvs.width, cvs.height);
+  HPV.tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(HPV.buf.buffer), W, H), 0, 0);
+  const g2 = cv.getContext('2d'); g2.clearRect(0, 0, W, H); g2.save(); g2.scale(1, -1); g2.drawImage(HPV.tmp, 0, -H); g2.restore();
 }
 
 // ---- 08_player.js
@@ -3428,6 +3713,26 @@ class UI {
     });
     document.addEventListener('pointermove', e => { const c = $('#cursor'); c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px'; });
     this.buildSettings();
+    // drag the portrait to spin the hero; it keeps turning on its own when left alone
+    this.hero = { yaw: 0.55, vel: 0, drag: false, lx: 0, lt: 0, idle: 0, acc: 0 };
+    const cb = $('#charbox'), H = this.hero;
+    cb.addEventListener('pointerdown', e => { H.drag = true; H.lx = e.clientX; H.lt = performance.now(); H.vel = 0; try { cb.setPointerCapture(e.pointerId); } catch (err) { } e.preventDefault(); });
+    cb.addEventListener('pointermove', e => {
+      if (!H.drag) return;
+      const now = performance.now(), dx = e.clientX - H.lx, dtm = Math.max(8, now - H.lt);
+      H.yaw += dx * 0.012; H.vel = clamp(dx * 0.012 / dtm * 1000, -14, 14); H.lx = e.clientX; H.lt = now;
+    });
+    const endDrag = () => { H.drag = false; H.idle = 0; };
+    cb.addEventListener('pointerup', endDrag); cb.addEventListener('pointercancel', endDrag);
+  }
+  heroTick(dt) {
+    const H = this.hero;
+    if (!H.drag) {
+      H.idle += dt; H.yaw += H.vel * dt; H.vel *= Math.pow(0.03, dt);
+      if (H.idle > 1.8 && Math.abs(H.vel) < 0.6) H.yaw += dt * 0.55;
+    }
+    H.acc += dt; if (H.acc < 1 / 30) return; H.acc = 0;
+    heroPortrait($('#charcv'), H.yaw, this.g.player.armor, performance.now() / 1000);
   }
   seg(sel, cb) {
     $(sel).addEventListener('click', e => {
@@ -3624,7 +3929,6 @@ class UI {
     $('#invgrid').innerHTML = p.inv.slice(9).map((s, i) => slotHTML(s, `data-c="inv" data-i="${i + 9}"`)).join('');
     $('#invhot').innerHTML = p.inv.slice(0, 9).map((s, i) => slotHTML(s, `data-c="inv" data-i="${i}"`, i === p.sel ? 'sel' : '')).join('');
     $('#armorslots').innerHTML = p.armor.map((s, i) => s ? slotHTML(s, `data-c="armor" data-i="${i}"`) : `<div class="slot ghost" data-c="armor" data-i="${i}"><i style="${iconStyle(300 + i)}"></i></div>`).join('');
-    this.drawChar();
     const creative = g.mode === 1, size = this.gridSize;
     $('#cgwrap').classList.toggle('hidden', creative);
     $('#cg-title').textContent = size === 3 ? 'Workbench' : 'Crafting';
@@ -3643,31 +3947,6 @@ class UI {
       this.renderCraft();
     }
     this.renderCursor();
-  }
-  // the player, front on, with whatever armor is worn painted over the top
-  drawChar() {
-    const cv = $('#charcv'); if (!cv) return;
-    const g = cv.getContext('2d'), W = cv.width, H = cv.height, u = Math.floor(Math.min(W / 16, H / 32));
-    const ox = (W - 16 * u) / 2, oy = (H - 32 * u) / 2;
-    g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
-    const part = (t, x, y, w, h) => g.drawImage(TILES[TILE[t]], 0, 0, 16, 16, ox + x * u, oy + y * u, w * u, h * u);
-    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(W / 2, oy + 32 * u, 6 * u, 1.2 * u, 0, 0, 7); g.fill();
-    part('pl_leg', 4, 20, 4, 12); part('pl_leg', 8, 20, 4, 12); part('pl_body', 4, 8, 8, 12);
-    part('pl_arm', 0, 8, 4, 12); part('pl_arm', 12, 8, 4, 12); part('pl_face', 4, 0, 8, 8);
-    const worn = this.g.player.armor;
-    const plate = (slot, rects) => {
-      const s = worn[slot]; if (!s) return;
-      const sky = s.id >= 304, lo = sky ? '#6d56c7' : '#7d8496', hi = sky ? '#c1a9ff' : '#d3d8e4';
-      for (const [x, y, w, h] of rects) {
-        const gr = g.createLinearGradient(0, oy + y * u, 0, oy + (y + h) * u); gr.addColorStop(0, hi); gr.addColorStop(1, lo);
-        g.fillStyle = gr; g.globalAlpha = 0.92; g.fillRect(ox + x * u, oy + y * u, w * u, h * u); g.globalAlpha = 1;
-        g.strokeStyle = 'rgba(15,16,20,.75)'; g.lineWidth = Math.max(1, u * 0.35); g.strokeRect(ox + x * u, oy + y * u, w * u, h * u);
-      }
-    };
-    plate(1, [[3.5, 8, 9, 10], [-0.5, 7.5, 4.5, 4], [12, 7.5, 4.5, 4]]);
-    plate(2, [[3.5, 18.5, 9, 3], [3.5, 21.5, 4.2, 6], [8.3, 21.5, 4.2, 6]]);
-    plate(3, [[3.5, 28, 4.5, 4.2], [8, 28, 4.5, 4.2]]);
-    plate(0, [[3.5, -0.8, 9, 3.6], [3.5, 2.8, 1.6, 4], [10.9, 2.8, 1.6, 4]]);
   }
   renderCraft() {
     const g = this.g, p = g.player, tab = this.tab, size = this.gridSize;
@@ -3765,6 +4044,7 @@ class UI {
   update(dt) {
     const g = this.g, p = g.player;
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) $('#toast').style.opacity = 0; }
+    if (this.screen === 'inv' && g.world) this.heroTick(dt);
     if (this.screen === 'furnace') {
       const f = g.world.furnaces.get(this.furnaceKey);
       if (f) { const sig = f.s.map(x => x ? x.id + ':' + x.n : '-').join(','); if (sig !== this.furnSig) this.renderFurnace(); else this.furnBars(f); }
@@ -4422,7 +4702,7 @@ class Game {
     }
     if (this.camMode && !this.titleMode && p.alive) {
       const l = lightAt(this.world, p.x, p.y + 1, p.z);
-      drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2 }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
+      drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
       const h = p.held();
       if (h) {
         const mesh = itemMesh(h.id), sc = mesh.cube ? 0.22 : 0.4;
@@ -4463,7 +4743,7 @@ class Game {
       const arm = modelParts('player')[2];
       let a = M4.trans(0.55 + bx - sw * 0.2, -0.75 + by, -0.45 - sw * 0.1);
       a = M4.mul(a, M4.mul(M4.rotX(-1.15 - sw * 0.6), M4.mul(M4.rotZ(0.25), M4.scale(PX * 1.4, PX * 1.4, PX * 1.4))));
-      entDraw(partMesh(arm.k, arm.b, arm.t), M4.mul(a, M4.trans(0, 10, 0)), l);
+      entDraw(arm.mesh || partMesh(arm.k, arm.b, arm.t), M4.mul(a, M4.trans(0, 10, 0)), l);
     } else {
       const mesh = itemMesh(h.id);
       if (mesh.cube) m = M4.mul(m, M4.mul(M4.trans(-0.05, 0.05, 0.05), M4.mul(M4.rotY(0.75), M4.scale(0.42, 0.42, 0.42))));
