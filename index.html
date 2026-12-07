@@ -287,6 +287,9 @@ body.creative #xpbar{visibility:hidden}
 #hotbar .slot:after{content:none}
 #hotbar .slot.sel{border-color:var(--accent);background:#000;transform:none;box-shadow:0 0 14px rgba(239,186,116,.45)}
 #hotbar{border-radius:0;gap:.2rem}
+/* hotbar without its outer bar; slot insides a soft graphite instead of black */
+#hotbar{background:none;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
+:is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot,#palette .slot,#hotbar .slot,#hotbar .slot.sel{background:linear-gradient(160deg,rgba(58,62,74,.88),rgba(34,37,46,.92))}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
