@@ -2242,7 +2242,7 @@ function treeShape(type, r) {
 }
 
 class World {
-  constructor(seed, generation = 3) {   // 3 adds the slate / rosestone / marble pockets underground
+  constructor(seed, generation = 4) {   // 4 = more land and a spawn on a real landmass; 3 adds the slate / rosestone / marble pockets underground
     this.generation = generation;
     this.sea = generation === 1 ? 48 : 88;
     this.seed = seed | 0;
@@ -2285,10 +2285,22 @@ class World {
     if (d.shape === 'multi') { for (const b of multiBoxesAt(this, x, y, z, true)) out.push([x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]]); return; }
     out.push([x, y, z, x + 1, y + 1, z + 1]);
   }
+  // true when this column sits on a real landmass: dry ground all around it out to 40 blocks (not a beach strip or an islet)
+  solidLand(x, z) {
+    for (const r of [14, 28, 42]) for (let a = 0; a < 8; a++) {
+      const ci = this.colInfo(Math.round(x + Math.cos(a * 0.785) * r), Math.round(z + Math.sin(a * 0.785) * r));
+      if (ci.h <= this.sea + 1 || ci.b <= 1) return false;
+    }
+    return true;
+  }
   findSpawn() {
     for (let r = 0; r < 400; r += 8) for (let a = 0; a < 8; a++) {
       const x = Math.round(Math.cos(a * 0.785) * r), z = Math.round(Math.sin(a * 0.785) * r);
       const ci = this.colInfo(x, z);
+      if (ci.h > this.sea + 1 && ci.b !== 7 && this.solidLand(x, z)) return [x + 0.5, ci.h + 1, z + 0.5];
+    }
+    for (let r = 0; r < 400; r += 8) for (let a = 0; a < 8; a++) {   // nothing big enough: take any dry column
+      const x = Math.round(Math.cos(a * 0.785) * r), z = Math.round(Math.sin(a * 0.785) * r), ci = this.colInfo(x, z);
       if (ci.h > this.sea + 1 && ci.b !== 7) return [x + 0.5, ci.h + 1, z + 0.5];
     }
     return [0.5, this.colInfo(0,0).h+1, 0.5];
@@ -2544,7 +2556,7 @@ function multiBoxesAt(w, x, y, z, col) {
 Object.assign(World.prototype, {
   // ---- terrain shape ----
   colInfo(x, z) {
-    const cont = this.nA.fbm2(x / 820, z / 820, 4) * 1.5 + 0.1;
+    const cont = this.nA.fbm2(x / 820, z / 820, 4) * 1.5 + (this.generation >= 4 ? 0.26 : 0.1);   // generation 4: more land, fewer oceans
     const mnt = this.nB.fbm2(x / 430, z / 430, 3);
     const det = this.nC.fbm2(x / 95, z / 95, 4);
     const temp = this.nD.fbm2(x / 950 + 50, z / 950 - 30, 2) * 1.6;
@@ -7086,7 +7098,7 @@ class Game {
   }
 
   // ---- worlds ----
-  setupWorld(seed, generation = 3) {
+  setupWorld(seed, generation = 4) {
     if (this.world) for (const c of this.world.chunks.values()) freeChunk(c);
     this.world = new World(seed, generation);
     this.world.onBreak = (x, y, z, id, m) => { if (this.mode === 0) this.dropsFor(id, m, x, y, z); };
@@ -7098,7 +7110,7 @@ class Game {
     this.titleMode = true;
     this.worldId = null;
     this.loading = null;
-    this.setupWorld(seed);
+    this.setupWorld(seed, 3);   // the title scene keeps the generation it was composed with
     const sp = this.world.findSpawn();
     this.title = { cx: sp[0], cz: sp[2], ang: Math.random() * 6.28, t: 0, camY: sp[1] + 24, aim: sp[1] + 24, lookY: sp[1], groundT: 0 };
     this.player = new Player(); this.mode = 1; this.time = 600;
