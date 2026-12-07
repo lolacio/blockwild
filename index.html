@@ -3272,12 +3272,29 @@ function emitBox(x, y, z, b, layers, sky, flags, pi, bedDir = -1, em = EM_O) {
     }
   }
 }
+// a wall torch: the standing torch's own box and texture, foot against the wall, leaning out into the room
+const TT_C = Math.cos(0.4), TT_S = Math.sin(0.4);
+function emitWallTorch(x, y, z, meta, layer, sky, flags, pi) {
+  const [dx, dz] = DIRS4[meta - 1];   // the wall is on the -d side
+  for (let fi = 0; fi < 6; fi++) {
+    const f = FACE[fi];
+    for (let k = 0; k < 4; k++) {
+      const c = f.c[k], px = c[0] ? 9 / 16 : 7 / 16, py = c[1] ? 10 / 16 : 0, pz = c[2] ? 9 / 16 : 7 / 16;
+      let u, v;
+      if (fi < 2) { u = fi === 0 ? 1 - pz : pz; v = py; }
+      else if (fi < 4) { u = px; v = fi === 2 ? 1 - pz : pz; }
+      else { u = fi === 4 ? px : 1 - px; v = py; }
+      const ox = px - 0.5, oz = pz - 0.5, s = ox * dx + oz * dz, ds = s * TT_C + py * TT_S - s - 0.44, yy = py * TT_C - s * TT_S;
+      EM_O.v(x + 0.5 + ox + dx * ds, y + 0.2 + yy, z + 0.5 + oz + dz * ds, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh, PL[pi] & 15);
+    }
+  }
+}
 function boxBlock(id, x, y, z, pi, shape) {
   const meta = PM[pi], sky = (PL[pi] >> 4) * 17, flags = T_FLAG[id];
   if (shape === 3) {
-    const b = torchBox(meta);
     const t = TILE.torch;
-    emitBox(x, y, z, b, [t, t, t, t, t, t], sky, flags, pi);
+    if (meta) emitWallTorch(x, y, z, meta, t, sky, flags, pi);
+    else emitBox(x, y, z, torchBox(0), [t, t, t, t, t, t], sky, flags, pi);
   } else if (shape === 4) {
     const b = panelBox(id, meta);
     const dk = BLOCKS[id].key, t = BLOCKS[id].door ? TILE[dk + (meta & 8 ? '_top' : '_bottom')] : TILE.ladder;
@@ -3485,6 +3502,27 @@ function spriteVerts(layer, out = []) {
   }
   return out;
 }
+// a flat item given real thickness: front and back faces plus an edge wall around every solid texel,
+// each wall coloured by its own texel (texture row r sits at height (TS-1-r)/TS: the entity shader flips v)
+const _texPix = new Map();
+function extrudeVerts(layer, out = []) {
+  let px = _texPix.get(layer);
+  if (!px) { px = TILES[layer].getContext('2d').getImageData(0, 0, TS, TS).data; _texPix.set(layer, px); }
+  const h = 0.5 / TS, solid = (c, r) => c >= 0 && r >= 0 && c < TS && r < TS && px[(r * TS + c) * 4 + 3] > 127;
+  spriteVerts(layer, out);
+  for (let i = 0; i < 8; i++) out[i * 9 + 2] = i < 4 ? h : -h;
+  const q = (pts, u, v, s) => { for (const p of pts) out.push(p[0], p[1], p[2], u, v, layer, s, s, s); };
+  for (let r = 0; r < TS; r++) for (let c = 0; c < TS; c++) {
+    if (!solid(c, r)) continue;
+    const x0 = c / TS - 0.5, x1 = x0 + 1 / TS, y0 = (TS - 1 - r) / TS, y1 = y0 + 1 / TS, u = (c + 0.5) / TS, v = (TS - 0.5 - r) / TS;
+    if (!solid(c - 1, r)) q([[x0, y0, -h], [x0, y0, h], [x0, y1, h], [x0, y1, -h]], u, v, 0.72);
+    if (!solid(c + 1, r)) q([[x1, y0, h], [x1, y0, -h], [x1, y1, -h], [x1, y1, h]], u, v, 0.72);
+    if (!solid(c, r + 1)) q([[x0, y0, -h], [x1, y0, -h], [x1, y0, h], [x0, y0, h]], u, v, 0.55);
+    if (!solid(c, r - 1)) q([[x0, y1, h], [x1, y1, h], [x1, y1, -h], [x0, y1, -h]], u, v, 0.9);
+  }
+  return out;
+}
+function isHandheld(id) { const d = id >= 256 && ITEMS[id]; return !!(d && (d.tool || d.key === 'stick' || d.key === 'bone' || d.key === 'fishing_rod')); }
 function itemMesh(id) {
   let m = meshCache.get(id);
   if (m) return m;
@@ -3498,7 +3536,7 @@ function itemMesh(id) {
     for (const b of blockBoxes(id, 0, () => 0, false)) boxVerts([b[0] - 0.5, b[1], b[2] - 0.5, b[3] - 0.5, b[4], b[5] - 0.5], f, v);
     m = makeEntMesh(v); m.cube = true;
   } else {
-    m = makeEntMesh(spriteVerts(itemLayer(id))); m.cube = false;
+    m = makeEntMesh(extrudeVerts(itemLayer(id))); m.cube = false;
   }
   meshCache.set(id, m);
   return m;
@@ -4479,7 +4517,7 @@ function modelParts(key) { return _partCache[key] || (_partCache[key] = MODELS[k
 // The matrices are built in place in two scratch arrays (no garbage per part); entDraw uploads each one at once.
 const _mBase = new Float32Array(16), _mPart = new Float32Array(16);
 function drawModel(key, x, y, z, yaw, scale, anim, light, tint) {
-  const parts = modelParts(key);
+  const parts = anim.parts || modelParts(key);
   const sq = anim.squash || 0, sxz = scale * PX * (1 + sq * 0.5), sy = scale * PX * (1 - sq);
   const base = _mBase;
   M4.pS(M4.pRY(M4.setT(base, x - CAM.cx, y - CAM.cy, z - CAM.cz), yaw), sxz, sy, sxz);
@@ -4694,17 +4732,32 @@ const HEAD_SC = 1.18;   // a slightly big head: friendlier and easier to read
 const HERO_BOX = {
   head: [-11, 0, -11, 11, 19, 10], body: [-10, -24, -6, 10, 0, 9], arm: [-5, -24, -5, 5, 0, 5], leg: [-5, -24, -8, 5, 0, 5],
 };
-function heroParts() {
-  const m = (k, f) => { let v = meshCache.get('hero_' + k); if (!v) { v = voxMesh(HERO_BOX[k.replace(/[AB]$/, '')], f, k === 'head' ? HEAD_SC : 1); meshCache.set('hero_' + k, v); } return v; };
-  return [
-    { k: 'hero_head', mesh: m('head', headVox), p: [0, 24, 0], a: 'head' },
+// worn: bit per armour slot. Hero voxels inside a worn shell (or in its hide boxes) are left out, so the armour
+// is always the outermost layer: no hair, ears, scarf or pack poking through and no flicker where faces meet.
+const _heroSets = new Map();
+function heroParts(worn = 0) {
+  let set = _heroSets.get(worn); if (set) return set;
+  const m = (k, f, a) => {
+    const key = 'hero_' + k + '_' + worn; let v = meshCache.get(key);
+    if (!v) {
+      const cut = [];
+      for (let s = 0; s < 4; s++) if (worn >> s & 1) for (const sp of ARMOR_SPEC[s]) if (a ? sp.a === a : sp.f === 'body' && !sp.a) cut.push(...sp.boxes, ...(sp.hide || []));
+      const fn = !cut.length ? f : (x, y, z) => { for (const b of cut) if (x >= b[0] && x < b[3] && y >= b[1] && y < b[4] && z >= b[2] && z < b[5]) return null; return f(x, y, z); };
+      v = voxMesh(HERO_BOX[k.replace(/[AB]$/, '')], fn, k === 'head' ? HEAD_SC : 1); meshCache.set(key, v);
+    }
+    return v;
+  };
+  set = [
+    { k: 'hero_head', mesh: m('head', headVox, 'head'), p: [0, 24, 0], a: 'head' },
     { k: 'hero_body', mesh: m('body', bodyVox), p: [0, 24, 0] },
-    { k: 'hero_armA', mesh: m('armA', armVox(-1)), p: [-6, 24, 0], a: 'armA' },
-    { k: 'hero_armB', mesh: m('armB', armVox(1)), p: [6, 24, 0], a: 'armB' },
-    { k: 'hero_legA', mesh: m('legA', legVox), p: [-2, 12, 0], a: 'legA' },
-    { k: 'hero_legB', mesh: m('legB', legVox), p: [2, 12, 0], a: 'legB' },
+    { k: 'hero_armA', mesh: m('armA', armVox(-1), 'armA'), p: [-6, 24, 0], a: 'armA' },
+    { k: 'hero_armB', mesh: m('armB', armVox(1), 'armB'), p: [6, 24, 0], a: 'armB' },
+    { k: 'hero_legA', mesh: m('legA', legVox, 'legA'), p: [-2, 12, 0], a: 'legA' },
+    { k: 'hero_legB', mesh: m('legB', legVox, 'legB'), p: [2, 12, 0], a: 'legB' },
   ];
+  _heroSets.set(worn, set); return set;
 }
+function wornBits(armor) { let w = 0; if (armor) for (let s = 0; s < 4; s++) if (armor[s]) w |= 1 << s; return w; }
 
 // ---- armor: plated shells that sit over the hero, iron (greys) or diamond (cyan with a glowing gem) ----
 const ARMOR_MAT = [
@@ -4729,18 +4782,21 @@ function shell(boxes, mat, gems = []) {   // boxes: [x0,y0,z0,x1,y1,z1) in voxel
   };
 }
 const ARMOR_SPEC = {   // slot -> [{ part key, frame box, pivot, anim, boxes, gems }]
-  0: [{ f: 'head', p: [0, 24, 0], a: 'head', boxes: [[-9, 10, -9, 9, 17, 8], [-9, 9, -9, 9, 11, -7], [-9, 3, -8, -7, 11, 8], [7, 3, -8, 9, 11, 8], [-9, 3, 5, 9, 17, 9], [-1, 17, -6, 1, 19, 7]], gems: [[-1, 10, -10, 1, 12, -9]] }],
-  1: [{ f: 'body', p: [0, 24, 0], boxes: [[-9, -20, -5, 9, -4, 5], [-10, -6, -5, -8, -1, 5], [8, -6, -5, 10, -1, 5]], gems: [[-1, -10, -6, 1, -8, -5]] },
-      { f: 'arm', p: [-6, 24, 0], a: 'armA', boxes: [[-5, -7, -5, 4, 0, 5]] },
-      { f: 'arm', p: [6, 24, 0], a: 'armB', boxes: [[-4, -7, -5, 5, 0, 5]] }],
-  2: [{ f: 'body', p: [0, 24, 0], boxes: [[-9, -24, -5, 9, -17, 5]] },
-      { f: 'leg', p: [-2, 12, 0], a: 'legA', boxes: [[-5, -17, -5, 4, -1, 4]] },
-      { f: 'leg', p: [2, 12, 0], a: 'legB', boxes: [[-5, -17, -5, 4, -1, 4]] }],
+  0: [{ f: 'head', p: [0, 24, 0], a: 'head', boxes: [[-9, 10, -9, 9, 17, 8], [-9, 9, -9, 9, 11, -7], [-9, 3, -8, -7, 11, 8], [7, 3, -8, 9, 11, 8], [-9, 3, 5, 9, 17, 9], [-1, 17, -6, 1, 19, 7]], gems: [[-1, 10, -10, 1, 12, -9]], hide: [[-10, 16, -10, 10, 20, 10]] }],
+  1: [{ f: 'body', p: [0, 24, 0], boxes: [[-9, -20, -5, 9, -4, 5], [-10, -6, -5, -8, -1, 5], [8, -6, -5, 10, -1, 5]], gems: [[-1, -10, -6, 1, -8, -5]], hide: [[-7, -22, 4, 7, -6, 9], [-7, -16, -6, -3, -3, -4]] },
+      { f: 'arm', p: [-6, 24, 0], a: 'armA', boxes: [[-5, -7, -5, 5, 1, 5]] },
+      { f: 'arm', p: [6, 24, 0], a: 'armB', boxes: [[-5, -7, -5, 5, 1, 5]] }],
+  2: [{ f: 'body', p: [0, 24, 0], boxes: [[-9, -24, -5, 9, -20, 5]] },
+      { f: 'leg', p: [-2, 12, 0], a: 'legA', boxes: [[-5, -16, -5, 5, -1, 5]] },
+      { f: 'leg', p: [2, 12, 0], a: 'legB', boxes: [[-5, -16, -5, 5, -1, 5]] }],
   3: [{ f: 'leg', p: [-2, 12, 0], a: 'legA', boxes: [[-5, -24, -7, 4, -16, 4]] },
       { f: 'leg', p: [2, 12, 0], a: 'legB', boxes: [[-5, -24, -7, 4, -16, 4]] }],
 };
+const _armorSets = new Map();
 function armorParts(armor) {
-  const out = [];
+  let sig = 0; if (armor) for (let s = 0; s < 4; s++) if (armor[s]) sig |= (armor[s].id >= 304 ? 2 : 1) << (s * 2);
+  let out = _armorSets.get(sig); if (out) return out;
+  out = []; _armorSets.set(sig, out);
   for (let slot = 0; slot < 4; slot++) {
     const it = armor && armor[slot]; if (!it) continue;
     const mat = it.id >= 304 ? 1 : 0;
@@ -4796,7 +4852,7 @@ function heroPortrait(cv, yaw, armor, t) {
   const vp = M4.persp(26 * Math.PI / 180, W / H, 0.1, 30);
   entBegin(vp);
   gl.uniform1f(progEnt.u.u_fogFar, 1000); gl.uniform1f(progEnt.u.u_fogNear, 999);
-  const idle = { walk: t * 1.6, amt: 0.05, headYaw: Math.sin(t * 0.7) * 0.06, headPitch: 0, extra: armorParts(armor) };
+  const idle = { walk: t * 1.6, amt: 0.05, headYaw: Math.sin(t * 0.7) * 0.06, headPitch: 0, extra: armorParts(armor), parts: heroParts(wornBits(armor)) };
   drawModel('player', 0, -0.97, -4.85, Math.PI + yaw, 0.9, idle, [1.12, 1.1, 1.08], null);
   CAM = oldCam;
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER, HPV.pbo);
@@ -6760,19 +6816,57 @@ class UI {
 // ---------- interface: slots, inventory, crafting grid, furnace, chest ----------
 Object.assign(UI.prototype, {
   bindSlots() {
-    let timer = null, held = false;
+    // tap = pick up / put down, long press or right click = half / one, press and drag = move a stack,
+    // drag while holding a stack = share it out evenly (right button: one per slot), tap outside the panel = drop it
+    let timer = null, held = false, drag = null, from = null;
+    const slotAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest('.slot[data-c]'); };
+    const spreadable = c => !['cr', 'armor', 'ench', 'cut', 'furn'].includes(c);
+    const fits = (t, d) => { const s = this.arr(d.c)[d.i]; return !s || (s.id === t.id && stackOf(t.id) > 1 && !s.ench && !t.ench && s.n < stackOf(t.id)); };
+    const spread = () => {
+      const t = drag.t, per = drag.one ? 1 : Math.floor(drag.n0 / drag.list.length); let left = drag.n0;
+      for (const d of drag.list) {
+        const a = this.arr(d.c), add = Math.min(per, stackOf(t.id) - d.orig, left); left -= add;
+        if (d.orig) a[d.i].n = d.orig + add; else a[d.i] = add ? cloneStack(t, add) : null;
+      }
+      t.n = left; this.cursor = left ? t : null; this.rerender();
+    };
     const down = e => {
-      const s = e.target.closest('.slot[data-c]'); if (!s) return;
-      e.preventDefault(); held = false;
-      timer = setTimeout(() => { held = true; this.slotTap(s.dataset.c, +s.dataset.i, true); }, 380);
+      const s = e.target.closest('.slot[data-c]');
+      if (!s) { if (this.cursor && !e.target.closest('.panel')) { e.preventDefault(); this.dropCursor(e.button !== 2); } return; }
+      e.preventDefault(); held = false; drag = null; from = null;
+      const c = s.dataset.c, i = +s.dataset.i, cur = this.cursor;
+      if (cur && spreadable(c) && fits(cur, { c, i })) {
+        const st = this.arr(c)[i];
+        drag = { t: cur, n0: cur.n, one: e.button === 2, list: [{ c, i, orig: st ? st.n : 0 }], keys: new Set([c + i]) };
+        if (drag.one) { spread(); return; }
+      } else if (!cur && this.arr(c) && this.arr(c)[i] && c !== 'cr') from = { c, i };
+      if (e.button === 2) { this.slotTap(c, i, true); held = true; return; }
+      timer = setTimeout(() => { if (drag && drag.list.length > 1) return; held = true; drag = null; this.slotTap(c, i, true); }, 380);
+    };
+    const move = e => {
+      if (!drag || held) return;
+      const s = slotAt(e); if (!s) return;
+      const c = s.dataset.c, i = +s.dataset.i;
+      if (drag.keys.has(c + i) || !spreadable(c) || drag.list.length >= drag.n0 || !fits(drag.t, { c, i })) return;
+      const st = this.arr(c)[i];
+      clearTimeout(timer); drag.keys.add(c + i); drag.list.push({ c, i, orig: st ? st.n : 0 }); spread(); sfx('click');
     };
     const up = e => {
-      const s = e.target.closest('.slot[data-c]');
       clearTimeout(timer);
-      if (s && !held) this.slotTap(s.dataset.c, +s.dataset.i, false);
-      held = false;
+      const s = slotAt(e), d = drag, f = from; drag = null; from = null;
+      if (held) { held = false; return; }
+      if (d && (d.list.length > 1 || d.one)) return;
+      if (f) {   // pressed on a stack: a tap picks it up, a drag carries it to where the finger lifts
+        this.slotTap(f.c, f.i, false);
+        if (s && (s.dataset.c !== f.c || +s.dataset.i !== f.i)) this.slotTap(s.dataset.c, +s.dataset.i, false);
+        return;
+      }
+      if (s) this.slotTap(s.dataset.c, +s.dataset.i, false);
     };
-    for (const id of ['#scr-inv', '#scr-chest', '#scr-furnace', '#scr-ench', '#scr-cut']) { $(id).addEventListener('pointerdown', down); $(id).addEventListener('pointerup', up); }
+    for (const id of ['#scr-inv', '#scr-chest', '#scr-furnace', '#scr-ench', '#scr-cut']) {
+      const el = $(id); el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up);
+      el.addEventListener('contextmenu', e => e.preventDefault());
+    }
     $('#cut-opts').addEventListener('click', e => { const b = e.target.closest('.cutopt'); if (b) this.cut(+b.dataset.o); });
     $('#e-opts').addEventListener('click', e => { const b = e.target.closest('.eopt'); if (b && b.dataset.o !== undefined) this.enchant(+b.dataset.o); });
   },
@@ -6810,6 +6904,13 @@ Object.assign(UI.prototype, {
     } else { a[i] = cur; this.cursor = s; }
     sfx('click');
     this.rerender();
+  },
+  dropCursor(all) {
+    const s = this.cursor, g = this.g, p = g.player; if (!s || !p.alive) return;
+    const n = all ? s.n : 1, d = p.look();
+    g.items.push(Object.assign(dropStack(s, n, p.x + d[0] * 0.4, p.eye - 0.3, p.z + d[2] * 0.4, d[0] * 5, d[1] * 5 + 1.5, d[2] * 5), { delay: 1.5 }));
+    s.n -= n; if (s.n <= 0) this.cursor = null;
+    sfx('click'); this.renderCursor();
   },
   renderCursor() {
     const c = $('#cursor'), s = this.cursor;
@@ -7621,7 +7722,7 @@ Object.assign(Game.prototype, {
         if (i === 0) {
           const saved = progEnt; progEnt = progEntShadow; entBegin(FX.cas[0].S);
           for (const m of this.mobs) if (Math.hypot(m.x - cx, m.z - cz) < FX.cas[0].R + 12) m.draw(this);
-          if (this.camMode && !this.titleMode && p.alive) drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor) }, [1, 1, 1], null);
+          if (this.camMode && !this.titleMode && p.alive) drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor), parts: heroParts(wornBits(p.armor)) }, [1, 1, 1], null);
           progEnt = saved;
         }
         fxShadowEnd();
@@ -7667,14 +7768,15 @@ Object.assign(Game.prototype, {
     }
     if (this.camMode && !this.titleMode && p.alive) {
       const l = lightAt(this.world, p.x, p.y + 1, p.z);
-      drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
+      drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor), parts: heroParts(wornBits(p.armor)) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
       const h = p.held();
       if (h) {
-        const mesh = itemMesh(h.id), sc = mesh.cube ? 0.22 : 0.4;
+        const mesh = itemMesh(h.id), sc = mesh.cube ? 0.22 : 0.4;   // (third person)
         const m = M4.pS(M4.pRY(M4.setT(MS[0], p.x - cx, p.y - cy, p.z - cz), p.yaw), 0.9 * PX, 0.9 * PX, 0.9 * PX);
         M4.pRX(M4.pT(m, -6, 22, 0), -Math.sin(p.walk * Math.PI) * 0.8 * p.amt * -0.8 - Math.sin(p.swing * Math.PI) * 1.2);
-        const k = sc * 16 / 0.9;
-        M4.pS(M4.pRX(M4.pT(m, 0, -11, -2), -1.2), k, k, k);
+        if (isHandheld(h.id)) {   // gripped in the fist, blade along the arm's swing plane, pointing forward and a little up
+          M4.pT(M4.pS(M4.pRZ(M4.pRY(M4.pT(m, 0, -11, -0.5), Math.PI / 2), -0.62), 11, 11, 11), 0.36, -0.12, 0);
+        } else { const k = sc * 16 / 0.9; M4.pS(M4.pRX(M4.pT(m, 0, -11, -2), -1.2), k, k, k); }
         entDraw(mesh, m, l);
       }
     }
@@ -7723,10 +7825,14 @@ Object.assign(Game.prototype, {
       M4.pS(M4.pRX(M4.pRZ(M4.pRY(a, 0.32 + f1 * 0.12), -f1 * 0.1), 1.72 + f1 * 0.14 - f4 * 0.1), PX * 1.3, PX * 1.3, PX * 1.3);
       entDraw(arm.mesh || partMesh(arm.k, arm.b, arm.t), a, l);
     } else {
-      const mesh = itemMesh(h.id);
-      const m = M4.pT(M4.setT(MS[1], 0.62 + bx, -0.62 + by, -1.0), -0.1 * f1, -0.02 * f1, 0.22 * f1);
-      M4.pRX(M4.pRZ(M4.pRY(m, -f4 * 0.5), -f1 * 0.35), -f1 * 1.2);
+      const mesh = itemMesh(h.id), tool = isHandheld(h.id);
+      const m = tool   // tools: gripped by the handle low on the right, head raised and leaning in; the swing chops down and across
+        ? M4.pT(M4.setT(MS[1], 0.44 + bx, -0.5 + by, -0.72), -0.16 * f1, 0.06 * f1 - 0.1 * f3, -0.12 * f1)
+        : M4.pT(M4.setT(MS[1], 0.62 + bx, -0.62 + by, -1.0), -0.1 * f1, -0.02 * f1, 0.22 * f1);
+      if (tool) M4.pRX(M4.pRZ(M4.pRY(m, f1 * 0.35), f1 * 0.45), -f4 * 1.4 - f1 * 0.25);
+      else M4.pRX(M4.pRZ(M4.pRY(m, -f4 * 0.5), -f1 * 0.35), -f1 * 1.2);
       if (mesh.cube) M4.pS(M4.pRY(M4.pT(m, -0.05, 0.05, 0.05), 0.75), 0.42, 0.42, 0.42);
+      else if (tool) M4.pT(M4.pS(M4.pRZ(M4.pRY(m, Math.PI / 2 + 0.42), 0.18), 0.6, 0.6, 0.6), 0.36, -0.12, 0);
       else M4.pS(M4.pRZ(M4.pRY(M4.pT(m, 0, -0.05, 0.1), -0.5), 0.1), 0.75, 0.75, 0.75);
       // enchanted: a slow violet-to-gold breathing glow over the item
       const k = performance.now() / 1000;
