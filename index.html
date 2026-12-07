@@ -290,20 +290,23 @@ body.creative #xpbar{visibility:hidden}
 /* hotbar without its outer bar; slot insides a soft graphite instead of black */
 #hotbar{background:none;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
 :is(#scr-inv,#scr-chest,#scr-furnace,#scr-ench,#scr-cut) .slot,#palette .slot,#hotbar .slot,#hotbar .slot.sel{background:linear-gradient(160deg,rgba(58,62,74,.88),rgba(34,37,46,.92))}
-/* compass bar: centred, below the top edge of the screen */
-#compass{position:absolute;left:50%;top:calc(var(--sat) + 3.4rem);transform:translateX(-50%);width:min(22rem,62vw);height:2.5rem;overflow:hidden;background:linear-gradient(180deg,rgba(46,49,58,.74),rgba(26,28,34,.8));border:1px solid rgba(255,255,255,.14);border-radius:.6rem;box-shadow:0 6px 18px rgba(0,0,0,.35);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-#cmp-strip{position:absolute;left:0;top:0;height:1.4rem;width:400%;will-change:transform}
-#cmp-strip i{position:absolute;top:.35rem;width:2px;height:.45rem;margin-left:-1px;background:rgba(255,255,255,.42)}
-#cmp-strip i.m{top:.25rem;height:.7rem;background:rgba(255,255,255,.7)}
-#cmp-strip b{position:absolute;top:.1rem;transform:translateX(-50%);font-weight:800;font-size:1rem;line-height:1.2;color:#e8e9ee;text-shadow:0 1px 2px #000}
-#cmp-strip b.n{color:var(--accent)}
-#cmp-mid{position:absolute;left:50%;top:0;height:1.25rem;width:2px;margin-left:-1px;background:var(--accent);box-shadow:0 0 6px var(--accent)}
-#cmp-marks{position:absolute;left:0;right:0;bottom:0;height:1.1rem}
-#cmp-marks .mk{position:absolute;bottom:.12rem;transform:translateX(-50%);display:flex;align-items:center;gap:.22rem;white-space:nowrap}
-#cmp-marks .mk span{width:.5rem;height:.5rem;transform:rotate(45deg);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
-#cmp-marks .mk em{font-style:normal;font-size:.62rem;font-weight:700;color:var(--ink);text-shadow:0 1px 2px #000}
-#cmp-marks .mk.edge{opacity:.55}
-#cmp-deg{position:absolute;left:50%;top:calc(var(--sat) + 6rem);transform:translateX(-50%);font-size:.72rem;font-weight:700;color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}
+/* compass: no box, one thin line that fades out at both ends, serif letters above it, ticks hanging below, markers sitting on it */
+#compass{position:absolute;left:50%;top:calc(var(--sat) + 3.4rem);transform:translateX(-50%);width:min(26rem,66vw);height:2.9rem;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse 50% 60% at 50% 48%,rgba(8,9,12,.34),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+#compass::before{content:"";position:absolute;left:0;right:0;top:1.45rem;height:1px;background:rgba(244,234,214,.62);box-shadow:0 0 3px rgba(0,0,0,.7)}
+#cmp-strip{position:absolute;left:0;top:0;height:100%;width:400%;will-change:transform}
+#cmp-strip i{position:absolute;top:1.45rem;width:1px;height:.32rem;background:rgba(244,234,214,.5);box-shadow:0 0 2px rgba(0,0,0,.6)}
+#cmp-strip i.m{height:.55rem;background:rgba(244,234,214,.75)}
+#cmp-strip b{position:absolute;top:.08rem;transform:translateX(-50%);font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:1.12rem;line-height:1.2;letter-spacing:.04em;color:#f3ead8;text-shadow:0 0 6px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9)}
+#cmp-strip b::after{content:"";position:absolute;left:50%;top:1.37rem;width:1px;height:.75rem;background:rgba(244,234,214,.9)}
+#cmp-strip b.n{color:#f6cf8e;font-size:1.25rem;top:0}
+#cmp-strip b.n::after{top:1.45rem}
+#cmp-mid{position:absolute;left:50%;top:calc(1.45rem + .18rem);width:0;height:0;margin-left:-.3rem;border-left:.3rem solid transparent;border-right:.3rem solid transparent;border-bottom:.45rem solid #fff4dc;filter:drop-shadow(0 0 3px rgba(0,0,0,.8));z-index:2}
+#cmp-marks{position:absolute;inset:0}
+#cmp-marks .mk{position:absolute;top:calc(1.45rem - .22rem);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.3rem;white-space:nowrap}
+#cmp-marks .mk span{width:.44rem;height:.44rem;transform:rotate(45deg);border:1px solid rgba(255,250,240,.85);box-shadow:0 0 7px currentColor,0 0 2px #000}
+#cmp-marks .mk em{font-family:Georgia,"Times New Roman",serif;font-style:normal;font-size:.6rem;letter-spacing:.05em;color:#efe6d4;text-shadow:0 0 4px #000,0 1px 2px #000}
+#cmp-marks .mk.edge{opacity:.75}
+#cmp-deg{position:absolute;left:50%;top:calc(var(--sat) + 6.4rem);transform:translateX(-50%);font-family:Georgia,"Times New Roman",serif;font-size:.68rem;letter-spacing:.12em;color:rgba(243,234,216,.72);text-shadow:0 0 4px #000;pointer-events:none}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
@@ -7087,10 +7090,10 @@ class UI {
     for (let i = 0; i < n; i++) {
       const m = i ? marks[i - 1] : this.cmpSpawn, o = els[i], dx = m.x - p.x, dz = m.z - p.z;
       let rel = Math.atan2(dx, -dz) * 180 / Math.PI - head; rel = ((rel + 540) % 360) - 180;
-      const left = (50 + clamp(rel, -88, 88) / 1.8).toFixed(1) + '%', txt = (m.label ? m.label + ' ' : '') + Math.round(Math.hypot(dx, dz)) + 'm', col = m.color || '#efba74';
-      if (o.left !== left) { o.left = left; o.e.style.left = left; o.e.classList.toggle('edge', Math.abs(rel) > 88); }
+      const left = (50 + clamp(rel, -72, 72) / 1.8).toFixed(1) + '%', txt = (m.label ? m.label + ' ' : '') + Math.round(Math.hypot(dx, dz)) + 'm', col = m.color || '#efba74';
+      if (o.left !== left) { o.left = left; o.e.style.left = left; o.e.classList.toggle('edge', Math.abs(rel) > 72); }
       if (o.txt !== txt) { o.txt = txt; o.e.lastChild.textContent = txt; }
-      if (o.col !== col) { o.col = col; o.e.firstChild.style.background = col; }
+      if (o.col !== col) { o.col = col; o.e.firstChild.style.background = col; o.e.firstChild.style.color = col; }
     }
   }
 }
