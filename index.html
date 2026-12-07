@@ -4577,7 +4577,7 @@ class Game {
     // mining
     if (INP.breaking) {
       const h = this.pick(INP.breakAt);
-      p.swing = Math.max(p.swing, 0.6);
+      if (p.swing <= 0) p.swing = 1;   // a full swing, then the next one: the arm never freezes or twitches
       if (h && h.mob) { this.attack(h.mob); p.mine = null; }
       else if (h) {
         const m = p.mine;
