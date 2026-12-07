@@ -159,6 +159,15 @@ input[type=range]{width:12rem;accent-color:var(--accent);height:2rem}
 .ing.miss b{color:#ff9d92}
 .tabs{display:flex;gap:.3rem;flex-wrap:wrap}
 .tabs button{padding:.35rem .8rem;border-radius:2rem;background:rgba(255,255,255,.06);border:1px solid transparent;font-size:.82rem;font-weight:600;min-height:2.2rem;color:var(--dim)}
+#pbar{display:flex;gap:.4rem;align-items:center;margin-bottom:.3rem}
+#pbar.hidden{display:none}
+#ptabs{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+#ptabs::-webkit-scrollbar{display:none}
+#ptabs button{flex:none;white-space:nowrap;padding:.2rem .6rem;min-height:1.8rem;font-size:.75rem}
+.pchip{flex:none;padding:.2rem .7rem;min-height:1.8rem;border-radius:2rem;background:rgba(255,255,255,.06);border:1px solid transparent;font-size:.75rem;font-weight:600;color:var(--dim)}
+.pchip.on{background:rgba(239,186,116,.16);border-color:rgba(239,186,116,.5);color:var(--accent2)}
+.icol-r.nobag #invgrid{display:none}
+#psearch{flex:none;width:6.2rem;box-sizing:border-box;padding:.25rem .6rem;min-height:1.8rem;border-radius:1rem;border:1px solid var(--edge);background:rgba(20,22,27,.8);color:var(--ink);font:inherit;font-size:.75rem}
 .tabs button.on{background:rgba(239,186,116,.16);border-color:rgba(239,186,116,.5);color:var(--accent2)}
 .stations{font-size:.78rem;color:var(--dim)}
 #cursor{position:fixed;width:3rem;height:3rem;pointer-events:none;z-index:50;margin:-1.5rem 0 0 -1.5rem;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
@@ -243,6 +252,12 @@ body.creative #xpbar{visibility:hidden}
 .eopt .rune{font-family:serif;letter-spacing:.12em;color:#a99ad8;opacity:.7;font-size:.8rem;flex:1;overflow:hidden;white-space:nowrap}
 .eopt .what{flex:2;font-weight:700}
 .eopt .cost{min-width:4.6rem;text-align:right;color:var(--accent2);font-weight:800;font-size:.85rem}
+.cutopts{flex:1;display:flex;flex-wrap:wrap;gap:.45rem;align-content:flex-start;max-height:11rem;overflow-y:auto;padding:.1rem}
+.cutopt{position:relative;width:3.6rem;height:3.6rem;border-radius:.8rem;border:1px solid var(--edge);background:rgba(28,30,37,.85);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:var(--ink);font:inherit}
+.cutopt:active{transform:scale(.95)}
+.cutopt i{position:absolute;inset:.3rem;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.cutopt b{position:absolute;right:.25rem;bottom:.1rem;font-size:.75rem;color:var(--accent2);text-shadow:0 1px 2px #000}
+.cutopt:hover{border-color:rgba(239,186,116,.55)}
 .eopt.ok{border-color:rgba(239,186,116,.45);background:rgba(239,186,116,.08)}
 .eopt.ok:active{background:rgba(239,186,116,.22)}
 .eopt.no{opacity:.4;cursor:default}
@@ -393,6 +408,7 @@ body.creative #xpbar{visibility:hidden}
         <div id="craft">
           <div class="tabs" id="ctabs"></div>
           <div id="craftlist"></div>
+          <div id="pbar" class="hidden"><div class="tabs" id="ptabs"></div><input id="psearch" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><button id="pbag" class="pchip" title="Show or hide your backpack">Bag</button></div>
           <div id="palette" class="hidden"></div>
         </div>
         <div class="grid" id="invgrid"></div>
@@ -434,6 +450,18 @@ body.creative #xpbar{visibility:hidden}
     </div>
     <div class="sect">Backpack</div><div class="grid" id="einvgrid"></div>
     <div class="sect">Hotbar</div><div class="grid" id="einvhot"></div>
+  </div>
+</div>
+
+<div id="scr-cut" class="screen dim hidden">
+  <div class="panel" style="flex-direction:column">
+    <div class="invhead"><h2>Stonecutter</h2><span class="elvl" id="cut-hint"></span><button class="btn sm alt" data-act="closeinv">Close</button></div>
+    <div class="enchrow">
+      <div class="enchleft"><div id="cut-item"></div><small>Put a block in, tap a shape</small></div>
+      <div class="cutopts" id="cut-opts"></div>
+    </div>
+    <div class="sect">Backpack</div><div class="grid" id="tinvgrid"></div>
+    <div class="sect">Hotbar</div><div class="grid" id="tinvhot"></div>
   </div>
 </div>
 
@@ -649,7 +677,7 @@ defBlock(59, 'snow_grass', 'Snowy Grass', { tex: { top: 'snow', bottom: 'dirt', 
 defBlock(60, 'clay', 'Clay', { hard: 0.6, tool: 'shovel', snd: 'dirt' });
 defBlock(61, 'dead_bush', 'Dry Shrub', Object.assign({}, PLANT, { replace: true, drop: (r) => r < 0.5 ? [[256, 1]] : null }));
 defBlock(62, 'ench_table', 'Enchanting Table', { tex: { top: 'ench_top', bottom: 'ench_bottom', side: 'ench_side' }, hard: 5, tool: 'pick', tier: 1, light: 7, use: 'ench' });
-const NBLOCKS = 63;
+let NBLOCKS = 63;   // raised by 02b_build.js
 
 // ---------- items ----------
 const ITEMS = [];
@@ -764,10 +792,10 @@ RS(268, 3, [267]);
 RC(36, 1, ['SS', 'SS'], { S: 269 });
 RS(37, 1, [36, 27]); RS(38, 1, [36, 28]); RS(39, 1, [36, 29]); RS(40, 1, [36, 25]); RS(41, 1, [36, 257]);
 RC(50, 1, ['WWW', 'PPP'], { W: 'g:wool', P: 'g:planks' });
-RC(275, 3, ['PP', 'PP', 'PP'], { P: 'g:planks' });
+RC(275, 3, ['PP', 'PP', 'PP'], { P: 5 });   // oak door (birch and pine have their own recipes)
 RC(51, 3, ['S S', 'SSS', 'S S'], { S: 256 });
 RC(270, 1, ['I I', ' I '], { I: 258 });
-RC(273, 3, ['WWW'], { W: 265 });
+RC(273, 3, ['W', 'W', 'W'], { W: 265 });   // paper: a column of wheat (a row of wheat is bread)
 RC(42, 1, ['PPP', 'BBB', 'PPP'], { P: 'g:planks', B: 273 });
 RS(55, 1, [259, 32, 32, 32, 32, 17]);
 RC(274, 1, ['AAA', 'APA', 'AAA'], { A: 259, P: 263 });
@@ -870,11 +898,176 @@ function rollEnch(id, power, rng) {
 const ATK_SPEED = { sword: 1.6, axe: 0.9, pick: 1.2, shovel: 1, hoe: 2 };   // swings per second; bare hand 4
 
 // creative palette order
+// CREATIVE (the palette) is built in 02b_build.js once every block exists
+// a separate copy of a stack (optionally with a different count), enchantments included
+function cloneStack(s, n) { const c = { id: s.id, n: n === undefined ? s.n : n, dur: s.dur || 0 }; if (s.ench) c.ench = s.ench.map(e => e.slice()); return c; }
+
+// ---- 02b_build.js
+// ---------- the Building Update: stone variants, shaped blocks, 16 colours (generated) ----------
+// IDs are APPEND-ONLY (saved worlds store them): never reorder or remove anything here, add new groups at the very end.
+// Shapes: 'multi' blocks are built from a list of boxes (see 04c_shapes.js), chosen by `geo`.
+let NEXT_ID = 63;
+function nbDef(key, name, o) { const id = NEXT_ID++; defBlock(id, key, name, o); return id; }
+const STONEISH = { hard: 1.5, tool: 'pick', tier: 1 };
+const SHAPED = { shape: 'multi', opaque: false, render: 'cutout' };
+
+// ---- new stones and decorations ----
+nbDef('slate', 'Slate', Object.assign({}, STONEISH, { hard: 2 }));                    // 63
+nbDef('rosestone', 'Rosestone', STONEISH);                                              // 64
+nbDef('marble', 'Marble', STONEISH);                                                    // 65
+nbDef('polished_stone', 'Polished Stone', STONEISH);                                    // 66
+nbDef('polished_slate', 'Polished Slate', Object.assign({}, STONEISH, { hard: 2 }));    // 67
+nbDef('polished_rosestone', 'Polished Rosestone', STONEISH);                            // 68
+nbDef('polished_marble', 'Polished Marble', STONEISH);                                  // 69
+nbDef('smooth_sandstone', 'Smooth Sandstone', { tex: 'sandstone_top', hard: 0.8, tool: 'pick', tier: 1 });  // 70
+nbDef('chiseled_brick', 'Chiseled Stone Brick', { tex: { top: 'chiseled_top', bottom: 'chiseled_top', side: 'chiseled_side' }, hard: 1.5, tool: 'pick', tier: 1 });  // 71
+nbDef('marble_pillar', 'Marble Pillar', { tex: { top: 'pillar_top', bottom: 'pillar_top', side: 'pillar_side' }, hard: 1.5, tool: 'pick', tier: 1 });  // 72
+nbDef('hay', 'Hay Bale', { tex: { top: 'hay_top', bottom: 'hay_top', side: 'hay_side' }, hard: 0.5, snd: 'grass', axis: true });  // 73
+nbDef('stonecutter', 'Stonecutter', { tex: { top: 'cutter_top', bottom: 'cutter_bottom', side: 'cutter_side', front: 'cutter_front' }, hard: 3.5, tool: 'pick', tier: 1, facing: true, use: 'cut' });  // 74
+nbDef('lantern', 'Lantern', Object.assign({}, SHAPED, { solid: false, geo: 'lantern', light: 15, glow: true, hard: 0.5, tool: 'pick', snd: 'stone', tex: 'lantern' }));  // 75
+nbDef('chain', 'Chain', Object.assign({}, SHAPED, { solid: false, geo: 'chain', hard: 0.5, tool: 'pick', snd: 'stone', tex: 'chain' }));  // 76
+nbDef('iron_bars', 'Iron Bars', Object.assign({}, SHAPED, { geo: 'pane', conn: 'pane', hard: 5, tool: 'pick', tier: 1, snd: 'stone', tex: 'iron_bars' }));  // 77
+nbDef('glass_pane', 'Glass Pane', Object.assign({}, SHAPED, { geo: 'pane', conn: 'pane', hard: 0.3, drop: 0, snd: 'glass', tex: 'glass' }));  // 78
+
+// ---- the 16 colours ----
+const COLOURS = [   // key, name, hex (our own palette)
+  ['white', 'White', '#e9ecef'], ['orange', 'Orange', '#e8873a'], ['magenta', 'Magenta', '#c455b8'], ['light_blue', 'Light Blue', '#5fb4e6'],
+  ['yellow', 'Yellow', '#e8c93a'], ['lime', 'Lime', '#86c63c'], ['pink', 'Pink', '#ee93b0'], ['grey', 'Grey', '#5b6068'],
+  ['light_grey', 'Light Grey', '#9a9fa6'], ['cyan', 'Cyan', '#2ba3b0'], ['purple', 'Purple', '#7a4cb8'], ['blue', 'Blue', '#3a59c4'],
+  ['brown', 'Brown', '#7a5232'], ['green', 'Green', '#4c7a2e'], ['red', 'Red', '#c0392f'], ['black', 'Black', '#25272b'],
+];
+const OLD_WOOL = { white: 36, red: 37, yellow: 38, blue: 39, green: 40, black: 41 };   // wool that already existed
+const WOOL = [];          // colour index -> wool block id
+const CARPET = [], SGLASS = [], GLAZED = [], SPANE = [];
+COLOURS.forEach(([key, name], c) => {
+  if (OLD_WOOL[key]) WOOL[c] = OLD_WOOL[key];
+  else WOOL[c] = nbDef('wool_' + key, name + ' Wool', { hard: 0.8, snd: 'wool', wool: true });   // 79..88
+});
+COLOURS.forEach(([key, name], c) => { CARPET[c] = nbDef('carpet_' + key, name + ' Carpet', Object.assign({}, SHAPED, { geo: 'carpet', hard: 0.1, snd: 'wool', tex: BLOCKS[WOOL[c]].tex })); });
+COLOURS.forEach(([key, name], c) => { SGLASS[c] = nbDef('sglass_' + key, name + ' Stained Glass', { opaque: false, render: 'cutout', hard: 0.3, drop: 0, snd: 'glass', glass: true, trans: true }); });
+COLOURS.forEach(([key, name], c) => { GLAZED[c] = nbDef('glazed_' + key, name + ' Glazed Tile', Object.assign({}, STONEISH, { hard: 1.4 })); });
+COLOURS.forEach(([key, name], c) => { SPANE[c] = nbDef('spane_' + key, name + ' Stained Pane', Object.assign({}, SHAPED, { geo: 'pane', conn: 'pane', hard: 0.3, drop: 0, snd: 'glass', trans: true, tex: 'sglass_' + key })); });
+
+// ---- fences, gates, walls, trapdoors, doors ----
+const WOODS = [[5, 'oak', 'Oak'], [57, 'birch', 'Birch'], [58, 'pine', 'Pine']];
+const FENCE = [], GATE = [], TRAP = [], WALL = [];
+const WOODISH = { hard: 2, tool: 'axe', snd: 'wood' };
+for (const [pl, key, name] of WOODS) FENCE.push(nbDef(key + '_fence', name + ' Fence', Object.assign({}, SHAPED, WOODISH, { geo: 'fence', conn: 'fence', tex: BLOCKS[pl].tex })));
+for (const [pl, key, name] of WOODS) GATE.push(nbDef(key + '_gate', name + ' Gate', Object.assign({}, SHAPED, WOODISH, { geo: 'gate', use: 'gate', tex: BLOCKS[pl].tex })));
+for (const [pl, key, name] of WOODS) TRAP.push(nbDef(key + '_trapdoor', name + ' Trapdoor', Object.assign({}, SHAPED, WOODISH, { geo: 'trap', use: 'trap', tex: BLOCKS[pl].tex })));
+const WALLS = [[4, 'cobble', 'Cobblestone'], [56, 'mossy', 'Mossy Cobblestone'], [35, 'stonebrick', 'Stone Brick'], [34, 'bricks', 'Brick'], [18, 'sandstone', 'Sandstone'], [63, 'slate', 'Slate'], [64, 'rosestone', 'Rosestone']];
+for (const [base, key, name] of WALLS) WALL.push(nbDef(key + '_wall', name + ' Wall', Object.assign({}, SHAPED, STONEISH, { geo: 'wall', conn: 'wall', tex: BLOCKS[base].tex, hard: BLOCKS[base].hard })));
+// doors: the old Oak Door stays id 49; birch and pine get their own
+const DOOR_BLOCK = { 5: 49 }, DOOR_ITEM = { 5: 275 };
+for (const [pl, key, name] of WOODS.slice(1)) {
+  const id = NEXT_ID++, item = pl === 57 ? 276 : 277;
+  defBlock(id, key + '_door', name + ' Door', { solid: true, opaque: false, render: 'cutout', shape: 'panel', hard: 3, tool: 'axe', snd: 'wood', place: false, door: true, drop: (r, meta) => (meta & 8) ? null : [[item, 1]], use: 'door' });
+  DOOR_BLOCK[pl] = id; DOOR_ITEM[pl] = item;
+  defItem(item, key + '_door_item', name + ' Door', { places: id });
+}
+BLOCKS[49].door = true;
+
+// ---- slabs and stairs for every building material ----
+const FAMILIES = [   // base block, key, name
+  [1, 'stone', 'Stone'], [4, 'cobble', 'Cobblestone'], [56, 'mossy', 'Mossy Cobblestone'], [35, 'stonebrick', 'Stone Brick'], [34, 'bricks', 'Brick'],
+  [18, 'sandstone', 'Sandstone'], [70, 'smooth_sandstone', 'Smooth Sandstone'], [5, 'oak', 'Oak'], [57, 'birch', 'Birch'], [58, 'pine', 'Pine'],
+  [46, 'obsidian', 'Obsidian'], [43, 'iron', 'Iron'], [44, 'gold', 'Gold'], [45, 'diamond', 'Diamond'], [63, 'slate', 'Slate'], [64, 'rosestone', 'Rosestone'],
+  [65, 'marble', 'Marble'], [66, 'polished_stone', 'Polished Stone'], [67, 'polished_slate', 'Polished Slate'], [68, 'polished_rosestone', 'Polished Rosestone'],
+  [69, 'polished_marble', 'Polished Marble'], [19, 'snow', 'Snow'], [60, 'clay', 'Clay'],
+];
+const SLAB = {}, STAIRS = {};
+function shapedLike(base, extra) {
+  const b = BLOCKS[base];
+  return Object.assign({}, SHAPED, { hard: b.hard, tool: b.tool, tier: b.tier, snd: b.snd, tex: b.tex }, extra);
+}
+for (const [base, key, name] of FAMILIES) {
+  const id = NEXT_ID;
+  SLAB[base] = nbDef(key + '_slab', name + ' Slab', shapedLike(base, { geo: 'slab', drop: (r, meta) => [[id, meta & 2 ? 2 : 1]] }));
+}
+for (const [base, key, name] of FAMILIES) STAIRS[base] = nbDef(key + '_stairs', name + ' Stairs', shapedLike(base, { geo: 'stairs' }));
+NBLOCKS = NEXT_ID;
+
+// ---- dyes (items 330-345) ----
+const DYE = [];
+COLOURS.forEach(([key, name], c) => { DYE[c] = 330 + c; defItem(330 + c, 'dye_' + key, name + ' Dye'); });
+const dyeOf = (key) => DYE[COLOURS.findIndex(x => x[0] === key)];
+for (const k of ['wool', 'carpet', 'sglass', 'glazed', 'spane']) GROUPS[k] = [];
+WOOL.forEach(i => GROUPS.wool.push(i));
+GROUPS.wool = [...new Set(GROUPS.wool)]; GROUPS.carpet = CARPET; GROUPS.sglass = SGLASS; GROUPS.glazed = GLAZED; GROUPS.spane = SPANE;
+GROUPS.planks = [5, 57, 58];
+
+// ---- recipes ----
+for (const x of [SGLASS, SPANE]) x.forEach(i => SILK.add(i));
+SILK.add(78); SILK.add(77);
+// dye sources and mixes
+RS(dyeOf('red'), 2, [27]); RS(dyeOf('yellow'), 2, [28]); RS(dyeOf('blue'), 2, [29]); RS(dyeOf('green'), 1, [25]);
+RS(dyeOf('white'), 1, [268]); RS(dyeOf('black'), 1, [257]);
+const MIX = [['orange', 'red', 'yellow'], ['pink', 'red', 'white'], ['purple', 'red', 'blue'], ['light_blue', 'blue', 'white'], ['cyan', 'blue', 'green'],
+  ['lime', 'green', 'white'], ['grey', 'black', 'white'], ['light_grey', 'grey', 'white'], ['magenta', 'purple', 'pink'], ['brown', 'orange', 'black']];
+for (const [out, a, b] of MIX) RS(dyeOf(out), 2, [dyeOf(a), dyeOf(b)]);
+COLOURS.forEach(([key], c) => {
+  RS(WOOL[c], 1, ['g:wool', DYE[c]]);                                   // dye any wool
+  RC(CARPET[c], 3, ['WW'], { W: WOOL[c] });
+  RC(SGLASS[c], 8, ['GGG', 'GDG', 'GGG'], { G: 17, D: DYE[c] });
+  RC(GLAZED[c], 8, ['CCC', 'CDC', 'CCC'], { C: 60, D: DYE[c] });
+  RC(SPANE[c], 16, ['GGG', 'GGG'], { G: SGLASS[c] });
+});
+RC(78, 16, ['GGG', 'GGG'], { G: 17 });
+RC(77, 16, ['III', 'III'], { I: 258 });
+RC(76, 1, ['I', 'I'], { I: 258 });
+RC(75, 1, ['III', 'ITI', 'III'], { I: 258, T: 32 });
+RC(73, 1, ['WWW', 'WWW', 'WWW'], { W: 265 });
+RS(265, 9, [73]);
+RC(74, 1, [' I ', 'SSS'], { I: 258, S: 1 });
+// stone variants
+RC(66, 2, ['S', 'S'], { S: 1 }); RC(67, 2, ['S', 'S'], { S: 63 }); RC(68, 2, ['S', 'S'], { S: 64 }); RC(69, 2, ['S', 'S'], { S: 65 });
+RC(70, 4, ['SS', 'SS'], { S: 18 });
+RC(71, 2, ['S', 'S'], { S: 35 });
+RC(72, 2, ['S', 'S'], { S: 69 });
+// slabs, stairs, walls, fences, gates, trapdoors, doors
+for (const [base] of FAMILIES) {
+  RC(SLAB[base], 6, ['MMM'], { M: base });
+  RC(STAIRS[base], 4, ['M  ', 'MM ', 'MMM'], { M: base });
+}
+WALLS.forEach(([base], i) => RC(WALL[i], 6, ['MMM', 'MMM'], { M: base }));
+WOODS.forEach(([pl], i) => {
+  RC(FENCE[i], 3, ['PSP', 'PSP'], { P: pl, S: 256 });
+  RC(GATE[i], 1, ['SPS', 'SPS'], { P: pl, S: 256 });
+  RC(TRAP[i], 2, ['PPP', 'PPP'], { P: pl });
+});
+RC(276, 3, ['PP', 'PP', 'PP'], { P: 57 });
+RC(277, 3, ['PP', 'PP', 'PP'], { P: 58 });
+
+// ---- the stonecutter: one block in, a shaped variant out (1 block -> 2 slabs, 1 stair, 1 wall, ...) ----
+const CUT = {};   // base id -> [[block id, count], ...]
+function cutAdd(base, id, n) { (CUT[base] = CUT[base] || []).push([id, n]); }
+for (const [base] of FAMILIES) { cutAdd(base, SLAB[base], 2); cutAdd(base, STAIRS[base], 1); }
+WALLS.forEach(([base], i) => cutAdd(base, WALL[i], 1));
+cutAdd(1, 66, 1); cutAdd(1, 35, 1); cutAdd(1, 71, 1);
+cutAdd(63, 67, 1); cutAdd(64, 68, 1); cutAdd(65, 69, 1); cutAdd(65, 72, 1); cutAdd(18, 70, 1);
+cutAdd(35, 71, 1);
+
+// ---- the creative palette is built here, after every block exists ----
+// categories drive the tabs in the creative screen
+const CAT_NAMES = ['All', 'Nature', 'Stone', 'Wood', 'Colour', 'Light & Decor', 'Tools', 'Food & Misc'];
+function catOf(id) {
+  if (id >= 256) {
+    const d = ITEMS[id], t = d.key;
+    if (d.tool || d.armor || ['bow', 'arrow', 'shears', 'bucket', 'water_bucket', 'lava_bucket'].includes(t)) return 6;
+    if (/^dye_/.test(t)) return 4;
+    if (/door_item$/.test(t)) return 3;
+    return 7;
+  }
+  const d = BLOCKS[id], k = d.key;
+  if (CARPET.includes(id) || SGLASS.includes(id) || GLAZED.includes(id) || SPANE.includes(id) || d.wool) return 4;
+  if (d.light > 0 || ['chain', 'iron_bars', 'glass_pane', 'glass', 'bookshelf', 'bed', 'ladder', 'chest', 'bench', 'furnace', 'stonecutter', 'ench_table', 'door', 'hay'].includes(k)) return 5;
+  if (d.tool === 'axe' || /planks|log|fence|gate|trapdoor|door/.test(k)) return 3;
+  if (d.tool === 'pick' || /stone|cobble|brick|slate|marble|rose|sand|obsidian|iron|gold|diamond|clay/.test(k)) return 2;
+  return 1;
+}
 const CREATIVE = [];
 for (let i = 1; i < NBLOCKS; i++) if (BLOCKS[i] && BLOCKS[i].place) CREATIVE.push(i);
 for (const it of ITEMS) if (it) CREATIVE.push(it.id);
-// a separate copy of a stack (optionally with a different count), enchantments included
-function cloneStack(s, n) { const c = { id: s.id, n: n === undefined ? s.n : n, dur: s.dur || 0 }; if (s.ench) c.ench = s.ench.map(e => e.slice()); return c; }
 
 // ---- 03_tex.js
 // ---------- procedural 16x16 textures (all drawn here, no outside assets) ----------
@@ -1522,12 +1715,30 @@ function buildIcons() {
     if (dark) { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = `rgba(0,0,0,${dark})`; tg.fillRect(0, 0, TS, TS); }
     g.setTransform(a, b, c, d, ox + e, oy + f); g.drawImage(tmp, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
   };
+  // shaped blocks: draw their boxes as a little isometric model (same projection as the cube icons)
+  const isoBox = (b, f, ox, oy) => {
+    const [x0, y0, z0, x1, y1, z1] = b, k = ICON / 48;
+    const S = (x, y, z) => [(24 + 21 * x - 21 * z) * k, (2 + 11 * x + 11 * z + 22 * (1 - y)) * k];
+    const part = (layer, dark, m, o, clip) => {
+      tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, TS, TS); tg.drawImage(TILES[layer], 0, 0);
+      if (dark) { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = `rgba(0,0,0,${dark})`; tg.fillRect(0, 0, TS, TS); }
+      g.save(); g.setTransform(m[0], m[1], m[2], m[3], ox + o[0], oy + o[1]);
+      g.beginPath(); g.rect(clip[0] * 16, clip[1] * 16, clip[2] * 16, clip[3] * 16); g.clip(); g.drawImage(tmp, 0, 0); g.restore();
+    };
+    part(f[2], 0, [21 / 16 * k, 11 / 16 * k, -21 / 16 * k, 11 / 16 * k], S(0, y1, 0), [x0, z0, x1 - x0, z1 - z0]);
+    part(f[4], 0.18, [21 / 16 * k, 11 / 16 * k, 0, 22 / 16 * k], S(0, 1, z1), [x0, 1 - y1, x1 - x0, y1 - y0]);
+    part(f[0], 0.38, [21 / 16 * k, -11 / 16 * k, 0, 22 / 16 * k], S(x1, 1, 1), [1 - z1, 1 - y1, z1 - z0, y1 - y0]);
+  };
   ids.forEach((id, n) => {
     ICON_IDX[id] = n;
     const ox = (n % ICON_COLS) * ICON, oy = Math.floor(n / ICON_COLS) * ICON;
     const d = def(id);
     const cube = id < 256 && (d.shape === 'cube' || d.shape === 'bed') && d.key !== 'lava';
-    if (cube) {
+    if (id < 256 && d.shape === 'multi') {
+      const self = id, nbI = (dx, dy, dz) => (dy === 0 && dz === 0 && dx) ? self : 0;   // fences, walls, panes show as a straight run
+      const boxes = blockBoxes(id, d.geo === 'stairs' ? 3 : 0, nbI, false).slice().sort((a, b) => a[1] - b[1] || (a[0] + a[2]) - (b[0] + b[2]));
+      for (const b of boxes) isoBox(b, b[6] ? Array(6).fill(TILE[b[6]]) : FACES_OF[id], ox, oy);
+    } else if (cube) {
       const f = FACES_OF[id], k = ICON / 48;
       face(f[2], 0, 21 / 16 * k, 11 / 16 * k, -21 / 16 * k, 11 / 16 * k, 24 * k, 2 * k, ox, oy);
       face(f[4], 0.18, 21 / 16 * k, 11 / 16 * k, 0, 22 / 16 * k, 3 * k, 13 * k, ox, oy);
@@ -1560,6 +1771,144 @@ function uiSymbol(kind, state) {
     if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
   }
   return cv.toDataURL();
+}
+
+// ---- 03b_buildtex.js
+// ---------- textures for the Building Update (all painted here; existing textures are untouched) ----------
+function bevel(p, base, lo = 0.78, hi = 1.12) {   // light top/left edge, dark bottom/right edge
+  for (let i = 0; i < TS; i++) {
+    p.set(i, 0, mulc(base, hi)); p.set(0, i, mulc(base, hi));
+    p.set(i, 15, mulc(base, lo)); p.set(15, i, mulc(base, lo));
+  }
+}
+function veins(p, col, n, len) {
+  for (let i = 0; i < n; i++) {
+    let x = p.r() * 16, y = p.r() * 16, a = p.r() * 6.283;
+    for (let s = 0; s < len; s++) {
+      a += (p.r() - 0.5) * 0.9; x += Math.cos(a) * 0.9; y += Math.sin(a) * 0.9;
+      p.set(((Math.round(x) % 16) + 16) % 16, ((Math.round(y) % 16) + 16) % 16, mulc(col, 0.9 + p.r() * 0.2));
+    }
+  }
+}
+function polished(name, base) {
+  tile(name, p => {
+    p.fill(base, 0.025);
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) if ((i + j) % 16 === 5 || (i + j) % 16 === 6) p.set(i, j, mulc(p.get(i, j), 1.07));   // a faint sheen
+    bevel(p, base, 0.8, 1.14);
+    [[1, 1], [14, 14]].forEach(([x, y]) => p.set(x, y, mulc(base, 1.25)));
+  });
+}
+function buildBuildTiles() {
+  // ---- stones ----
+  tile('slate', p => {
+    p.fill(hx('#4b5260'), 0.05);
+    for (let y = 1; y < 16; y += 3 + (p.r() * 2 | 0)) for (let x = 0; x < TS; x++) p.set(x, y, mulc(hx('#4b5260'), x % 5 === 0 ? 0.7 : 0.82));
+    p.speck(hx('#6b7484'), 14); p.speck(hx('#343a45'), 10);
+  });
+  tile('rosestone', p => { p.fill(hx('#a8706b'), 0.06); p.speck(hx('#d8a59d'), 26, 0.1); p.speck(hx('#6b3f3b'), 20, 0.1); p.speck(hx('#e9d2c8'), 8, 0.05); });
+  tile('marble', p => { p.fill(hx('#e4e1da'), 0.03); veins(p, hx('#9aa0aa'), 3, 18); veins(p, hx('#c3c6cc'), 4, 12); p.speck(hx('#f4f2ee'), 10, 0.04); });
+  polished('polished_stone', C.stone); polished('polished_slate', hx('#4b5260')); polished('polished_rosestone', hx('#a8706b')); polished('polished_marble', hx('#e4e1da'));
+  tile('chiseled_top', p => { p.fill(C.stone, 0.03); bevel(p, C.stone, 0.75, 1.12); p.rect(3, 3, 10, 10, mulc(C.stone, 0.8)); p.rect(4, 4, 8, 8, mulc(C.stone, 1.0)); p.rect(6, 6, 4, 4, mulc(C.stone, 0.78)); });
+  tile('chiseled_side', p => {
+    p.fill(C.stone, 0.03); bevel(p, C.stone, 0.75, 1.12);
+    p.rect(3, 3, 10, 10, mulc(C.stone, 0.72)); p.rect(4, 4, 8, 8, mulc(C.stone, 1.05));
+    for (let i = 5; i < 11; i++) { p.set(i, 8, mulc(C.stone, 0.72)); p.set(8, i, mulc(C.stone, 0.72)); }
+    p.set(8, 8, mulc(C.stone, 1.3));
+  });
+  tile('pillar_side', p => {
+    const m = hx('#e4e1da'); p.fill(m, 0.025);
+    for (let x = 0; x < TS; x++) for (let y = 0; y < TS; y++) { const g = x % 4; if (g === 0) p.set(x, y, mulc(m, 0.78)); else if (g === 1) p.set(x, y, mulc(m, 1.06)); }
+    for (let x = 0; x < TS; x++) { p.set(x, 0, mulc(m, 0.7)); p.set(x, 1, mulc(m, 1.1)); p.set(x, 15, mulc(m, 0.7)); p.set(x, 14, mulc(m, 1.1)); }
+  });
+  tile('pillar_top', p => {
+    const m = hx('#e4e1da'); p.fill(m, 0.025);
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d > 5.2 && d < 6.4) p.set(x, y, mulc(m, 0.78)); else if (d < 2) p.set(x, y, mulc(m, 0.88)); }
+    bevel(p, m, 0.8, 1.1);
+  });
+  // ---- hay bale ----
+  tile('hay_side', p => {
+    const h = hx('#d8b24a'); p.fill(h, 0.06);
+    for (let i = 0; i < 46; i++) { const x = p.r() * 16 | 0, y = p.r() * 16 | 0, l = 2 + (p.r() * 3 | 0); for (let k = 0; k < l; k++) p.set((x + k) & 15, y, mulc(h, 0.72 + p.r() * 0.5)); }
+    for (const y of [3, 4, 11, 12]) for (let x = 0; x < TS; x++) p.set(x, y, mulc(hx('#6e4b2a'), y === 3 || y === 11 ? 1.15 : 0.85));
+  });
+  tile('hay_top', p => {
+    const h = hx('#d8b24a'); p.fill(h, 0.05);
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5); if (Math.floor(d + a * 0.6) % 3 === 0) p.set(x, y, mulc(h, 0.78)); }
+    for (const x of [3, 4, 11, 12]) for (let y = 0; y < TS; y++) p.set(x, y, mulc(hx('#6e4b2a'), x === 3 || x === 11 ? 1.15 : 0.85));
+  });
+  // ---- stonecutter ----
+  const cs = C.stone;
+  tile('cutter_bottom', p => { p.fill(cs, 0.05); bevel(p, cs, 0.7, 1.05); });
+  tile('cutter_top', p => {
+    p.fill(mulc(cs, 1.05), 0.03); bevel(p, cs, 0.72, 1.12);
+    p.rect(2, 6, 12, 4, hx('#33363b'));
+    for (let x = 3; x < 13; x++) p.set(x, 7, hx('#aeb4bd'));
+    for (let x = 3; x < 13; x += 2) p.set(x, 8, hx('#8d939c'));
+  });
+  tile('cutter_side', p => { p.fill(cs, 0.05); bevel(p, cs, 0.72, 1.1); p.rect(0, 0, 16, 5, mulc(cs, 1.1)); p.rect(0, 5, 16, 1, mulc(cs, 0.6)); p.rect(2, 11, 12, 3, mulc(cs, 0.75)); });
+  tile('cutter_front', p => {
+    p.fill(cs, 0.05); bevel(p, cs, 0.72, 1.1); p.rect(0, 0, 16, 5, mulc(cs, 1.1)); p.rect(0, 5, 16, 1, mulc(cs, 0.6));
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = Math.hypot(x - 7.5, y - 11); if (d < 4.2 && y > 6) p.set(x, y, d < 1.4 ? hx('#33363b') : (Math.round(Math.atan2(y - 11, x - 7.5) * 3) % 2 ? hx('#c9ced6') : hx('#8d939c'))); }
+  });
+  // ---- iron things (windowed onto thin boxes, so they are painted as stripes) ----
+  tile('lantern', p => {   // used for the body of a lantern (box 5..11 across)
+    p.clear();
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      if (x === 5 || x === 10) p.set(x, y, hx('#2b2d31'));
+      else if (x > 5 && x < 10) p.set(x, y, mixc(hx('#ffd36b'), hx('#fff4c2'), (x === 7 || x === 8) ? 0.8 : 0.2));
+    }
+  });
+  tile('lantern_cap', p => { p.fill(hx('#2f3136'), 0.12); for (let x = 0; x < TS; x++) p.set(x, 0, hx('#4a4d54')); });
+  tile('chain', p => {
+    p.clear();
+    for (let y = 0; y < TS; y++) {
+      const ring = y % 4 < 2;
+      for (let x = 7; x <= 9; x++) { if (ring || x !== 8) p.set(x, y, mulc(hx('#4d5058'), x === 7 ? 1.25 : x === 9 ? 0.75 : 1)); }
+    }
+  });
+  tile('iron_bars', p => {
+    p.clear();
+    for (let x = 0; x < TS; x++) for (let y = 0; y < TS; y++) {
+      const bar = (x % 4 === 1 || x % 4 === 2), rail = (y === 0 || y === 1 || y === 14 || y === 15);
+      if (bar || rail) p.set(x, y, mulc(hx('#7d818a'), (x % 4 === 1 || y === 0 || y === 14) ? 1.2 : 0.8));
+    }
+  });
+  // ---- wool in the ten new colours, glass, glazed tiles, dyes ----
+  COLOURS.forEach(([key, name, hex], c) => {
+    const base = hx(hex);
+    if (!OLD_WOOL[key]) wool('wool_' + key, base);
+    tile('sglass_' + key, p => {
+      p.clear();
+      for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) p.set(x, y, mulc(base, 1 + (p.r() - 0.5) * 0.06), 150);
+      for (let i = 0; i < TS; i++) { p.set(i, 0, mulc(base, 1.05), 235); p.set(0, i, mulc(base, 1.05), 235); p.set(i, 15, mulc(base, 0.7), 235); p.set(15, i, mulc(base, 0.7), 235); }
+      for (let i = 3; i < 7; i++) p.set(i, 10 - i, [255, 255, 255], 230);
+      p.set(11, 4, [255, 255, 255], 200); p.set(12, 3, [255, 255, 255], 200);
+    });
+    tile('glazed_' + key, p => {
+      p.fill(base, 0.025);
+      for (let i = 0; i < TS; i++) { p.set(i, 0, mulc(base, 1.16)); p.set(0, i, mulc(base, 1.12)); p.set(i, 15, mulc(base, 0.74)); p.set(15, i, mulc(base, 0.78)); }
+      for (let i = 2; i < 14; i++) { p.set(i, 2, mulc(base, 0.92)); p.set(2, i, mulc(base, 0.92)); p.set(i, 13, mulc(base, 1.06)); p.set(13, i, mulc(base, 1.06)); }
+      p.set(3, 3, mulc(base, 1.3)); p.set(12, 12, mulc(base, 0.85));
+    });
+    tile('dye_' + key, p => {
+      p.clear();
+      for (let y = 4; y < 14; y++) for (let x = 0; x < TS; x++) {
+        const t = (y - 4) / 9, w = 3 + Math.sin(t * 1.9) * 4.6 * (0.35 + t * 0.65), d = Math.abs(x - 7.5);
+        if (d <= w) { const edge = d > w - 1 || y === 13; p.set(x, y, edge ? mulc(base, 0.58) : mulc(base, 1.0 + (7.5 - x) * 0.02 - (y - 8) * 0.015 + (p.r() - 0.5) * 0.08)); }
+      }
+      p.set(5, 7, mulc(base, 1.35)); p.set(6, 6, mulc(base, 1.3)); p.set(6, 7, mulc(base, 1.22));
+    });
+  });
+  // ---- birch and pine doors ----
+  for (const [key, hex] of [['birch', '#d9c48f'], ['pine', '#6a4a2c']]) {
+    const base = hx(hex);
+    tile(key + '_door_bottom', p => { planksInto(p, base); p.rect(2, 1, 12, 13, mulc(base, 0.88)); p.rect(3, 2, 10, 11, mulc(base, 1.04), 0.05); p.rect(12, 2, 2, 2, hx('#c9ccd1')); });
+    tile(key + '_door_top', p => {
+      planksInto(p, base);
+      for (const [x, y] of [[3, 3], [9, 3], [3, 9], [9, 9]]) for (let yy = y; yy < y + 4; yy++) for (let xx = x; xx < x + 4; xx++) p.set(xx, yy, [0, 0, 0], 0);
+    });
+    tile(key + '_door_item', p => { p.clear(); p.rect(5, 1, 7, 14, base); p.rect(6, 2, 5, 3, [0, 0, 0], 0); p.rect(6, 5, 5, 1, mulc(base, 0.8)); p.set(10, 8, hx('#c9ccd1')); });
+  }
 }
 
 // ---- 04_world.js
@@ -1637,7 +1986,7 @@ function treeShape(type, r) {
 }
 
 class World {
-  constructor(seed, generation = 2) {
+  constructor(seed, generation = 3) {   // 3 adds the slate / rosestone / marble pockets underground
     this.generation = generation;
     this.sea = generation === 1 ? 48 : 88;
     this.seed = seed | 0;
@@ -1799,6 +2148,8 @@ class World {
     // roll their own veins too, so a vein that straddles a chunk edge is complete on both sides.
     //          block, tries per chunk, lowest y, highest y, blocks in a vein
     const ORE_GEN = [[13, 20, 0, 127, 17], [14, 20, 0, 63, 9], [15, 2, 0, 31, 9], [16, 1, 0, 15, 8]];
+    // building stones: big pockets of slate, rosestone and marble inside the plain stone (listed last so they never swallow an ore)
+    if (this.generation >= 3) ORE_GEN.push([63, 5, 4, 55, 30], [64, 5, 10, 90, 30], [65, 4, 30, 110, 30]);
     for (const [id, tries, ylo, yhi, size] of ORE_GEN) {
       for (let nz = -1; nz <= 1; nz++) for (let nx = -1; nx <= 1; nx++) {
         const orr = mulberry32((Math.imul(cx + nx, 73856093) ^ Math.imul(cz + nz, 19349663) ^ Math.imul(S + id * 7919, 83492791)) | 0);
@@ -1956,10 +2307,15 @@ class World {
       return;
     }
     if (id === 25 && below !== 8 && below !== 25) { this.breakNatural(x, y, z); return; }
-    if (id === 49) {
+    if (d.door) {
       const m = this.getM(x, y, z);
-      if (m & 8) { if (below !== 49) this.set(x, y, z, 0, 0); }
-      else if (this.get(x, y + 1, z) !== 49 || !BLOCKS[below].solid) this.breakNatural(x, y, z);
+      if (m & 8) { if (below !== id) this.set(x, y, z, 0, 0); }
+      else if (this.get(x, y + 1, z) !== id || !BLOCKS[below].solid) this.breakNatural(x, y, z);
+      return;
+    }
+    if (d.geo === 'lantern') {
+      const hanging = this.getM(x, y, z) & 1;
+      if (!BLOCKS[hanging ? this.get(x, y + 1, z) : below].solid) this.breakNatural(x, y, z);
       return;
     }
     if (id === 50 && (this.getM(x,y,z) & 4) && !BLOCKS[below].solid) {
@@ -2090,6 +2446,7 @@ class World {
     if (!d.solid) return;
     if (d.shape === 'bed') { out.push([x, y, z, x + 1, y + 0.5625, z + 1]); return; }
     if (d.shape === 'panel') { const p = panelBox(id, this.getM(x, y, z)); if (p) out.push([x + p[0], y + p[1], z + p[2], x + p[3], y + p[4], z + p[5]]); return; }
+    if (d.shape === 'multi') { for (const b of multiBoxesAt(this, x, y, z, true)) out.push([x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]]); return; }
     out.push([x, y, z, x + 1, y + 1, z + 1]);
   }
   findSpawn() {
@@ -2122,9 +2479,9 @@ class World {
 World.TREE_DENS = [0, 0, 0.004, 0.045, 0.04, 0.006, 0.028, 0.003, 0, 0.024];
 // panel geometry for doors and ladders (local box), meta bits: 0-1 facing, 2 open, 3 upper half
 function panelBox(id, meta) {
-  const t = id === 49 ? 3 / 16 : 1 / 16;
+  const door = BLOCKS[id].door, t = door ? 3 / 16 : 1 / 16;
   let dir = meta & 3;
-  if (id === 49 && (meta & 4)) dir = [2, 3, 1, 0][dir];
+  if (door && (meta & 4)) dir = [2, 3, 1, 0][dir];
   switch (dir) {
     case 0: return [0, 0, 0, t, 1, 1];        // against -x side (attached to block at -x)
     case 1: return [1 - t, 0, 0, 1, 1, 1];
@@ -2220,13 +2577,139 @@ function cellLight(world,x,y,z) {
   return bakeLight(world,c)[pidx(x&15,y,z&15)] ?? 240;
 }
 
+// ---- 04c_shapes.js
+// ---------- shaped blocks: slabs, stairs, fences, walls, panes, trapdoors, gates, carpets, lanterns ----------
+// A 'multi' block is a short list of boxes in block-local units [x0,y0,z0,x1,y1,z1(, tile name)].
+// nb(dx,dy,dz) returns the neighbouring cell as  id | meta << 8  so connections can be worked out for the mesher and for collisions.
+// meta: slab bit0 = top half, bit1 = double | stairs bits0-1 = direction of the high side (DIRS4), bit2 = upside down
+//       trapdoor bits0-1 = hinge side (DIRS4), bit2 = open, bit3 = top half | gate bits0-1 = direction faced, bit2 = open | lantern bit0 = hanging
+const S16 = 1 / 16;
+function halfBoxY(d, y0, y1) {   // the half of the block on side d (DIRS4 index), between heights y0..y1
+  switch (d) {
+    case 0: return [0.5, y0, 0, 1, y1, 1];
+    case 1: return [0, y0, 0, 0.5, y1, 1];
+    case 2: return [0, y0, 0.5, 1, y1, 1];
+    default: return [0, y0, 0, 1, y1, 0.5];
+  }
+}
+function quadBoxY(a, b, y0, y1) {   // the quarter where the halves toward a and b overlap
+  const A = halfBoxY(a, y0, y1), B = halfBoxY(b, y0, y1);
+  return [Math.max(A[0], B[0]), y0, Math.max(A[2], B[2]), Math.min(A[3], B[3]), y1, Math.min(A[5], B[5])];
+}
+const axisOf = (d) => d >> 1;   // 0 = x, 1 = z
+const opp = (d) => d ^ 1;
+function stairBoxes(meta, nb) {
+  const f = meta & 3, up = (meta & 4) !== 0;
+  const lo = up ? [0, 0.5, 0, 1, 1, 1] : [0, 0, 0, 1, 0.5, 1];
+  const y0 = up ? 0 : 0.5, y1 = up ? 0.5 : 1;
+  const stairAt = (d) => {   // facing of a stair of the same half on side d, or -1
+    const v = nb(DIRS4[d][0], 0, DIRS4[d][1]), id = v & 255, m = v >> 8;
+    return id && BLOCKS[id].geo === 'stairs' && (((m & 4) !== 0) === up) ? m & 3 : -1;
+  };
+  const sameRow = (d) => stairAt(d) === f;   // a stair on side d facing the same way continues our row
+  let upper = [halfBoxY(f, y0, y1)];
+  const front = stairAt(f);
+  if (front >= 0 && axisOf(front) !== axisOf(f) && !sameRow(opp(front))) {
+    upper = [quadBoxY(f, front, y0, y1)];          // outer corner: only one raised quarter
+  } else {
+    const back = stairAt(opp(f));
+    if (back >= 0 && axisOf(back) !== axisOf(f) && !sameRow(back)) upper.push(quadBoxY(opp(f), back, y0, y1));   // inner corner: an L
+  }
+  return [lo, ...upper];
+}
+function connects(d, nv) {
+  const id = nv & 255; if (!id) return false;
+  const nd = BLOCKS[id];
+  if (nd.conn === d.conn) return true;
+  if (d.conn !== 'pane' && nd.geo === 'gate') return true;
+  if (nd.shape === 'cube' && nd.solid && (nd.opaque || nd.glass)) return !nd.falls && !nd.leaf;
+  return false;
+}
+const ARM = (dx, dz, t0, t1, inner) => [   // an arm from the post towards side (dx,dz), thickness t0..t1 around the centre
+  dx > 0 ? inner : dx < 0 ? 0 : t0, 0, dz > 0 ? inner : dz < 0 ? 0 : t0,
+  dx > 0 ? 1 : dx < 0 ? 1 - inner : t1, 1, dz > 0 ? 1 : dz < 0 ? 1 - inner : t1];
+function blockBoxes(id, meta, nb, col) {
+  const d = BLOCKS[id];
+  switch (d.geo) {
+    case 'slab': return meta & 2 ? [[0, 0, 0, 1, 1, 1]] : meta & 1 ? [[0, 0.5, 0, 1, 1, 1]] : [[0, 0, 0, 1, 0.5, 1]];
+    case 'stairs': return stairBoxes(meta, nb);
+    case 'carpet': return [[0, 0, 0, 1, S16, 1]];
+    case 'fence': {
+      const out = [[6 * S16, 0, 6 * S16, 10 * S16, col ? 1.5 : 1, 10 * S16]];
+      for (const [dx, dz] of DIRS4) {
+        if (!connects(d, nb(dx, 0, dz))) continue;
+        const a = ARM(dx, dz, 7 * S16, 9 * S16, 10 * S16);
+        if (col) out.push([a[0], 0, a[2], a[3], 1.5, a[5]]);
+        else { out.push([a[0], 12 * S16, a[2], a[3], 15 * S16, a[5]], [a[0], 6 * S16, a[2], a[3], 9 * S16, a[5]]); }
+      }
+      return out;
+    }
+    case 'wall': {
+      const arms = DIRS4.map(([dx, dz]) => connects(d, nb(dx, 0, dz)));
+      const n = arms.filter(Boolean).length;
+      const straight = n === 2 && ((arms[0] && arms[1]) || (arms[2] && arms[3])) && !((nb(0, 1, 0) & 255) && BLOCKS[nb(0, 1, 0) & 255].solid);
+      const out = [];
+      if (!straight) out.push([4 * S16, 0, 4 * S16, 12 * S16, col ? 1.5 : 1, 12 * S16]);
+      DIRS4.forEach(([dx, dz], i) => {
+        if (!arms[i]) return;
+        const a = ARM(dx, dz, 5 * S16, 11 * S16, straight ? 0.5 : 12 * S16);
+        out.push([a[0], 0, a[2], a[3], col ? 1.5 : 14 * S16, a[5]]);
+      });
+      if (!out.length) out.push([4 * S16, 0, 4 * S16, 12 * S16, col ? 1.5 : 1, 12 * S16]);
+      return out;
+    }
+    case 'pane': {
+      const out = [[7 * S16, 0, 7 * S16, 9 * S16, 1, 9 * S16]];
+      let any = false;
+      for (const [dx, dz] of DIRS4) {
+        if (!connects(d, nb(dx, 0, dz))) continue;
+        any = true; out.push(ARM(dx, dz, 7 * S16, 9 * S16, 9 * S16));
+      }
+      if (!any) for (const [dx, dz] of DIRS4) out.push(ARM(dx, dz, 7 * S16, 9 * S16, 9 * S16));
+      return out;
+    }
+    case 'trap': {
+      const t = 3 * S16;
+      if (!(meta & 4)) return [meta & 8 ? [0, 1 - t, 0, 1, 1, 1] : [0, 0, 0, 1, t, 1]];
+      switch (meta & 3) {
+        case 0: return [[1 - t, 0, 0, 1, 1, 1]];
+        case 1: return [[0, 0, 0, t, 1, 1]];
+        case 2: return [[0, 0, 1 - t, 1, 1, 1]];
+        default: return [[0, 0, 0, 1, 1, t]];
+      }
+    }
+    case 'gate': {
+      const open = (meta & 4) !== 0, alongX = (meta & 3) < 2;   // faced along x => the gate spans z
+      if (col) return open ? [] : alongX ? [[6 * S16, 0, 0, 10 * S16, 1.5, 1]] : [[0, 0, 6 * S16, 1, 1.5, 10 * S16]];
+      // boxes written for a gate that spans z; (x,z) are swapped for a gate that spans x
+      const bx = (x0, y0, z0, x1, y1, z1) => alongX ? [x0, y0, z0, x1, y1, z1] : [z0, y0, x0, z1, y1, x1];
+      const out = [bx(6 * S16, 0, 0, 10 * S16, 14 * S16, 2 * S16), bx(6 * S16, 0, 14 * S16, 10 * S16, 14 * S16, 1)];
+      if (!open) out.push(bx(7 * S16, 5 * S16, 2 * S16, 9 * S16, 8 * S16, 14 * S16), bx(7 * S16, 10 * S16, 2 * S16, 9 * S16, 13 * S16, 14 * S16), bx(7 * S16, 3 * S16, 7 * S16, 9 * S16, 12 * S16, 9 * S16));
+      else out.push(bx(10 * S16, 5 * S16, 0, 1, 8 * S16, 2 * S16), bx(10 * S16, 10 * S16, 0, 1, 13 * S16, 2 * S16), bx(10 * S16, 5 * S16, 14 * S16, 1, 8 * S16, 1), bx(10 * S16, 10 * S16, 14 * S16, 1, 13 * S16, 1));
+      return out;
+    }
+    case 'lantern': {
+      const up = (meta & 1) ? 7 * S16 : 0;   // hanging from a ceiling: the body sits at the top of the block
+      return [[5 * S16, up, 5 * S16, 11 * S16, up + 7 * S16, 11 * S16, 'lantern'], [6 * S16, up + 7 * S16, 6 * S16, 10 * S16, up + 9 * S16, 10 * S16, 'lantern_cap']];
+    }
+    case 'chain': return [[7 * S16, 0, 7.5 * S16, 9 * S16, 1, 8.5 * S16], [7.5 * S16, 0, 7 * S16, 8.5 * S16, 1, 9 * S16]];
+  }
+  return [[0, 0, 0, 1, 1, 1]];
+}
+// helpers for the world and the player
+function worldNb(w, x, y, z) { return (dx, dy, dz) => w.get(x + dx, y + dy, z + dz) | (w.getM(x + dx, y + dy, z + dz) << 8); }
+function multiBoxesAt(w, x, y, z, col) {
+  const id = w.get(x, y, z);
+  return blockBoxes(id, w.getM(x, y, z), worldNb(w, x, y, z), col);
+}
+
 // ---- 05_mesh.js
 // ---------- chunk mesher ----------
 // vertex: pos f32x3 | u16 v16 layer flags (u8x4) | sky ao shade 0 (u8x4)  => 20 bytes
 const VSTRIDE = 20;
 const PW = 18, PH = CH + 2, PSZ = PW * PW * PH;
 const pidx = (x, y, z) => ((y + 1) * PW + (z + 1)) * PW + (x + 1);
-const FL_ANIM = 1, FL_GLOW = 2, FL_SWAY = 4, FL_LEAF = 8;
+const FL_ANIM = 1, FL_GLOW = 2, FL_SWAY = 4, FL_LEAF = 8, FL_TRANS = 16;   // flag bits 6-7 carry the high bits of the texture layer
 
 class Emitter {
   constructor(n) { this.buf = new ArrayBuffer(n * VSTRIDE); this.f = new Float32Array(this.buf); this.u = new Uint8Array(this.buf); this.n = 0; }
@@ -2235,7 +2718,7 @@ class Emitter {
     if ((this.n + 1) * VSTRIDE > this.buf.byteLength) this.grow();
     const o = this.n * 5, b = o * 4 + 12;
     this.f[o] = x; this.f[o + 1] = y; this.f[o + 2] = z;
-    this.u[b] = u; this.u[b + 1] = v; this.u[b + 2] = layer; this.u[b + 3] = flags;
+    this.u[b] = u; this.u[b + 1] = v; this.u[b + 2] = layer & 255; this.u[b + 3] = flags | ((layer >> 8) << 6);
     this.u[b + 4] = sky; this.u[b + 5] = ao; this.u[b + 6] = shade; this.u[b + 7] = block;
     this.n++;
   }
@@ -2271,7 +2754,7 @@ for (const f of FACE) {
 }
 // per-block lookup tables
 const T_OPQ = new Uint8Array(256), T_SHAPE = new Uint8Array(256), T_WATER = new Uint8Array(256), T_FLAG = new Uint8Array(256), T_OCCL = new Uint8Array(256), T_FACING = new Uint8Array(256);
-const SHAPES = { none: 0, cube: 1, cross: 2, torch: 3, panel: 4, bed: 5, liquid: 6 };
+const SHAPES = { none: 0, cube: 1, cross: 2, torch: 3, panel: 4, bed: 5, liquid: 6, multi: 7 };
 function initMeshTables() {
   FACES_OF = [];
   for (let i = 0; i < 256; i++) {
@@ -2281,7 +2764,7 @@ function initMeshTables() {
     T_OPQ[i] = d.opaque ? 1 : 0;
     T_SHAPE[i] = i === 0 ? 0 : SHAPES[d.shape];
     T_WATER[i] = d.render === 'liquid' ? 1 : 0;
-    T_FLAG[i] = (d.glow ? FL_GLOW : 0) | (d.fluid ? FL_ANIM : 0) | (d.shape === 'cross' ? FL_SWAY : 0) | (d.leaf ? FL_LEAF : 0);
+    T_FLAG[i] = (d.glow ? FL_GLOW : 0) | (d.fluid ? FL_ANIM : 0) | (d.shape === 'cross' ? FL_SWAY : 0) | (d.leaf ? FL_LEAF : 0) | (d.trans ? FL_TRANS : 0);
     T_OCCL[i] = (d.opaque || d.leaf) ? 1 : 0;   // leaves shade each other, so a canopy has depth inside
     T_FACING[i] = d.facing ? 1 : 0;
   }
@@ -2320,7 +2803,7 @@ function meshChunk(world, c) {
 
 function cubeBlock(id, x, y, z, pi, liquid) {
   const faces = FACES_OF[id], meta = PM[pi], flags = T_FLAG[id];
-  const em = liquid && T_WATER[id] ? EM_W : EM_O;
+  const em = (liquid && T_WATER[id]) || (flags & FL_TRANS) ? EM_W : EM_O;
   const glass = BLOCKS[id].glass, OC = BLOCKS[id].leaf ? T_OCCL : T_OPQ;
   let top = 1;
   if (liquid) {
@@ -2339,7 +2822,7 @@ function cubeBlock(id, x, y, z, pi, liquid) {
     let layer = faces[fi];
     if (T_FACING[id] && fi !== 2 && fi !== 3) layer = fi === FRONT_FACE[meta & 3] ? faces[4] : faces[0];
     const ao = [3, 3, 3, 3], light = PL[pi+f.no];
-    const logAxis = BLOCKS[id].log ? meta : 0;
+    const logAxis = (BLOCKS[id].log || BLOCKS[id].axis) ? meta : 0;
     const endFace = logAxis === 1 ? fi < 2 : fi >= 4;
     if (logAxis) layer = endFace ? faces[2] : faces[0];
     for (let k = 0; k < 4; k++) {
@@ -2377,7 +2860,7 @@ function crossBlock(id, x, y, z, pi) {
   }
 }
 // boxes with uv taken from position (torch, door, ladder, bed)
-function emitBox(x, y, z, b, layers, sky, flags, pi, bedDir = -1) {
+function emitBox(x, y, z, b, layers, sky, flags, pi, bedDir = -1, em = EM_O) {
   const [x0, y0, z0, x1, y1, z1] = b;
   for (let fi = 0; fi < 6; fi++) {
     const f = FACE[fi];
@@ -2396,7 +2879,7 @@ function emitBox(x, y, z, b, layers, sky, flags, pi, bedDir = -1) {
         v = dx > 0 ? px : dx < 0 ? 1-px : dz > 0 ? pz : 1-pz;
         u = dx ? pz : px;
       }
-      EM_O.v(x + px, y + py, z + pz, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh, PL[pi]&15);
+      em.v(x + px, y + py, z + pz, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh, PL[pi]&15);
     }
   }
 }
@@ -2408,8 +2891,15 @@ function boxBlock(id, x, y, z, pi, shape) {
     emitBox(x, y, z, b, [t, t, t, t, t, t], sky, flags, pi);
   } else if (shape === 4) {
     const b = panelBox(id, meta);
-    const t = id === 49 ? (meta & 8 ? TILE.door_top : TILE.door_bottom) : TILE.ladder;
+    const dk = BLOCKS[id].key, t = BLOCKS[id].door ? TILE[dk + (meta & 8 ? '_top' : '_bottom')] : TILE.ladder;
     emitBox(x, y, z, b, [t, t, t, t, t, t], sky, flags, pi);
+  } else if (shape === 7) {
+    const nb = (dx, dy, dz) => { const i = pi + (dy * PW + dz) * PW + dx; return PB[i] | (PM[i] << 8); };
+    const f = FACES_OF[id], em = (flags & FL_TRANS) ? EM_W : EM_O;
+    for (const b of blockBoxes(id, meta, nb, false)) {
+      const lay = b[6] ? Array(6).fill(TILE[b[6]]) : f;
+      emitBox(x, y, z, b, lay, sky, flags, pi, -1, em);
+    }
   } else if (shape === 5) {
     const f = FACES_OF[id];
     if (!(meta & 4)) { emitBox(x,y,z,[0,0,0,1,9/16,1],f,sky,flags,pi); return; }
@@ -2516,7 +3006,7 @@ uniform float u_fogNear; uniform float u_fogFar; uniform float u_amb;
 out vec3 v_uv; out vec3 v_col; out vec3 v_rel; out vec3 v_wp; out float v_fog; out float v_sky; flat out float v_fl;
 void main(){
   vec3 p = a_pos + u_off;
-  int fl = int(a_dat.w + 0.5);
+  int fraw = int(a_dat.w + 0.5); int fl = fraw & 63; float lay = a_dat.z + 256.0 * float(fraw >> 6);   // flags in the low bits, texture layer bits 8-9 above
   vec3 w = a_pos + u_org;
   if ((fl & 4) != 0) {
     // foliage sways in slow gusts that roll across the land
@@ -2530,10 +3020,10 @@ void main(){
     p.x += sin(u_time * 1.5 + w.x * 0.9 + w.y * 0.7) * amp; p.y += sin(u_time * 1.2 + w.z * 0.8 + w.x * 0.4) * (0.02 + 0.03 * gust); p.z += cos(u_time * 1.35 + w.z * 0.9 + w.y * 0.6) * amp;
   }
   gl_Position = u_vp * vec4(p, 1.0);
-  v_rel = p; v_wp = w; v_fl = a_dat.w;
+  v_rel = p; v_wp = w; v_fl = float(fl);
   vec2 uv = a_dat.xy / 16.0;
   if ((fl & 1) != 0) uv.y += u_time * 0.05;
-  v_uv = vec3(uv.x, 1.0 - uv.y, a_dat.z);
+  v_uv = vec3(uv.x, 1.0 - uv.y, lay);
   float skyL = a_lit.x / 255.0; v_sky = skyL; float sky = skyL * skyL;
   float ao = 0.42 + 0.58 * (a_lit.y / 3.0);
   float sh = a_lit.z / 255.0;
@@ -2601,7 +3091,7 @@ void main(){
     rgb += t.rgb * tint * vec3(0.62, 1.0, 0.28) * u_Lcol * back * 0.85 * sh * gate;
   }
   float alpha = 1.0;
-  if (u_water > 0.5) {
+  if (u_water > 0.5 && (fl & 16) == 0) {
     vec3 wn = N.y > 0.5 ? waterNormal(v_wp.xz) : N;
     vec3 R = reflect(dir, wn); R.y = abs(R.y) + 0.02; R = normalize(R);
     float cv = clamp(dot(-dir, wn), 0.0, 1.0);
@@ -2791,7 +3281,7 @@ precision highp float;
 layout(location=0) in vec3 a_pos; layout(location=1) in vec4 a_dat;
 uniform mat4 u_sm; uniform vec3 u_off;
 out vec3 v_uv;
-void main(){ gl_Position = u_sm * vec4(a_pos + u_off, 1.0); v_uv = vec3(a_dat.x / 16.0, 1.0 - a_dat.y / 16.0, a_dat.z); }`;
+void main(){ gl_Position = u_sm * vec4(a_pos + u_off, 1.0); v_uv = vec3(a_dat.x / 16.0, 1.0 - a_dat.y / 16.0, a_dat.z + 256.0 * floor(a_dat.w / 64.0)); }`;
 const FS_SHADOW = `#version 300 es
 precision highp float; precision highp sampler2DArray;
 uniform sampler2DArray u_tex; in vec3 v_uv; out vec4 o;
@@ -2912,6 +3402,10 @@ function itemMesh(id) {
     const f = FACES_OF[id].slice();
     if (d.facing) { f[0] = FACES_OF[id][4]; f[4] = FACES_OF[id][0]; }
     m = makeEntMesh(boxVerts([-0.5, 0, -0.5, 0.5, d.shape === 'bed' ? 0.5625 : 1, 0.5], f)); m.cube = true;
+  } else if (id < 256 && d.shape === 'multi' && ['slab', 'stairs', 'carpet', 'trap'].includes(d.geo)) {   // shaped building blocks are carried as little models
+    const v = [], f = FACES_OF[id].slice();
+    for (const b of blockBoxes(id, 0, () => 0, false)) boxVerts([b[0] - 0.5, b[1], b[2] - 0.5, b[3] - 0.5, b[4], b[5] - 0.5], f, v);
+    m = makeEntMesh(v); m.cube = true;
   } else {
     m = makeEntMesh(spriteVerts(itemLayer(id))); m.cube = false;
   }
@@ -4825,8 +5319,14 @@ function arrowMesh() { return ARROW_MESH || (ARROW_MESH = voxMesh([-2, -2, -12, 
 
 // ---- 08_player.js
 // ---------- player: movement, survival stats, mining, placing, inventory ----------
-function selBox(id, meta) {
+function selBox(id, meta, w, x, y, z) {
   const d = BLOCKS[id];
+  if (d.shape === 'multi') {   // the bounding box of all the pieces
+    if (!w) return [0, 0, 0, 1, 1, 1];
+    const u = [1, 1, 1, 0, 0, 0];
+    for (const b of multiBoxesAt(w, x, y, z, false)) for (let i = 0; i < 3; i++) { u[i] = Math.min(u[i], b[i]); u[i + 3] = Math.max(u[i + 3], b[i + 3]); }
+    return u;
+  }
   if (d.shape === 'cross') return [0.15, 0, 0.15, 0.85, id === 26 ? 0.8 : 0.9, 0.85];
   if (d.shape === 'torch') return torchBox(meta);
   if (d.shape === 'panel') return panelBox(id, meta);
@@ -4848,10 +5348,19 @@ function raycast(world, ox, oy, oz, dx, dy, dz, maxD, fluids) {
       const meta = world.getM(x, y, z);
       if (!d.fluid || (fluids && meta === 0)) {
         if (d.shape === 'cube') return { x, y, z, n, id, t };
+        if (d.shape === 'multi') {   // test every piece, nearest wins
+          let best = -1, bn = null;
+          for (const b of multiBoxesAt(world, x, y, z, false)) {
+            const f = [...n], dist = rayBox(ox - x, oy - y, oz - z, dx, dy, dz, b, f);
+            if (dist >= 0 && dist <= maxD && (best < 0 || dist < best)) { best = dist; bn = f; }
+          }
+          if (best >= 0) return { x, y, z, n: bn, id, t: best };
+        } else {
         const box = selBox(id, meta);
         const face = [...n];
         const dist = rayBox(ox-x, oy-y, oz-z, dx, dy, dz, box, face);
         if (dist >= 0 && dist <= maxD) return { x, y, z, n: face, id, t: dist };
+        }
       }
     }
     if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; n = [-sx, 0, 0]; }
@@ -5117,7 +5626,7 @@ class Player {
   }
   breakBlock(g, x, y, z) {
     const w = g.world, id = w.get(x, y, z), m = w.getM(x, y, z), d = BLOCKS[id];
-    if (id === 49) { const oy = (m & 8) ? y - 1 : y + 1; if (w.get(x, oy, z) === 49) w.set(x, oy, z, 0, 0); }
+    if (d.door) { const oy = (m & 8) ? y - 1 : y + 1; if (w.get(x, oy, z) === id) w.set(x, oy, z, 0, 0); }
     if (id === 33) { const key = x + ',' + y + ',' + z, ch = w.chests.get(key); if (ch) { for (const s of ch) if (s) g.items.push(dropStack(s, s.n, x + 0.5, y + 0.5, z + 0.5)); w.chests.delete(key); } }
     if (id === 31) { const key = x + ',' + y + ',' + z, f = w.furnaces.get(key); if (f) { for (const s of f.s) if (s) g.items.push(dropStack(s, s.n, x + 0.5, y + 0.5, z + 0.5)); if (f.xp >= 1 && g.mode === 0) spawnXp(g, x + 0.5, y + 0.5, z + 0.5, rollXp(f.xp)); w.furnaces.delete(key); } }
     w.set(x, y, z, 0, 0);
@@ -5195,10 +5704,28 @@ class Player {
     return c;
   }
   placeBlock(g, hit, id) {
-    const w = g.world, d = BLOCKS[id], c = this.placeCell(w, hit);
+    const w = g.world, d = BLOCKS[id];
+    const look = this.look(), py = this.eye + look[1] * hit.t;   // where on the face the player is pointing
+    if (d.geo === 'slab') {   // a second slab on the open half makes a full block
+      const hm = w.getM(hit.x, hit.y, hit.z);
+      if (hit.id === id && !(hm & 2) && ((hit.n[1] === 1 && !(hm & 1)) || (hit.n[1] === -1 && (hm & 1)))) {
+        w.set(hit.x, hit.y, hit.z, id, hm | 2); this.useHeld(g); sfx('place', d.snd); this.swing = 1; return true;
+      }
+    }
+    const c = this.placeCell(w, hit);
     if (!c) return false;
     const [x, y, z] = c, below = w.get(x, y - 1, z);
     let meta = 0;
+    const upperHalf = hit.n[1] === -1 || (hit.n[1] === 0 && py - y > 0.5);
+    const lookDir = Math.abs(look[0]) > Math.abs(look[2]) ? (look[0] > 0 ? 0 : 1) : (look[2] > 0 ? 2 : 3);
+    if (d.geo === 'slab') meta = upperHalf ? 1 : 0;
+    else if (d.geo === 'stairs') meta = lookDir | (upperHalf ? 4 : 0);
+    else if (d.geo === 'gate') meta = lookDir;
+    else if (d.geo === 'trap') meta = (hit.n[1] === 0 ? dirIndex(-hit.n[0], -hit.n[2]) : lookDir) | (upperHalf ? 8 : 0);
+    else if (d.geo === 'lantern') {
+      if (hit.n[1] === -1) { if (!BLOCKS[w.get(x, y + 1, z)].solid) return false; meta = 1; }
+      else if (!BLOCKS[below].solid) { if (!BLOCKS[w.get(x, y + 1, z)].solid) return false; meta = 1; }
+    }
     const towardPlayer = () => { const dx = this.x - (x + 0.5), dz = this.z - (z + 0.5); return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 0 : 1) : (dz > 0 ? 2 : 3); };
     if (d.shape === 'cross') {
       if (id === 48) { if (below !== 47) return false; }
@@ -5213,7 +5740,7 @@ class Player {
     }
     if (id === 51) { if (hit.n[1] !== 0) return false; meta = dirIndex(hit.n[0], hit.n[2]); }
     if (d.facing) meta = towardPlayer();
-    if (d.log) meta = hit.n[0] ? 1 : hit.n[2] ? 2 : 0;
+    if (d.log || d.axis) meta = hit.n[0] ? 1 : hit.n[2] ? 2 : 0;
     let head;
     if (id === 50) {
       const [dx,,dz] = this.look();
@@ -5225,19 +5752,20 @@ class Player {
       if (!BLOCKS[below].solid || !BLOCKS[w.get(head[0],y-1,head[2])].solid) return false;
     }
     if (BLOCKS[id].leaf) meta = 1;
-    if (id === 49) {
+    if (d.door) {
       if (!BLOCKS[w.get(x, y + 1, z)].replace || !BLOCKS[below].solid) return false;
       meta = towardPlayer();
     }
     if (d.solid) { // don't place inside creatures
-      const b = id === 49 ? [x, y, z, x + 1, y + 2, z + 1] : [x, y, z, x + 1, y + 1, z + 1];
-      if (head) { b[0] = Math.min(x,head[0]); b[2] = Math.min(z,head[2]); b[3] = Math.max(x,head[0])+1; b[4] = y+0.5625; b[5] = Math.max(z,head[2])+1; }
-      const hits = (e) => b[3] > e.x - e.hw && b[0] < e.x + e.hw && b[4] > e.y && b[1] < e.y + e.h && b[5] > e.z - e.hw && b[2] < e.z + e.hw;
+      let bl = d.door ? [[x, y, z, x + 1, y + 2, z + 1]] : [[x, y, z, x + 1, y + 1, z + 1]];
+      if (d.shape === 'multi') bl = blockBoxes(id, meta, () => 0, true).map(q => [x + q[0], y + q[1], z + q[2], x + q[3], y + q[4], z + q[5]]);
+      if (head) bl = [[Math.min(x,head[0]), y, Math.min(z,head[2]), Math.max(x,head[0])+1, y+0.5625, Math.max(z,head[2])+1]];
+      const hits = (e) => bl.some(b => b[3] > e.x - e.hw && b[0] < e.x + e.hw && b[4] > e.y && b[1] < e.y + e.h && b[5] > e.z - e.hw && b[2] < e.z + e.hw);
       if (hits(this) || g.mobs.some(hits)) return false;
     }
     w.set(x, y, z, id, meta);
     if (head) w.set(...head, id, meta | 8);
-    if (id === 49) w.set(x, y + 1, z, 49, meta | 8);
+    if (d.door) w.set(x, y + 1, z, id, meta | 8);
     this.useHeld(g); sfx('place', d.snd); this.swing = 1;
     return true;
   }
@@ -5475,7 +6003,7 @@ const CRAFT_TABS = [['all', 'All'], ['can', 'Can make'], ['blocks', 'Blocks'], [
 class UI {
   constructor(g) {
     this.g = g; this.cgrid = new Array(9).fill(null); this.gridSize = 2; this.furnaceKey = null; this.screen = 'title'; this.ret = null; this.cursor = null; this.chestKey = null; this.tab = 'all';
-    this.hotbarDirty = true; this.sig = {}; this.toastT = 0; this.nameT = 0; this.enchSlot = [null]; this.enchAt = null; this.xpDirty = true;
+    this.hotbarDirty = true; this.sig = {}; this.toastT = 0; this.nameT = 0; this.enchSlot = [null]; this.cutSlot = [null]; this.enchAt = null; this.xpDirty = true;
     const sym = {};
     for (const k of ['heart', 'food', 'bubble', 'armor']) sym[k] = [uiSymbol(k, 0), uiSymbol(k, 1), uiSymbol(k, 2)];
     this.sym = sym;
@@ -5502,6 +6030,12 @@ class UI {
     this.seg('#p-diff', v => { g.difficulty = +v; });
     this.bindSlots();
     // craft tabs
+    $('#ptabs').innerHTML = CAT_NAMES.map((n, k) => `<button data-t="${k}" class="${k === 0 ? 'on' : ''}">${n}</button>`).join('');
+    this.ptab = 0; this.psearch = '';
+    $('#ptabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.ptab = +b.dataset.t; $$('#ptabs button').forEach(x => x.classList.toggle('on', x === b)); this.renderPalette(); });
+    this.showBag = false;
+    $('#pbag').addEventListener('click', () => { this.showBag = !this.showBag; this.renderInv(); });
+    $('#psearch').addEventListener('input', e => { this.psearch = e.target.value.trim().toLowerCase(); this.renderPalette(); });
     $('#ctabs').innerHTML = CRAFT_TABS.map(([k, n]) => `<button data-t="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
     $('#ctabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.tab = b.dataset.t; $$('#ctabs button').forEach(x => x.classList.toggle('on', x === b)); this.renderCraft(); });
     const cl = $('#craftlist');
@@ -5548,12 +6082,12 @@ class UI {
   open(name, size) {
     const g = this.g;
     if (['settings', 'help'].includes(name)) this.ret = this.screen;
-    if (this.screen === 'inv' || this.screen === 'chest' || this.screen === 'furnace' || this.screen === 'ench') this.closeInv();
+    if (this.screen === 'inv' || this.screen === 'chest' || this.screen === 'furnace' || this.screen === 'ench' || this.screen === 'cut') this.closeInv();
     if (name === 'inv') this.gridSize = size || 2;
     this.screen = name;
     this.screenVersion = (this.screenVersion || 0) + 1;
     document.body.classList.toggle('in-menu', !!name);
-    for (const s of ['title', 'worlds', 'new', 'pause', 'settings', 'help', 'death', 'inv', 'chest', 'furnace', 'ench']) $('#scr-' + s).classList.toggle('hidden', s !== name);
+    for (const s of ['title', 'worlds', 'new', 'pause', 'settings', 'help', 'death', 'inv', 'chest', 'furnace', 'ench', 'cut']) $('#scr-' + s).classList.toggle('hidden', s !== name);
     $('#hud').classList.toggle('hidden', !g.world || g.titleMode || name === 'title' || name === 'worlds' || name === 'new');
     if (name && document.pointerLockElement) document.exitPointerLock?.();
     g.resetInput?.();
@@ -5564,13 +6098,14 @@ class UI {
     if (name === 'furnace') this.renderFurnace();
     if (name === 'chest') this.renderChest();
     if (name === 'ench') this.renderEnch();
+    if (name === 'cut') this.renderCut();
     if (name === 'new') { $('#nw-name').value = 'World ' + (g.worldCount + 1); $('#nw-seed').value = ''; }
   }
   close() { this.open(null); }
   back() {
     const s = this.screen;
     if (s === 'settings' || s === 'help') return this.open(this.ret || 'title');
-    if (s === 'pause' || s === 'inv' || s === 'chest' || s === 'furnace' || s === 'ench') return this.close();
+    if (s === 'pause' || s === 'inv' || s === 'chest' || s === 'furnace' || s === 'ench' || s === 'cut') return this.close();
     if (s === 'worlds' || s === 'new') return this.open('title');
   }
   act(a) {
@@ -5666,9 +6201,10 @@ class UI {
     if (c === 'cg') return this.cgrid;
     if (c === 'furn') { const f = this.g.world.furnaces.get(this.furnaceKey); return f && f.s; }
     if (c === 'ench') return this.enchSlot;
+    if (c === 'cut') return this.cutSlot;
     return this.g.world.chests.get(this.chestKey);
   }
-  rerender() { this.screen === 'chest' ? this.renderChest() : this.screen === 'furnace' ? this.renderFurnace() : this.screen === 'ench' ? this.renderEnch() : this.renderInv(); }
+  rerender() { this.screen === 'chest' ? this.renderChest() : this.screen === 'furnace' ? this.renderFurnace() : this.screen === 'ench' ? this.renderEnch() : this.screen === 'cut' ? this.renderCut() : this.renderInv(); }
   bindSlots() {
     let timer = null, held = false;
     const down = e => {
@@ -5682,7 +6218,8 @@ class UI {
       if (s && !held) this.slotTap(s.dataset.c, +s.dataset.i, false);
       held = false;
     };
-    for (const id of ['#scr-inv', '#scr-chest', '#scr-furnace', '#scr-ench']) { $(id).addEventListener('pointerdown', down); $(id).addEventListener('pointerup', up); }
+    for (const id of ['#scr-inv', '#scr-chest', '#scr-furnace', '#scr-ench', '#scr-cut']) { $(id).addEventListener('pointerdown', down); $(id).addEventListener('pointerup', up); }
+    $('#cut-opts').addEventListener('click', e => { const b = e.target.closest('.cutopt'); if (b) this.cut(+b.dataset.o); });
     $('#e-opts').addEventListener('click', e => { const b = e.target.closest('.eopt'); if (b && b.dataset.o !== undefined) this.enchant(+b.dataset.o); });
   }
   slotTap(c, i, half) {
@@ -5701,6 +6238,7 @@ class UI {
       if (cur && i === 0 && !SMELT[cur.id]) { this.toast('That cannot be cooked'); return; }
       if (cur && i === 1 && !FUEL_SECS[cur.id]) { this.toast('That is not a fuel'); return; }
     }
+    if (c === 'cut' && cur && !CUT[cur.id]) { this.toast('The stonecutter cannot shape that'); return; }
     if (c === 'ench' && cur && (!enchKind(cur.id) || (cur.ench && cur.ench.length))) { this.toast(cur.ench && cur.ench.length ? 'That is already enchanted' : 'That cannot be enchanted'); return; }
     if (c === 'armor') {
       if (cur && (cur.id < 256 || !ITEMS[cur.id].armor || ITEMS[cur.id].armor.slot !== i)) { this.toast('That does not go there'); return; }
@@ -5729,6 +6267,7 @@ class UI {
     const back = s => { const left = p.give(s.id, s.n, s.dur, s.ench); if (left) this.g.items.push(dropStack(s, left, p.x, p.y + 1.2, p.z)); };
     for (let i = 0; i < 9; i++) { const s = this.cgrid[i]; if (!s) continue; back(s); this.cgrid[i] = null; }
     if (this.enchSlot[0]) { back(this.enchSlot[0]); this.enchSlot[0] = null; }
+    if (this.cutSlot[0]) { back(this.cutSlot[0]); this.cutSlot[0] = null; }
     this.furnaceKey = null;
     if (this.cursor) { back(this.cursor); this.cursor = null; }
     this.renderCursor(); this.hotbarDirty = true; this.chestKey = null;
@@ -5747,15 +6286,21 @@ class UI {
     $('#cresult').innerHTML = rec ? slotHTML({ id: rec.o, n: rec.n, dur: 0 }, 'data-c="cr" data-i="0"', 'res') : '<div class="slot" data-c="cr" data-i="0"></div>';
     $('#inv-title').textContent = creative ? 'Creative' : 'Inventory';
     $('#ctabs').classList.toggle('hidden', creative); $('#craftlist').classList.toggle('hidden', creative);
-    $('#palette').classList.toggle('hidden', !creative);
+    $('#palette').classList.toggle('hidden', !creative); $('#pbar').classList.toggle('hidden', !creative);
+    $('.icol-r').classList.toggle('nobag', creative && !this.showBag); $('#pbag').classList.toggle('on', !!this.showBag);
     if (creative) {
-      if (!$('#palette').childElementCount) $('#palette').innerHTML = CREATIVE.map(id => `<div class="slot" data-id="${id}" title="${nameOf(id)}"><i style="${iconStyle(id)}"></i></div>`).join('');
+      if (!$('#palette').childElementCount) this.renderPalette();
       $('#stations').textContent = 'Tap an item to pick up a full stack. Tap here again to bin what you hold.';
     } else {
       $('#stations').textContent = size === 3 ? '3×3 crafting' : '2×2 crafting. A Workbench gives 3×3.';
       this.renderCraft();
     }
     this.renderCursor();
+  }
+  renderPalette() {
+    const q = this.psearch, tab = this.ptab;
+    const list = CREATIVE.filter(id => (tab === 0 || catOf(id) === tab) && (!q || nameOf(id).toLowerCase().includes(q)));
+    $('#palette').innerHTML = list.length ? list.map(id => `<div class="slot" data-id="${id}" title="${nameOf(id)}"><i style="${iconStyle(id)}"></i></div>`).join('') : '<div class="sect">Nothing matches</div>';
   }
   renderCraft() {
     const g = this.g, p = g.player, tab = this.tab, size = this.gridSize;
@@ -5839,6 +6384,23 @@ class UI {
     this.renderCursor();
   }
 
+  // ---- stonecutter: one block in, a shaped variant out ----
+  renderCut() {
+    const p = this.g.player, s = this.cutSlot[0], opts = s && CUT[s.id];
+    $('#cut-item').innerHTML = slotHTML(s, 'data-c="cut" data-i="0"');
+    $('#cut-hint').textContent = s ? s.n + ' in the cutter' : '';
+    $('#cut-opts').innerHTML = opts ? opts.map(([id, n], i) => `<button class="cutopt" data-o="${i}" title="${nameOf(id)}${n > 1 ? ' ×' + n : ''}"><i style="${iconStyle(id)}"></i>${n > 1 ? `<b>×${n}</b>` : ''}</button>`).join('') : '';
+    $('#tinvgrid').innerHTML = p.inv.slice(9).map((x, i) => slotHTML(x, `data-c="inv" data-i="${i + 9}"`)).join('');
+    $('#tinvhot').innerHTML = p.inv.slice(0, 9).map((x, i) => slotHTML(x, `data-c="inv" data-i="${i}"`)).join('');
+  }
+  cut(i) {
+    const p = this.g.player, s = this.cutSlot[0], o = s && CUT[s.id] && CUT[s.id][i];
+    if (!o) return;
+    s.n--; if (s.n <= 0) this.cutSlot[0] = null;
+    const left = p.give(o[0], o[1]);
+    if (left) this.g.items.push(dropStack({ id: o[0], n: left }, left, p.x, p.y + 1.2, p.z));
+    sfx('craft'); this.hotbarDirty = true; this.renderCut();
+  }
   // ---- enchanting table ----
   // bookshelves in the ring two blocks out from the table (same height or one up) raise the offers, up to 15
   shelves() {
@@ -6177,7 +6739,7 @@ class Game {
   }
 
   // ---- worlds ----
-  setupWorld(seed, generation = 2) {
+  setupWorld(seed, generation = 3) {
     if (this.world) for (const c of this.world.chunks.values()) freeChunk(c);
     this.world = new World(seed, generation);
     this.world.onBreak = (x, y, z, id, m) => { if (this.mode === 0) this.dropsFor(id, m, x, y, z); };
@@ -6354,9 +6916,10 @@ class Game {
     } else if (u === 'door') {
       const m = w.getM(x, y, z), base = (m & 8) ? y - 1 : y;
       const lm = w.getM(x, base, z) ^ 4;
-      w.set(x, base, z, 49, lm & ~8); if (w.get(x, base + 1, z) === 49) w.set(x, base + 1, z, 49, (lm & ~8) | 8);
+      w.set(x, base, z, id, lm & ~8); if (w.get(x, base + 1, z) === id) w.set(x, base + 1, z, id, (lm & ~8) | 8);
       sfx('door');
-    } else if (u === 'bed') this.sleep(x, y, z);
+    } else if (u === 'gate' || u === 'trap') { w.set(x, y, z, id, w.getM(x, y, z) ^ 4); sfx('door'); }
+    else if (u === 'cut') { this.ui.cutAt = [x, y, z]; this.ui.open('cut'); sfx('door'); } else if (u === 'bed') this.sleep(x, y, z);
     else if (u === 'ench') { this.ui.enchAt = [x, y, z]; this.ui.open('ench'); sfx('door'); }
   }
   sleep(x, y, z) {
@@ -6702,7 +7265,7 @@ class Game {
       const st = Math.min(4, Math.floor(p.mine.prog / p.mine.time * 5));
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
       gl.uniform1f(progEnt.u.u_layer, TILE['crack' + st]);
-      const b = selBox(p.mine.id, this.world.getM(p.mine.x, p.mine.y, p.mine.z));
+      const b = selBox(p.mine.id, this.world.getM(p.mine.x, p.mine.y, p.mine.z), this.world, p.mine.x, p.mine.y, p.mine.z);
       const mesh = partMesh('crackbox', [-0.003, -0.003, -0.003, 1.003, 1.003, 1.003], [0, 0, 0, 0, 0, 0]);
       const m = M4.mul(M4.trans(p.mine.x + b[0] - cx, p.mine.y + b[1] - cy, p.mine.z + b[2] - cz), M4.scale(b[3] - b[0], b[4] - b[1], b[5] - b[2]));
       entDraw(mesh, m, [1, 1, 1]);
@@ -6711,7 +7274,7 @@ class Game {
     this.parts.draw(this.world, yaw, pitch);
     drawWater(vis, CAM);
     const t = this.target;
-    if (t && !t.mob && !this.titleMode) drawOutline(t.x, t.y, t.z, selBox(t.id, this.world.getM(t.x, t.y, t.z)), CAM);
+    if (t && !t.mob && !this.titleMode) drawOutline(t.x, t.y, t.z, selBox(t.id, this.world.getM(t.x, t.y, t.z), this.world, t.x, t.y, t.z), CAM);
     if (this.camMode === 0 && !this.titleMode && p.alive) this.drawHand(env);
     // finishing pass: bloom, sun shafts, tone mapping, colour grade
     let godAmt = 0, sunUV = [0.5, 0.5];
@@ -6789,7 +7352,7 @@ class Game {
         if (this.playing()) this.handleInput(dt);
         else this.target = null;
         if (this.player.swing > 0) this.player.swing = Math.max(0, this.player.swing - dt * 3.5);
-        const live = !this.ui.screen || this.ui.screen === 'death' || this.ui.screen === 'inv' || this.ui.screen === 'chest' || this.ui.screen === 'furnace' || this.ui.screen === 'ench';
+        const live = !this.ui.screen || this.ui.screen === 'death' || this.ui.screen === 'inv' || this.ui.screen === 'chest' || this.ui.screen === 'furnace' || this.ui.screen === 'ench' || this.ui.screen === 'cut';
         if (live) this.tickFurnaces(dt);
         if (live || this.titleMode) updateLeafFall(this.world, dt, this.titleMode ? undefined : Math.atan2(-Math.cos(this.player.yaw), -Math.sin(this.player.yaw)));
         if (live) {
@@ -6832,7 +7395,7 @@ const TITLE_SEED = 1005713;
 // ---------- boot ----------
 (function boot() {
   try {
-    buildTiles();
+    buildTiles(); buildBuildTiles();
     initMeshTables();
     ICON_GRID = buildIcons();
     document.documentElement.style.setProperty('--icons', `url(${iconSheetURL})`);
@@ -6842,7 +7405,7 @@ const TITLE_SEED = 1005713;
     return;
   }
   const game = new Game();
-  window.__game = game; window.__mob = Mob; window.__mobInteract = mobInteract;
+  window.__game = game; window.__mob = Mob; window.__mobInteract = mobInteract; window.__B = B; window.__BLOCKS = BLOCKS; window.__blockBoxes = blockBoxes; window.__matchRecipe = matchRecipe; window.__RECIPES = RECIPES; window.__stepMove = stepMove; window.__raycast = raycast;
   initInput(game);
   setMouseMode(!(navigator.maxTouchPoints > 0 || 'ontouchstart' in window));
   window.addEventListener('resize', () => game.applySettings());
