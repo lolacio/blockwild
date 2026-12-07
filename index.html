@@ -2225,24 +2225,25 @@ vec3 hazeColour(vec3 dir){
 const GLSL_SHADOW = `
 uniform sampler2DShadow u_shadow; uniform sampler2DShadow u_shadow1; uniform mat4 u_sm; uniform mat4 u_sm1; uniform float u_texel; uniform float u_texel1;
 const vec2 PD[8] = vec2[8](vec2(-0.613, 0.617), vec2(0.170, -0.040), vec2(-0.299, 0.792), vec2(0.646, 0.493), vec2(-0.652, 0.718), vec2(0.421, 0.027), vec2(-0.817, -0.271), vec2(-0.705, -0.668));
-float pcfNear(vec3 c, float rad, mat2 R){
+float pcfNear(vec3 c, float rad, mat2 R, int taps){
   float k = texture(u_shadow, c) * 1.5;
-  for (int i = 0; i < 8; i++) k += texture(u_shadow, vec3(c.xy + R * PD[i] * rad * u_texel, c.z));
-  return k / 9.5;
+  int stp = 8 / taps;
+  for (int i = 0; i < taps; i++) k += texture(u_shadow, vec3(c.xy + R * PD[i * stp] * rad * u_texel, c.z));
+  return k / (1.5 + float(taps));
 }
 float pcfFar(vec3 c, float rad, mat2 R){
   float k = texture(u_shadow1, c) * 1.5;
   for (int i = 0; i < 4; i++) k += texture(u_shadow1, vec3(c.xy + R * PD[i * 2] * rad * u_texel1, c.z));
   return k / 5.5;
 }
-float shadowAt(vec3 q, vec3 n, float ndl){
+float shadowAt(vec3 q, vec3 n, float ndl, int taps){
   float ang = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   mat2 R = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
   float bias = 0.0005 + 0.0016 * (1.0 - ndl);
   vec3 c0 = (u_sm * vec4(q + n * 0.07, 1.0)).xyz * 0.5 + 0.5;
   float e0 = max(abs(c0.x - 0.5), abs(c0.y - 0.5)) * 2.0;
   float near = 1.0;
-  if (e0 < 1.0 && c0.z < 1.0) near = pcfNear(vec3(c0.xy, c0.z - bias), 1.9, R);
+  if (e0 < 1.0 && c0.z < 1.0) near = pcfNear(vec3(c0.xy, c0.z - bias), 1.9, R, taps);
   if (e0 < 0.8) return near;
   vec3 c1 = (u_sm1 * vec4(q + n * 0.3, 1.0)).xyz * 0.5 + 0.5;
   float e1 = max(abs(c1.x - 0.5), abs(c1.y - 0.5)) * 2.0;
@@ -2350,8 +2351,8 @@ void main(){
     tint = mix(vec3(0.74, 0.88, 0.66), vec3(1.05, 1.04, 0.78), smoothstep(0.34, 0.66, m)) * (0.95 + 0.1 * m2);
   }
   float sh = 1.0, dif = ndl > 0.0 ? 0.45 + 0.55 * ndl : 0.0;   // a low sun still lights the ground enough for shadows to show
-  if (fol > 0.5) { dif = pow(dot(N, u_Ldir) * 0.5 + 0.5, 2.0); if (u_shadowOn > 0.5 && gate > 0.0) sh = shadowAt(v_rel, u_Ldir, 1.0); }
-  else if (u_shadowOn > 0.5 && ndl > 0.0 && gate > 0.0) sh = shadowAt(v_rel, N, ndl);
+  if (fol > 0.5) { dif = pow(dot(N, u_Ldir) * 0.5 + 0.5, 2.0); if (u_shadowOn > 0.5 && gate > 0.0) sh = shadowAt(v_rel, u_Ldir, 1.0, 4); }
+  else if (u_shadowOn > 0.5 && ndl > 0.0 && gate > 0.0) sh = shadowAt(v_rel, N, ndl, 8);
   // shade is cool and soft, direct sun is warm: that contrast is what makes the light read
   vec3 lit = v_col * mix(vec3(1.0), vec3(0.84, 0.93, 1.08) * 0.76, gate) + u_Lcol * dif * sh * gate;
   vec3 rgb = t.rgb * tint * lit;
@@ -2430,6 +2431,15 @@ float cloudDens(vec3 rp){
 }
 vec4 cumulus(vec3 d, vec3 st){
   float t0 = CB / d.y, t1 = CT / d.y, dt = (t1 - t0) / 18.0;
+  if (d.y > 0.3) {   // clear sky: four look-ups along the ray tell us there is nothing to march through
+    bool any = false;
+    for (int k = 0; k < 4; k++) {
+      vec3 pp = d * mix(t0, t1, (float(k) + 0.5) / 4.0);
+      vec2 qq = (u_cam.xz + pp.xz + vec2(u_time * 3.0, u_time * 1.1)) / 1100.0;
+      if (fbmN(qq) + (fbmN(qq * 3.1 + vec2(3.7, 1.3)) - 0.5) * 0.5 > u_cover - 0.22) { any = true; break; }
+    }
+    if (!any) return vec4(0.0);
+  }
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float t = t0 + dt * (0.25 + 0.5 * jit), T = 1.0;
   float cosA = dot(d, u_sun), fwd = pow(max(cosA, 0.0), 8.0);
@@ -2527,7 +2537,7 @@ void main(){
   }
   float g = smoothstep(0.62, 1.0, max(u_light.r, max(u_light.g, u_light.b)));
   float sh = 1.0;
-  if (u_shadowOn > 0.5 && g > 0.0) sh = shadowAt(v_rel, vec3(0.0, 1.0, 0.0), 1.0);
+  if (u_shadowOn > 0.5 && g > 0.0) sh = shadowAt(v_rel, vec3(0.0, 1.0, 0.0), 1.0, 4);
   vec3 lit = u_light * v_col * mix(vec3(1.0), vec3(0.86, 0.94, 1.07) * 0.82, g) + u_Lcol * 0.55 * sh * g * v_col;
   vec3 c = mix(t.rgb * lit, u_tint.rgb, u_tint.a);
   vec3 fogc = u_fogFlat > 0.5 ? u_fogCol : hazeColour(normalize(v_rel));
@@ -2928,7 +2938,8 @@ function shadowTex(size) {
   return t;
 }
 function fxInit() {
-  FX.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  FX.hdrExt = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  FX.hdr = FX.hdrExt;
   gl.getExtension('EXT_float_blend');
   FX.noise = makeNoiseTexture();
   FX.dummy = shadowTex(1);   // a shadow sampler must always have a valid depth texture behind it
@@ -2966,14 +2977,16 @@ function fxFree() {
 }
 function fxTargets(w, h, level) {
   fxFree();
-  let fmt = FX.hdr ? gl.RGBA16F : gl.RGBA8;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const fmts = FX.hdrExt ? [gl.R11F_G11F_B10F, gl.RGBA16F, gl.RGBA8] : [gl.RGBA8];
+  let fmt = fmts[0];
+  for (let attempt = 0; attempt < fmts.length; attempt++) {
+    fmt = fmts[attempt];
     FX.col = mkTex(w, h, fmt, gl.LINEAR);
     FX.dep = mkTex(w, h, gl.DEPTH_COMPONENT24, gl.NEAREST);
     FX.res = mkFbo(FX.col, FX.dep);
-    if (fboOk(FX.res)) break;
-    if (attempt === 1 || fmt === gl.RGBA8) { FX.failed = true; break; }
-    fxFree(); fmt = gl.RGBA8; FX.hdr = false;
+    if (fboOk(FX.res)) { FX.hdr = fmt !== gl.RGBA8; break; }
+    fxFree();
+    if (attempt === fmts.length - 1) FX.failed = true;
   }
   if (FX.failed) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); return; }
   // multisampled copy of the scene (skipped on very large screens: the extra memory is not worth it there)
@@ -3015,8 +3028,8 @@ function fxBegin(want) {
 
 // ---- sun shadow maps: a sharp one close to you and a wide one for the far hills ----
 FX.cas = [
-  { R: 46, Z: 170, size: 2048, every: 1, tex: null, fbo: null, base: null, S: new Float32Array(16), n: 0 },
-  { R: 150, Z: 320, size: 1536, every: 8, tex: null, fbo: null, base: null, S: new Float32Array(16), n: 0 },
+  { R: 46, Z: 170, size: 2048, every: 12, move: 7, tex: null, fbo: null, base: null, S: new Float32Array(16), n: 0 },
+  { R: 150, Z: 320, size: 1536, every: 90, move: 22, tex: null, fbo: null, base: null, S: new Float32Array(16), n: 0 },
 ];
 FX.S = FX.cas[0].S;
 function fxEnsureShadow() {
@@ -3044,16 +3057,19 @@ function fxShadowMatrix(c, cam) {
   S[12] = (v3dot(right, cam) - fr) / R; S[13] = (v3dot(up, cam) - fu) / R; S[14] = -(v3dot(L, cam) - fz) / Z; S[15] = 1;
 }
 // works out where both maps sit this frame; returns the indices of the cascades that must be drawn again
-function fxShadowPrep(env, cx, cy, cz, nearSkip) {
+function fxShadowPrep(env, cx, cy, cz, dynamic, slow) {
   if (FX.level < 2 || !env.shadow || FX.shBroken || !fxEnsureShadow()) { FX.shadowOn = false; return []; }
   const cam = [cx, cy, cz], redo = [];
   FX.cas.forEach((c, i) => {
     c.n++;
-    const first = !c.base;
-    if (first || (c.n % c.every === 0 && !(i === 0 && nearSkip))) {
+    const first = !c.base, L0 = v3norm(env.Ldir);
+    // static land only needs a new map when the sun, you, or the world has moved on; creatures need it more often
+    const due = first || c.n % c.every === 0 || v3dot(L0, c.base.L) < 0.9999995 || Math.hypot(cx - c.base.cam[0], cz - c.base.cam[2]) > c.move
+      || (i === 0 && dynamic && c.n % (slow ? 4 : 2) === 0);
+    if (due) {
       const L = v3norm(env.Ldir), right = v3norm(v3cross([0, 0, 1], L)), up = v3cross(L, right);
       const texel = 2 * c.R / c.size, sr = v3dot(right, cam), su = v3dot(up, cam);
-      c.base = { right, up, L, fr: Math.round(sr / texel) * texel, fu: Math.round(su / texel) * texel, fz: v3dot(L, cam) };
+      c.base = { cam: cam.slice(), right, up, L, fr: Math.round(sr / texel) * texel, fu: Math.round(su / texel) * texel, fz: v3dot(L, cam) };
       redo.push(i);
     }
     fxShadowMatrix(c, cam);
@@ -4364,7 +4380,7 @@ function slotHTML(s, attrs = '', cls = '') {
   return `<div class="slot ${cls}" ${attrs}><i style="${iconStyle(s.id)}"></i>${s.n > 1 ? `<b>${s.n}</b>` : ''}${dur}</div>`;
 }
 const SETTINGS_DEF = [
-  { k: 'dist', label: 'Render distance', type: 'range', min: 2, max: 10, step: 1, fmt: v => v + ' chunks' },
+  { k: 'dist', label: 'Render distance', type: 'range', min: 2, max: 32, step: 1, fmt: v => v + ' chunks' + (v > 12 ? ' (heavy)' : '') },
   { k: 'fov', label: 'Field of view', type: 'range', min: 50, max: 110, step: 1, fmt: v => v + '°' },
   { k: 'sens', label: 'Look speed', type: 'range', min: 1, max: 10, step: 1, fmt: v => v },
   { k: 'quality', label: 'Graphics', type: 'seg', opts: [['Fast', 0], ['Balanced', 1], ['Sharp', 2]] },
@@ -5413,8 +5429,8 @@ class Game {
     env.wUnder = wUnder;
     fxBegin(this.fxLevel());
     {   // sun shadows: the land and the creatures are drawn from the sun's point of view (the far map only now and then)
-      const skip = this.fps && this.fps < 40 && ((this.shN = (this.shN || 0) + 1) & 1);
-      for (const i of fxShadowPrep(env, cx, cy, cz, skip)) {
+      const dyn = !!this.camMode || this.mobs.some(m => Math.hypot(m.x - cx, m.z - cz) < FX.cas[0].R + 12);
+      for (const i of fxShadowPrep(env, cx, cy, cz, dyn, this.fps && this.fps < 40)) {
         fxShadowBegin(i);
         fxShadowChunks(i, this.world, cx, cy, cz);
         if (i === 0) {
