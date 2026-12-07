@@ -2244,6 +2244,155 @@ function uiSymbol(kind, state) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
+// ---- 03f_foodtex.js
+// ---------- food icons, redrawn with soft shading, glints and outlines (repaints the older flat food tiles in place) ----------
+function buildFoodTiles() {
+  const RT = (name, fn) => {   // same layer number, new picture
+    if (TILE[name] === undefined) return;
+    const p = new Pix(name); p.clear(); fn(p); pxOutline(p, 0.55);
+    TILES[TILE[name]].getContext('2d').putImageData(new ImageData(p.d, TS, TS), 0, 0);
+  };
+  const H = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const n8 = (c, x, y, s, k = 0.07) => mulc(c, 1 + (H(x, y, s) - 0.5) * 2 * k);
+  const shade = (c, d, sx, sy) => mulc(c, 1.1 - (sx + sy) * 0.3 - Math.max(0, d - 0.72) * 0.9);
+  const WHITE = [255, 250, 240], BONE = hx('#efe8d6'), LEAF = hx('#4f9a36');
+  // an organic shape from soft balls [cx, cy, r]; fn(x, y, d, sx, sy): d is 0 deep inside .. 1 at the edge, sx/sy -1..1 across the shape
+  const blob = (p, balls, fn) => {
+    let mx = 0, my = 0, R = 0;
+    for (const b of balls) { mx += b[0] / balls.length; my += b[1] / balls.length; }
+    for (const b of balls) R = Math.max(R, Math.hypot(b[0] - mx, b[1] - my) + b[2]);
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      let f = 0;
+      for (const [bx, by, r] of balls) { const q = r * r / Math.max(0.01, (x + 0.5 - bx) ** 2 + (y + 0.5 - by) ** 2); f += q * q; }
+      if (f < 1) continue;
+      const c = fn(x, y, Math.pow(f, -0.25), (x + 0.5 - mx) / R, (y + 0.5 - my) / R);
+      if (c) p.set(x, y, c);
+    }
+  };
+  const rEll = (p, cx, cy, rx, ry, a, fn) => {   // a turned ellipse; fn(x, y, u, v) with u, v along its own axes
+    const c = Math.cos(a), s = Math.sin(a), R = Math.max(rx, ry) + 1;
+    for (let y = Math.floor(cy - R); y <= Math.ceil(cy + R); y++) for (let x = Math.floor(cx - R); x <= Math.ceil(cx + R); x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, u = (dx * c + dy * s) / rx, v = (-dx * s + dy * c) / ry;
+      if (u * u + v * v <= 1) p.set(x, y, fn(x, y, u, v));
+    }
+  };
+  const line = (p, x0, y0, x1, y1, w, fn) => {   // like pxLine, but fn may return null to skip a texel
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+      for (let yy = Math.floor(y - w); yy <= Math.ceil(y + w); yy++) for (let xx = Math.floor(x - w); xx <= Math.ceil(x + w); xx++)
+        if (Math.hypot(xx + 0.5 - x, yy + 0.5 - y) <= w) { const c = fn(xx, yy, t); if (c) p.set(xx, yy, c); }
+    }
+  };
+  const bone = (p, x0, y0, x1, y1, w) => {   // a shaft ending in a double knob
+    pxLine(p, x0, y0, x1, y1, w, w, (x, y, t) => mulc(BONE, 1.04 - t * 0.12));
+    const ax = (x1 - x0), ay = (y1 - y0), L = Math.hypot(ax, ay), px = -ay / L * w * 0.95, py = ax / L * w * 0.95;
+    for (const s of [1, -1]) pxEll(p, x1 + px * s + ax / L * 0.3, y1 + py * s + ay / L * 0.3, w * 1.05, w * 1.05, (x, y, nx, ny) => mulc(BONE, 1.08 - (nx + ny) * 0.14));
+  };
+  const glint = (c, sx, sy, gx, gy, r, k) => Math.hypot(sx - gx, sy - gy) < r ? mixc(c, WHITE, k) : c;
+
+  // pork chop: a fat cap along its back, a little bone at the narrow end
+  const chop = (name, meat, fat, cooked) => RT(name, p => {
+    bone(p, 5.2, 10.8, 2.6, 13.4, 1.0);
+    blob(p, [[9.4, 7.0, 4.3], [6.2, 10.2, 2.9]], (x, y, d, sx, sy) => {
+      let c = meat;
+      if (d > 0.62 && sy - sx * 0.5 < -0.05) c = fat;
+      else if (!cooked && Math.abs(Math.sin(x * 0.8 - y * 1.3 + Math.sin(x * 0.6) * 1.4)) < 0.14) c = mixc(meat, fat, 0.4);
+      else if (cooked && (x + y) % 4 === 0 && d < 0.66) c = mulc(meat, 0.6);
+      return glint(shade(n8(c, x, y, 1), d, sx, sy), sx, sy, -0.2, 0.05, 0.12, cooked ? 0.3 : 0.45);
+    });
+  });
+  // steak: a marbled slab with a strip of fat down one side; cooked ones get grill bars and a crisp edge
+  const slab = (name, meat, fat, cooked) => RT(name, p => {
+    blob(p, [[6.6, 7.2, 3.9], [10.2, 8.4, 3.4], [8.0, 10.8, 3.0]], (x, y, d, sx, sy) => {
+      let c = meat;
+      if (d > 0.7 && sx + sy * 0.3 > 0.12) c = fat;
+      else if (!cooked && Math.abs(Math.sin(x * 1.1 + y * 0.7 + Math.sin(y * 0.9) * 1.6)) < 0.12) c = mixc(meat, fat, 0.55);
+      else if (cooked) { if ((x + y) % 4 === 1 && d < 0.68) c = mulc(meat, 0.58); else if (d > 0.82) c = mulc(meat, 0.8); }
+      return glint(shade(n8(c, x, y, 2), d, sx, sy), sx, sy, -0.3, -0.3, 0.11, cooked ? 0.3 : 0.4);
+    });
+  });
+  // mutton: a round chop with a fat ring and a long rib bone to hold it by
+  const lamb = (name, meat, fat, cooked) => RT(name, p => {
+    bone(p, 9.6, 7.2, 13.0, 3.2, 1.0);
+    blob(p, [[6.6, 9.6, 4.9], [9.0, 8.0, 2.6]], (x, y, d, sx, sy) => {
+      let c = d > 0.66 ? fat : meat;
+      if (d <= 0.66 && cooked && (x - y + 16) % 4 === 0) c = mulc(meat, 0.62);
+      if (d <= 0.66 && !cooked && H(x, y, 9) < 0.12) c = mixc(meat, fat, 0.5);
+      return glint(shade(n8(c, x, y, 3), d, sx, sy), sx, sy, -0.3, -0.2, 0.12, cooked ? 0.3 : 0.4);
+    });
+  });
+  // drumstick: plump and bumpy-skinned raw, golden and crackly cooked
+  const drum = (name, skin, cooked) => RT(name, p => {
+    bone(p, 6.6, 9.4, 3.6, 12.4, 1.0);
+    blob(p, [[9.8, 6.0, 3.9], [7.6, 8.4, 2.6], [6.6, 9.6, 1.4]], (x, y, d, sx, sy) => {
+      const h = H(x, y, 4);
+      const c = cooked ? mulc(skin, h < 0.18 ? 0.8 : h > 0.86 ? 1.16 : 1) : h < 0.14 ? mulc(skin, 1.1) : skin;
+      return glint(shade(c, d, sx, sy), sx, sy, -0.15, -0.35, 0.14, 0.32);
+    });
+  });
+  // apple: a dip at the top for the stem, a leaf, freckles and a shine
+  const apple = (name, base, gold) => RT(name, p => {
+    pxLine(p, 8.0, 6.4, 8.9, 2.4, 0.6, 0.45, (x, y, t) => mulc(hx('#6a4526'), 1 - t * 0.2));
+    blob(p, [[6.0, 9.4, 4.0], [10.0, 9.4, 4.0], [8.0, 11.0, 3.7]], (x, y, d, sx, sy) => {
+      if (Math.hypot(x + 0.5 - 8, y + 0.5 - 4.5) < 1.9) return null;
+      let c = mixc(mulc(base, 1.18), mulc(base, 0.7), clamp(0.5 + (sx + sy) * 0.6, 0, 1));
+      if (H(x, y, 5) < 0.07 && d < 0.8) c = mixc(c, gold ? [255, 255, 230] : hx('#f2d27a'), 0.45);
+      c = mulc(c, 1 - Math.max(0, d - 0.72) * 0.8);
+      const g = Math.hypot(sx + 0.42, sy + 0.3);
+      return g < 0.1 ? mixc(c, [255, 255, 255], 0.75) : g < 0.2 ? mixc(c, [255, 255, 255], 0.28) : c;
+    });
+    rEll(p, 11.0, 3.8, 2.5, 1.15, -0.45, (x, y, u, v) => mulc(LEAF, Math.abs(v) < 0.3 ? 0.78 : 1.1 - v * 0.15 - u * 0.1));
+    if (gold) for (const [x, y] of [[5, 8], [11, 11], [9, 13]]) {
+      p.set(x, y, [255, 255, 255]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (p.alpha(x + dx, y + dy)) p.set(x + dx, y + dy, hx('#fff6c4'));
+    }
+  });
+  chop('raw_meat', hx('#e67a80'), hx('#f7dccf'), false); chop('cooked_meat', hx('#b06a3a'), hx('#e2b071'), true);
+  slab('raw_beef', hx('#c4303a'), hx('#f1e3d3'), false); slab('steak', hx('#7a4122'), hx('#c88a4e'), true);
+  lamb('raw_mutton', hx('#d0484c'), hx('#f4e6da'), false); lamb('cooked_mutton', hx('#94532c'), hx('#d8a868'), true);
+  drum('raw_chicken', hx('#f4c4b2'), false); drum('cooked_chicken', hx('#c9853a'), true);
+  apple('apple', hx('#d0342c'), false); apple('golden_apple', hx('#f0c23a'), true);
+  // bread: a long loaf, lit crust on top, darker underside, three scored cuts
+  RT('bread', p => {
+    const crust = hx('#cf8f3e');
+    blob(p, [[4.6, 10.0, 3.0], [8.0, 8.8, 3.5], [11.4, 7.6, 3.0]], (x, y, d, sx, sy) => {
+      const across = sx * 0.33 + sy * 0.94;
+      const c = across > 0.2 ? mulc(crust, 0.74) : mixc(mulc(crust, 1.2), crust, clamp(across * 2 + 0.6, 0, 1));
+      return mulc(n8(c, x, y, 6, 0.06), 1 - Math.max(0, d - 0.75) * 0.7);
+    });
+    for (const [cx, cy] of [[4.6, 9.2], [8.0, 7.9], [11.4, 6.8]]) {
+      const a = (o, k) => [cx + 0.6 * k + o, cy + 0.8 * k + o * 0.4];
+      line(p, ...a(0.7, -1.1), ...a(0.7, 1.1), 0.45, (x, y) => p.alpha(x, y) ? mulc(crust, 0.7) : null);
+      line(p, ...a(0, -1.1), ...a(0, 1.1), 0.45, (x, y) => p.alpha(x, y) ? hx('#f3d79c') : null);
+    }
+  });
+  // rotten flesh: blotchy, greenish, with a ragged edge
+  RT('rotten_flesh', p => {
+    blob(p, [[6.8, 7.6, 3.6], [10.4, 6.6, 2.6], [9.4, 10.6, 2.8], [4.8, 11.0, 2.0]], (x, y, d, sx, sy) => {
+      if (d > 0.86 && H(x, y, 7) < 0.4) return null;
+      const m = Math.sin(x * 0.9 + Math.sin(y * 0.7) * 2) + Math.cos(y * 1.1 - x * 0.4);
+      let c = m > 0.7 ? hx('#7d8a3c') : m < -0.8 ? hx('#5a3e24') : hx('#8c6a40');
+      if (H(x, y, 8) < 0.08) c = hx('#3e2c1a');
+      return shade(n8(c, x, y, 8, 0.1), d, sx, sy);
+    });
+  });
+  // pumpkin pie: crust side, crimped rim, glossy spiced filling
+  RT('pumpkin_pie', p => {
+    pxEll(p, 8, 10.6, 7.2, 4.2, (x, y, nx) => mulc(hx('#a8692e'), 1 - nx * 0.12 + (x % 2 ? -0.06 : 0)));
+    pxEll(p, 8, 9.0, 7.2, 4.4, (x, y, nx, ny) => mulc(hx('#dca25a'), (Math.sin(Math.atan2(ny, nx) * 9) > 0 ? 1.1 : 0.9) - (nx + ny) * 0.1));
+    pxEll(p, 8, 8.8, 5.6, 3.2, (x, y, nx, ny) => { const c = mulc(hx('#e07a1e'), 1.08 - (nx + ny) * 0.14); return H(x, y, 9) < 0.07 ? mulc(c, 0.72) : c; });
+    for (const [x, y] of [[5, 7], [6, 6], [7, 6]]) p.set(x, y, mixc(p.get(x, y), WHITE, 0.42));
+  });
+  // baked potato: split open, fluffy inside, a pat of butter melting in
+  RT('baked_potato', p => {
+    pxEll(p, 8, 9.2, 6.0, 4.4, (x, y, nx, ny) => { const c = mulc(hx('#b9802f'), 1.12 - (nx + ny) * 0.18); return H(x, y, 10) < 0.1 ? mulc(c, 0.72) : c; });
+    pxEll(p, 8, 8.1, 4.4, 2.2, () => hx('#7a4f1c'));
+    pxEll(p, 8, 8.0, 3.7, 1.6, (x, y, nx, ny) => mulc(hx('#fbeec2'), 1.04 - ny * 0.12 - (H(x, y, 11) < 0.2 ? 0.07 : 0)));
+    p.rect(7, 7, 2, 1, hx('#ffd84a')); p.set(7, 7, hx('#fff2a8'));
+  });
+}
+
 // ---- 04_world.js
 // ---------- world: chunks, generation, block access, fluids, ticking ----------
 const CS = 16, CH = 224;
@@ -5837,6 +5986,18 @@ class Particles {
     if (this.list.length > 590) return;
     this.list.push({ x, y, z, vx: (Math.random() - 0.5) * 4 * speed, vy: Math.random() * 4 * speed, vz: (Math.random() - 0.5) * 4 * speed, life, layer, u: (Math.random() * 12 | 0) / 16, v: (Math.random() * 12 | 0) / 16, s: 0.06 + Math.random() * 0.05 });
   }
+  // a tiny 2x2-texel bit of a picture, taken from a solid spot of it (food crumbs), thrown with the given speed
+  crumb(x, y, z, layer, vx, vy, vz) {
+    if (this.list.length > 590) return;
+    let px = _texPix.get(layer);
+    if (!px) { px = TILES[layer].getContext('2d').getImageData(0, 0, TS, TS).data; _texPix.set(layer, px); }
+    let u = 0.5, v = 0.5;
+    for (let k = 0; k < 16; k++) {
+      const c = 1 + Math.random() * 13 | 0, r = 1 + Math.random() * 13 | 0;
+      if (px[(r * TS + c) * 4 + 3] > 127 && px[((r + 1) * TS + c + 1) * 4 + 3] > 127) { u = c / TS; v = (TS - 2 - r) / TS; break; }
+    }
+    this.list.push({ x, y, z, vx, vy, vz, life: 0.45 + Math.random() * 0.4, layer, u, v, e: 2 / TS, s: 0.025 + Math.random() * 0.02 });
+  }
   // a whole little picture (heart, puff of smoke) that floats up
   fx(x, y, z, layer) {
     if (this.list.length > 590) return;
@@ -6025,11 +6186,14 @@ class Player {
     const it = ITEMS[s.id];
     e.t -= dt; e.tick -= dt;
     if (e.tick <= 0) {
-      e.tick = 0.25; sfx('eat');
-      for (let i = 0; i < 3; i++) g.particle(this.x - Math.sin(this.yaw) * 0.4, this.eye - 0.25, this.z - Math.cos(this.yaw) * 0.4, TILE[it.tex], 0.35);
+      e.tick = 0.22; sfx('eat');
+      // crumbs of the food itself spill from the mouth, forward and down
+      const lx = -Math.sin(this.yaw), lz = -Math.cos(this.yaw), lay = TILE[it.tex];
+      if (e.t < 1.45) for (let i = 0; i < 6; i++) g.parts.crumb(this.x + lx * 0.6, this.eye - 0.28, this.z + lz * 0.6, lay,
+        lx * 1.1 + (Math.random() - 0.5) * 1.6, 0.6 + Math.random() * 1.3, lz * 1.1 + (Math.random() - 0.5) * 1.6);
     }
     if (e.t > 0) return;
-    this.eating = null;
+    this.eating = null; sfx('gulp');
     this.hunger = Math.min(20, this.hunger + it.food);
     this.sat = Math.min(this.hunger, this.sat + (it.sat !== undefined ? it.sat : it.food * 0.6));
     if (it.heal) this.health = Math.min(20, this.health + it.heal);
@@ -7330,6 +7494,7 @@ function sfx(kind, arg) {
     case 'click': tn(900, 700, 0.04, 'triangle', 0.06); break;
     case 'hurt': tn(260, 150, 0.2, 'square', 0.08); nz(0.12, 600, 1, 0.2); break;
     case 'eat': for (let i = 0; i < 4; i++) nz(0.06, 900 + Math.random() * 600, 2, 0.25, 'bandpass', i * 0.12); break;
+    case 'gulp': tn(340, 150, 0.13, 'sine', 0.13); tn(260, 120, 0.1, 'sine', 0.07, 0.11); break;
     case 'splash': nz(0.45, 1300, 0.6, 0.35, 'lowpass'); nz(0.3, 3000, 1, 0.12, 'bandpass', 0.05); break;
     case 'swim': nz(0.25, 700, 0.8, 0.08, 'lowpass'); break;
     case 'door': nz(0.15, 380, 3, 0.4); tn(180, 120, 0.12, 'triangle', 0.08); break;
@@ -7930,13 +8095,15 @@ Object.assign(Game.prototype, {
       entDraw(om, M4.pS(M4.setT(MS[0], bx - cx, by - cy - 0.05, bz - cz), 0.13, 0.09, 0.13), WHITE3, [0.97, 0.97, 0.95, 1]);
     }
     if (this.camMode && !this.titleMode && p.alive) {
-      const l = lightAt(this.world, p.x, p.y + 1, p.z);
-      drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8, swing: -Math.sin(p.swing * Math.PI) * 1.2, extra: armorParts(p.armor), parts: heroParts(wornBits(p.armor)) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
+      const l = lightAt(this.world, p.x, p.y + 1, p.z), pe = p.eating;
+      // eating raises the arm to the mouth and bobs it with each bite
+      const armX = pe ? -(1.55 + Math.abs(Math.cos((1.6 - pe.t) * Math.PI * 4.6)) * 0.18) * smooth(0, 0.2, 1.6 - pe.t) : -Math.sin(p.swing * Math.PI) * 1.2;
+      drawModel('player', p.x, p.y, p.z, p.yaw, 0.9, { walk: p.walk * Math.PI, amt: p.amt, headPitch: -p.pitch * 0.8 + (pe ? 0.12 : 0), swing: armX, extra: armorParts(p.armor), parts: heroParts(wornBits(p.armor)) }, l, p.hurtCD > 0.3 ? [0.9, 0.1, 0.1, 0.4] : null);
       const h = p.held();
       if (h) {
         const mesh = itemMesh(h.id), sc = mesh.cube ? 0.22 : 0.4;   // (third person)
         const m = M4.pS(M4.pRY(M4.setT(MS[0], p.x - cx, p.y - cy, p.z - cz), p.yaw), 0.9 * PX, 0.9 * PX, 0.9 * PX);
-        M4.pRX(M4.pT(m, -6, 22, 0), -Math.sin(p.walk * Math.PI) * 0.8 * p.amt * -0.8 - Math.sin(p.swing * Math.PI) * 1.2);
+        M4.pRX(M4.pT(m, -6, 22, 0), -Math.sin(p.walk * Math.PI) * 0.8 * p.amt * -0.8 + armX);
         if (isHandheld(h.id)) {   // gripped in the fist, blade along the arm's swing plane, pointing forward and a little up
           M4.pT(M4.pS(M4.pRZ(M4.pRY(M4.pT(m, 0, -11, -0.5), Math.PI / 2), -0.62), 11, 11, 11), 0.36, -0.12, 0);
         } else { const k = sc * 16 / 0.9; M4.pS(M4.pRX(M4.pT(m, 0, -11, -2), -1.2), k, k, k); }
@@ -7995,6 +8162,13 @@ Object.assign(Game.prototype, {
         : M4.pT(M4.setT(MS[1], 0.62 + bx, -0.62 + by, -1.0), -0.1 * f1, -0.02 * f1, 0.22 * f1);
       if (tool) M4.pRX(M4.pRZ(M4.pRY(m, f1 * 0.35), f1 * 0.45), -f4 * 1.4 - f1 * 0.25);
       else M4.pRX(M4.pRZ(M4.pRY(m, -f4 * 0.5), -f1 * 0.35), -f1 * 1.2);
+      // eating: the food comes up to the middle of the view, tips toward the mouth and bobs with every bite
+      const e = p.eating;
+      if (e && !tool) {
+        const el = 1.6 - e.t, ek = smooth(0, 0.2, el), bob = Math.abs(Math.cos(el * Math.PI * 4.6)) * 0.07 * smooth(0.15, 0.3, el);
+        const shake = e.t < 0.35 ? Math.sin(el * 70) * 0.008 : 0;
+        M4.pRZ(M4.pRX(M4.pRY(M4.pT(m, -0.56 * ek + shake, 0.2 * ek - bob, 0.28 * ek), 0.62 * ek), 0.38 * ek), -0.12 * ek);
+      }
       if (mesh.cube) M4.pS(M4.pRY(M4.pT(m, -0.05, 0.05, 0.05), 0.75), 0.42, 0.42, 0.42);
       else if (tool) M4.pT(M4.pS(M4.pRZ(M4.pRY(m, Math.PI / 2 + 0.42), 0.18), 0.6, 0.6, 0.6), 0.36, -0.12, 0);
       else M4.pS(M4.pRZ(M4.pRY(M4.pT(m, 0, -0.05, 0.1), -0.5), 0.1), 0.75, 0.75, 0.75);
@@ -8361,7 +8535,7 @@ class Weather {
 // ---------- boot ----------
 (function boot() { window.__iconStyle = iconStyle;
   try {
-    buildTiles(); buildBuildTiles(); buildFarmTiles();
+    buildTiles(); buildBuildTiles(); buildFarmTiles(); buildFoodTiles();
     initMeshTables();
     ICON_GRID = buildIcons();
     document.documentElement.style.setProperty('--icons', `url("${iconSheetURL}")`);
