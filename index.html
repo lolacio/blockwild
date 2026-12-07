@@ -1016,6 +1016,12 @@ function buildTiles() {
     for (let i = 0; i < TS; i++) { p.set(i, 0, hx('#2e6b2b')); p.set(0, i, hx('#2e6b2b')); p.set(i, 15, hx('#2e6b2b')); p.set(15, i, hx('#2e6b2b')); }
     p.rect(6, 6, 4, 4, hx('#6fbf5f'));
   });
+  tile('leaf_fall', p => {   // one small leaf: pointed oval with a lighter vein
+    p.clear();
+    const rows = ['....gg....', '..gggGgg..', '.ggGGvGGg.', 'ggGGGvGGGg', '.ggGGvGGg.', '..gggvgg..', '....ggv...'];
+    const pal = { g: [120, 150, 90], G: [190, 215, 140], v: [235, 245, 190] };
+    p.tpl(['', '', '', ''].concat(rows.map(r => '...' + r)), pal);
+  });
   tile('tallgrass', p => {
     plantBase(p);
     // blades that curve over and lighten toward the tip, front blades brighter than the back ones
@@ -2279,7 +2285,9 @@ void main(){
     p.z += cos(u_time * 1.3 + w.z * 0.6 + w.x * 0.3) * (0.03 + 0.04 * gust);
   }
   if ((fl & 8) != 0) {   // the canopy shivers a little: same offset for every vertex at one spot, so blocks never part
-    p.x += sin(u_time * 1.1 + w.x * 0.9 + w.y * 0.7) * 0.022; p.y += sin(u_time * 0.9 + w.z * 0.8 + w.x * 0.4) * 0.016; p.z += cos(u_time * 1.0 + w.z * 0.9 + w.y * 0.6) * 0.022;
+    float gust = sin(u_time * 0.55 + w.x * 0.085 + w.z * 0.06) * 0.5 + 0.5;   // a breeze rolling over the treetops
+    float amp = 0.035 + 0.07 * gust;
+    p.x += sin(u_time * 1.5 + w.x * 0.9 + w.y * 0.7) * amp; p.y += sin(u_time * 1.2 + w.z * 0.8 + w.x * 0.4) * (0.02 + 0.03 * gust); p.z += cos(u_time * 1.35 + w.z * 0.9 + w.y * 0.6) * amp;
   }
   gl_Position = u_vp * vec4(p, 1.0);
   v_rel = p; v_wp = w; v_fl = a_dat.w;
@@ -3711,6 +3719,58 @@ function heroPortrait(cv, yaw, armor, t) {
   gl.viewport(0, 0, cvs.width, cvs.height);
   HPV.tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(HPV.buf.buffer), W, H), 0, 0);
   const g2 = cv.getContext('2d'); g2.clearRect(0, 0, W, H); g2.save(); g2.scale(1, -1); g2.drawImage(HPV.tmp, 0, -H); g2.restore();
+}
+
+// ---- 07c_leaves.js
+// ---------- falling leaves: a few at a time slip off the canopies near you and spiral down ----------
+const LEAVES = []; window.__leaves = LEAVES;
+let leafT = 0, leafMesh = null;
+const LEAF_COL = { 7: [0.30, 0.58, 0.16], 22: [0.52, 0.68, 0.22], 24: [0.16, 0.36, 0.22] };
+
+function updateLeafFall(world, dt, fwd) {
+  const cx = CAM.cx, cz = CAM.cz, cy = CAM.cy;
+  leafT -= dt;
+  if (leafT <= 0 && LEAVES.length < 55) {
+    leafT = 0.14 + Math.random() * 0.2;
+    for (let tries = 0; tries < 12; tries++) {
+      const a = (fwd !== undefined && Math.random() < 0.8 ? fwd + (Math.random() - 0.5) * 2.4 : Math.random() * 6.283), r = 3 + Math.random() * 20;
+      const x = Math.floor(cx + Math.cos(a) * r), z = Math.floor(cz + Math.sin(a) * r);
+      if (!world.loaded(x, z)) continue;
+      // walk down from the top of the column to the underside of a canopy
+      const ty = world.topY(x, z); let y = Math.min(CH - 2, ty + 18), found = -1;
+      for (let k = 0; k < 22 && y > ty; k++, y--) {
+        const id = world.get(x, y, z);
+        if (BLOCKS[id].leaf && !BLOCKS[world.get(x, y - 1, z)].solid && !BLOCKS[world.get(x, y - 1, z)].leaf) { found = y; break; }
+      }
+      if (found < 0) continue;
+      const id = world.get(x, found, z), base = LEAF_COL[id] || LEAF_COL[7];
+      const gold = Math.random() < 0.16, c = gold ? [0.88, 0.66, 0.18] : base;
+      LEAVES.push({ x: x + Math.random(), y: found - 0.05, z: z + Math.random(), age: 0, ph: Math.random() * 6.283, sp: 0.8 + Math.random() * 1.6,
+        fall: 0.55 + Math.random() * 0.45, c, size: 0.19 + Math.random() * 0.09 });
+      break;
+    }
+  }
+  for (let i = LEAVES.length - 1; i >= 0; i--) {
+    const l = LEAVES[i];
+    l.age += dt;
+    // drifting on the wind, swinging side to side like a falling leaf does
+    const w = Math.sin(l.age * 0.6 + l.ph) * 0.5 + 0.55;
+    l.x += (0.35 + w * 0.45 + Math.sin(l.age * 2.6 + l.ph) * 0.55) * dt;
+    l.z += (0.15 + Math.cos(l.age * 2.1 + l.ph * 1.7) * 0.5) * dt;
+    l.y -= (l.fall + Math.sin(l.age * 5.0 + l.ph) * 0.18) * dt;
+    const bx = Math.floor(l.x), by = Math.floor(l.y), bz = Math.floor(l.z);
+    if (l.age > 16 || Math.hypot(l.x - cx, l.z - cz) > 34 || Math.abs(l.y - cy) > 60 || BLOCKS[world.get(bx, by, bz)].solid || !world.loaded(bx, bz)) LEAVES.splice(i, 1);
+  }
+}
+function drawLeafFall(world) {
+  if (!LEAVES.length) return;
+  if (!leafMesh) leafMesh = makeEntMesh(spriteVerts(TILE.leaf_fall));
+  for (const l of LEAVES) {
+    const lt = lightAt(world, l.x, l.y, l.z);
+    const m = M4.mul(M4.trans(l.x - CAM.cx, l.y - CAM.cy, l.z - CAM.cz),
+      M4.mul(M4.rotY(l.age * l.sp + l.ph), M4.mul(M4.rotX(Math.sin(l.age * 4.2 + l.ph) * 1.1 + 0.9), M4.scale(l.size * 1.4, l.size * 1.4, l.size * 1.4))));
+    entDraw(leafMesh, m, lt, [l.c[0], l.c[1], l.c[2], 0.55]);
+  }
 }
 
 // ---- 08_player.js
@@ -5369,6 +5429,7 @@ class Game {
     const vis = drawWorld(this.world, CAM, env);
     entBegin();
     for (const m of this.mobs) if (Math.hypot(m.x - cx, m.z - cz) < far) m.draw(this);
+    drawLeafFall(this.world);
     for (const it of this.items) {
       const mesh = itemMesh(it.id), l = lightAt(this.world, it.x, it.y + 0.2, it.z);
       const bob = Math.sin(it.age * 2.5 + it.rot) * 0.06 + 0.1, sc = mesh.cube ? 0.25 : 0.4;
@@ -5480,6 +5541,7 @@ class Game {
         if (this.player.swing > 0) this.player.swing = Math.max(0, this.player.swing - dt * 3.5);
         const live = !this.ui.screen || this.ui.screen === 'death' || this.ui.screen === 'inv' || this.ui.screen === 'chest' || this.ui.screen === 'furnace';
         if (live) this.tickFurnaces(dt);
+        if (live || this.titleMode) updateLeafFall(this.world, dt, this.titleMode ? undefined : Math.atan2(-Math.cos(this.player.yaw), -Math.sin(this.player.yaw)));
         if (live) {
           if (p.alive) p.stats(this, dt);
           this.tickAcc += dt;
