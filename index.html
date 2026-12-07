@@ -605,13 +605,58 @@ const M4 = {
   xform(m, x, y, z, w) {
     return [m[0]*x+m[4]*y+m[8]*z+m[12]*w, m[1]*x+m[5]*y+m[9]*z+m[13]*w, m[2]*x+m[6]*y+m[10]*z+m[14]*w, m[3]*x+m[7]*y+m[11]*z+m[15]*w];
   },
+  // ---- in place (no garbage): o = translation; m = m * T / R / S ----
+  setT(o, x, y, z) { o.fill(0); o[0] = o[5] = o[10] = o[15] = 1; o[12] = x; o[13] = y; o[14] = z; return o; },
+  pT(m, x, y, z) {
+    m[12] += m[0] * x + m[4] * y + m[8] * z; m[13] += m[1] * x + m[5] * y + m[9] * z;
+    m[14] += m[2] * x + m[6] * y + m[10] * z; m[15] += m[3] * x + m[7] * y + m[11] * z; return m;
+  },
+  pS(m, x, y, z) { for (let i = 0; i < 4; i++) { m[i] *= x; m[4 + i] *= y; m[8 + i] *= z; } return m; },
+  pRX(m, a) {
+    if (!a) return m;
+    const c = Math.cos(a), s = Math.sin(a);
+    for (let i = 0; i < 4; i++) { const p = m[4 + i], q = m[8 + i]; m[4 + i] = p * c + q * s; m[8 + i] = q * c - p * s; }
+    return m;
+  },
+  pRY(m, a) {
+    if (!a) return m;
+    const c = Math.cos(a), s = Math.sin(a);
+    for (let i = 0; i < 4; i++) { const p = m[i], q = m[8 + i]; m[i] = p * c - q * s; m[8 + i] = p * s + q * c; }
+    return m;
+  },
+  pRZ(m, a) {
+    if (!a) return m;
+    const c = Math.cos(a), s = Math.sin(a);
+    for (let i = 0; i < 4; i++) { const p = m[i], q = m[4 + i]; m[i] = p * c + q * s; m[4 + i] = q * c - p * s; }
+    return m;
+  },
 };
+// scratch matrices for one draw call at a time (entDraw uploads them at once, so they can be reused right after)
+const MS = [new Float32Array(16), new Float32Array(16), new Float32Array(16)];
 
-// on-screen error box so a crash can be reported instead of a silent black screen
-window.addEventListener('error', e => {
-  const el = document.getElementById('err');
-  if (el) { el.style.display = 'block'; el.textContent = 'Error: ' + (e.message || e.error) + (e.lineno ? ' (line ' + e.lineno + ')' : ''); }
-});
+// in-place removal of dead entries (no new array every frame)
+function compact(list, dead) {
+  let j = 0;
+  for (let i = 0; i < list.length; i++) { const e = list[i]; if (!dead(e)) list[j++] = e; }
+  list.length = j;
+  return list;
+}
+
+// on-screen error report so a problem can be read on the iPad instead of a silent freeze.
+// The game keeps running; the note fades after a few seconds and the same message is only shown once.
+const _errSeen = new Set();
+function reportError(where, e) {
+  const msg = (e && (e.message || e.reason && e.reason.message || e.reason)) || String(e);
+  const line = e && e.lineno ? ' (line ' + e.lineno + ')' : e && e.stack ? ' ' + String(e.stack).split('\n').slice(0, 2).join(' | ') : '';
+  console.error('[' + where + ']', e);
+  const key = where + msg;
+  if (_errSeen.has(key)) return; _errSeen.add(key);
+  const el = document.getElementById('err'); if (!el) return;
+  el.style.display = 'block'; el.textContent = 'Error (' + where + '): ' + msg + line;
+  clearTimeout(reportError.t); reportError.t = setTimeout(() => { el.style.display = 'none'; }, 8000);
+}
+window.addEventListener('error', e => reportError('page', e));
+window.addEventListener('unhandledrejection', e => reportError('async', e));
 
 // ---- 02_data.js
 // ---------- blocks ----------
@@ -2121,7 +2166,11 @@ function buildIcons() {
       g.drawImage(TILES[itemLayer(id)], ox + 3, oy + 3, ICON - 6, ICON - 6);
     }
   });
-  iconSheetURL = cv.toDataURL();
+  // The UI refers to the sheet through a CSS variable on every icon. It must be a short blob: URL: a long data: URL
+  // in a custom property is re-read by Safari for every element that uses it, which froze the recipe book.
+  const data = cv.toDataURL('image/png'), bin = atob(data.slice(data.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  try { iconSheetURL = URL.createObjectURL(new Blob([bytes], { type: 'image/png' })); } catch (e) { iconSheetURL = data; }
   return { cols: ICON_COLS, rows };
 }
 
@@ -2176,6 +2225,14 @@ const BIOME_NAMES = ['Ocean', 'Beach', 'Meadow', 'Oakwood', 'Birch Grove', 'Dune
 const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const DIRS6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
+// add a box to a list; a list with a `pool` (the collision scratch list) reuses its old box arrays instead of making new ones
+function pushBox(out, x0, y0, z0, x1, y1, z1) {
+  const P = out.pool;
+  if (!P) { out.push([x0, y0, z0, x1, y1, z1]); return; }
+  let b = P[out.length]; if (!b) b = P[out.length] = [0, 0, 0, 0, 0, 0];
+  b[0] = x0; b[1] = y0; b[2] = z0; b[3] = x1; b[4] = y1; b[5] = z1;
+  out.push(b);
+}
 let DIRTY_N = 0;
 class Chunk {
   get dirty() { return this._dirty; }
@@ -2275,15 +2332,16 @@ class World {
 
   // ---- queries for physics ----
   boxes(x, y, z, out) {
-    const id = this.get(x, y, z);
-    if (!this.loaded(x, z)) { out.push([x, y, z, x + 1, y + 1, z + 1]); return; }
+    const c = this.chunks.get(ck(x >> 4, z >> 4));
+    if (!c) { pushBox(out, x, y, z, x + 1, y + 1, z + 1); return; }
+    const id = y < 0 || y >= CH ? 0 : c.b[(y << 8) | ((z & 15) << 4) | (x & 15)];
     if (!id) return;
     const d = BLOCKS[id];
     if (!d.solid) return;
-    if (d.shape === 'bed') { out.push([x, y, z, x + 1, y + 0.5625, z + 1]); return; }
-    if (d.shape === 'panel') { const p = panelBox(id, this.getM(x, y, z)); if (p) out.push([x + p[0], y + p[1], z + p[2], x + p[3], y + p[4], z + p[5]]); return; }
-    if (d.shape === 'multi') { for (const b of multiBoxesAt(this, x, y, z, true)) out.push([x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]]); return; }
-    out.push([x, y, z, x + 1, y + 1, z + 1]);
+    if (d.shape === 'bed') { pushBox(out, x, y, z, x + 1, y + 0.5625, z + 1); return; }
+    if (d.shape === 'panel') { const p = panelBox(id, this.getM(x, y, z)); if (p) pushBox(out, x + p[0], y + p[1], z + p[2], x + p[3], y + p[4], z + p[5]); return; }
+    if (d.shape === 'multi') { for (const b of multiBoxesAt(this, x, y, z, true)) pushBox(out, x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]); return; }
+    pushBox(out, x, y, z, x + 1, y + 1, z + 1);
   }
   // true when this column sits on a real landmass: dry ground all around it out to 40 blocks (not a beach strip or an islet)
   solidLand(x, z) {
@@ -2416,6 +2474,20 @@ function bakeLight(world, c) {
   }
   c.lightField=packed;
   return packed;
+}
+// two baked light fields hold the same values (compared four bytes at a time; the fields are 324 bytes per layer)
+function sameLight(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  const n = a.length >> 2, A = new Uint32Array(a.buffer, a.byteOffset, n), B = new Uint32Array(b.buffer, b.byteOffset, n);
+  for (let i = 0; i < n; i++) if (A[i] !== B[i]) return false;
+  for (let i = n << 2; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+// a chunk whose light might have changed because of an edit next door: re-light it, rebuild it only if the light differs
+function relightStale(world, c) {
+  if (c.dirty) { c.lightField = null; return; }
+  const old = c.lightField; c.lightField = null;
+  if (!sameLight(old, bakeLight(world, c))) c.dirty = true;
 }
 function cellLight(world,x,y,z) {
   x=Math.floor(x); y=Math.floor(y); z=Math.floor(z);
@@ -2804,10 +2876,18 @@ Object.assign(World.prototype, {
     const r = od.opaque !== nd.opaque || od.light !== nd.light ? 15 : 1;
     c.lightField = null;
     c.dirty = true;
+    // Next-door chunks: one that touches this cell (we are on its border) is rebuilt, since its faces and shading see this block.
+    // One that is merely within light range is only marked stale: Game.stream re-lights it later and rebuilds it
+    // only if its light really changed (most edits change nothing next door, and a rebuild costs far more than a re-light).
     const wv = lx < r, ev = lx > 15 - r, nv = lz < r, sv = lz > 15 - r;
-    const dirt = (dx, dz) => { const n = this.chunk(c.cx + dx, c.cz + dz); if (n) { n.dirty = true; n.lightField = null; } };
-    if (wv) dirt(-1, 0); if (ev) dirt(1, 0); if (nv) dirt(0, -1); if (sv) dirt(0, 1);
-    if (wv && nv) dirt(-1, -1); if (wv && sv) dirt(-1, 1); if (ev && nv) dirt(1, -1); if (ev && sv) dirt(1, 1);
+    const we = lx === 0, ee = lx === 15, ne = lz === 0, se = lz === 15;
+    const dirt = (dx, dz, edge) => {
+      const n = this.chunk(c.cx + dx, c.cz + dz); if (!n) return;
+      if (edge) { n.dirty = true; n.lightField = null; }
+      else if (!n.dirty) (this.stale || (this.stale = new Set())).add(n);
+    };
+    if (wv) dirt(-1, 0, we); if (ev) dirt(1, 0, ee); if (nv) dirt(0, -1, ne); if (sv) dirt(0, 1, se);
+    if (wv && nv) dirt(-1, -1, we && ne); if (wv && sv) dirt(-1, 1, we && se); if (ev && nv) dirt(1, -1, ee && ne); if (ev && sv) dirt(1, 1, ee && se);
     this.notify(x, y, z);
     if (od.log) this.queueLeafCheck(x, y, z);
     return true;
@@ -3075,10 +3155,14 @@ function meshChunk(world, c) {
   const cx = c.cx, cz = c.cz;
   // copy chunk + 1-block border into padded arrays
   PB.fill(0); PM.fill(0);
+  // only copy up to the highest block of the 3x3 chunks (everything above is air, which the fill already wrote)
+  let top = c.maxY + 2;
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = world.chunk(cx + dx, cz + dz); if (n && n.maxY + 2 > top) top = n.maxY + 2; }
+  top = Math.min(CH, top);
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
     const n = world.chunk(cx + dx, cz + dz); if (!n) continue;
     const xs = dx < 0 ? 15 : 0, xe = dx > 0 ? 0 : 15, zs = dz < 0 ? 15 : 0, ze = dz > 0 ? 0 : 15;
-    for (let y = 0; y < CH; y++) for (let z = zs; z <= ze; z++) {
+    for (let y = 0; y < top; y++) for (let z = zs; z <= ze; z++) {
       const lz = z + dz * 16, srow = (y << 8) | (z << 4);
       let pi = pidx(xs + dx * 16, y, lz);
       for (let x = xs; x <= xe; x++, pi++) { PB[pi] = n.b[srow | x]; PM[pi] = n.m[srow | x]; }
@@ -3102,10 +3186,13 @@ function meshChunk(world, c) {
   return { o: EM_O.take(), w: EM_W.take(), no: EM_O.n / 4, nw: EM_W.n / 4 };
 }
 
+const AO4 = new Uint8Array(4);   // scratch: ambient occlusion of the face being built
 function cubeBlock(id, x, y, z, pi, liquid) {
+  // fully buried blocks (all six neighbours opaque) make no faces: skip them before any other work
+  if (!liquid && T_OPQ[PB[pi + 1]] && T_OPQ[PB[pi - 1]] && T_OPQ[PB[pi + PW]] && T_OPQ[PB[pi - PW]] && T_OPQ[PB[pi + PW * PW]] && T_OPQ[PB[pi - PW * PW]]) return;
   const faces = FACES_OF[id], meta = PM[pi], flags = T_FLAG[id];
   const em = (liquid && T_WATER[id]) || (flags & FL_TRANS) ? EM_W : EM_O;
-  const glass = BLOCKS[id].glass, OC = BLOCKS[id].leaf ? T_OCCL : T_OPQ;
+  const bd = BLOCKS[id], glass = bd.glass, OC = bd.leaf ? T_OCCL : T_OPQ, logAxis = (bd.log || bd.axis) ? meta : 0;
   let top = 1;
   if (liquid) {
     const above = PB[pi + PW * PW];
@@ -3122,8 +3209,8 @@ function cubeBlock(id, x, y, z, pi, liquid) {
     }
     let layer = faces[fi];
     if (T_FACING[id] && fi !== 2 && fi !== 3) layer = fi === FRONT_FACE[meta & 3] ? faces[4] : faces[0];
-    const ao = [3, 3, 3, 3], light = PL[pi+f.no];
-    const logAxis = (BLOCKS[id].log || BLOCKS[id].axis) ? meta : 0;
+    const ao = AO4, light = PL[pi+f.no];
+    ao[0] = ao[1] = ao[2] = ao[3] = 3;
     const endFace = logAxis === 1 ? fi < 2 : fi >= 4;
     if (logAxis) layer = endFace ? faces[2] : faces[0];
     for (let k = 0; k < 4; k++) {
@@ -4216,7 +4303,7 @@ function fxEnd(a) {
 // ---- 07_entities.js
 // ---------- physics, dropped items, creatures, particles ----------
 const GRAV = 30;
-const _boxes = [];
+const _boxes = []; _boxes.pool = [];   // collision scratch: box arrays are reused (see pushBox)
 // move an axis-aligned body {x,y,z,hw,h} by (dx,dy,dz) against world boxes
 function collide(world, e, dx, dy, dz) {
   const hw = e.hw, h = e.h;
@@ -4271,10 +4358,13 @@ function inBlock(world, e, pred) {
 }
 // light multiplier for a world position (sky from height maps, torches from the light list)
 let CAM = { cx: 0, cy: 0, cz: 0 };
-function lightAt(world, x, y, z) {
-  const packed=cellLight(world,x,y,z);
-  const s=((packed>>4)/15)**2, bl=((packed&15)/15)**1.3;
-  return [Math.max(R.skyCol[0] * s, bl, R.amb), Math.max(R.skyCol[1] * s, bl * 0.83, R.amb), Math.max(R.skyCol[2] * s, bl * 0.62, R.amb)];
+// Returns a shared scratch array unless `out` is given: use the value right away (every caller hands it straight to a draw).
+const _light = [0, 0, 0], SKY_POW = Float32Array.from({ length: 16 }, (_, i) => (i / 15) ** 2), BLK_POW = Float32Array.from({ length: 16 }, (_, i) => (i / 15) ** 1.3);
+function lightAt(world, x, y, z, out = _light) {
+  const packed = cellLight(world, x, y, z);
+  const s = SKY_POW[packed >> 4], bl = BLK_POW[packed & 15];
+  out[0] = Math.max(R.skyCol[0] * s, bl, R.amb); out[1] = Math.max(R.skyCol[1] * s, bl * 0.83, R.amb); out[2] = Math.max(R.skyCol[2] * s, bl * 0.62, R.amb);
+  return out;
 }
 // can a creature at (x0,y0,z0) see the point (x1,y1,z1)? solid blocks block the view
 function lineOfSight(w, x0, y0, z0, x1, y1, z1) {
@@ -4386,30 +4476,32 @@ const MODELS = { player: () => heroParts() };   // the creature models are added
 const _partCache = {};
 function modelParts(key) { return _partCache[key] || (_partCache[key] = MODELS[key]()); }
 
+// The matrices are built in place in two scratch arrays (no garbage per part); entDraw uploads each one at once.
+const _mBase = new Float32Array(16), _mPart = new Float32Array(16);
 function drawModel(key, x, y, z, yaw, scale, anim, light, tint) {
   const parts = modelParts(key);
   const sq = anim.squash || 0, sxz = scale * PX * (1 + sq * 0.5), sy = scale * PX * (1 - sq);
-  let base = M4.mul(M4.trans(x - CAM.cx, y - CAM.cy, z - CAM.cz), M4.mul(M4.rotY(yaw), M4.scale(sxz, sy, sxz)));
-  if (anim.sit) base = M4.mul(base, M4.mul(M4.trans(0, 5, 6), M4.mul(M4.rotX(0.42), M4.trans(0, -8, -6))));   // sit back on the hind legs
+  const base = _mBase;
+  M4.pS(M4.pRY(M4.setT(base, x - CAM.cx, y - CAM.cy, z - CAM.cz), yaw), sxz, sy, sxz);
+  if (anim.sit) { M4.pT(base, 0, 5, 6); M4.pRX(base, 0.42); M4.pT(base, 0, -8, -6); }   // sit back on the hind legs
   const sw = Math.sin(anim.walk) * 0.8 * anim.amt;
   const drawPart = (pt) => {
-    let rot = null;
+    const m = _mPart;
+    m.set(base); M4.pT(m, pt.p[0], pt.p[1], pt.p[2]);
     switch (pt.a) {
-      case 'head': rot = M4.mul(M4.rotY(anim.headYaw || 0), M4.rotX(anim.headPitch || 0)); if (anim.baby) rot = M4.mul(rot, M4.scale(1.45, 1.45, 1.45)); break;
-      case 'legA': rot = M4.rotX(anim.sit ? -0.42 : sw); break;
-      case 'legB': rot = M4.rotX(anim.sit ? -0.42 : -sw); break;
-      case 'rearA': rot = M4.rotX(anim.sit ? 1.1 : sw); break;
-      case 'rearB': rot = M4.rotX(anim.sit ? 1.1 : -sw); break;
-      case 'armA': rot = M4.rotX(-sw * 0.8 + (anim.swing || 0) + (anim.reach || 0)); break;
-      case 'armB': rot = M4.rotX(sw * 0.8 + (anim.reach || 0)); break;
-      case 'wingL': rot = M4.rotZ(-(anim.flap || 0)); break;
-      case 'wingR': rot = M4.rotZ(anim.flap || 0); break;
-      case 'tail': rot = M4.mul(M4.rotX(-(0.6 + (anim.tailUp || 0))), M4.rotZ(anim.wag || 0)); break;
-      case 'skR0': case 'skL1': rot = M4.mul(M4.rotY(pt.spread + sw * 0.4), M4.rotZ(pt.tilt)); break;
-      case 'skR1': case 'skL0': rot = M4.mul(M4.rotY(pt.spread - sw * 0.4), M4.rotZ(pt.tilt)); break;
+      case 'head': M4.pRY(m, anim.headYaw || 0); M4.pRX(m, anim.headPitch || 0); if (anim.baby) M4.pS(m, 1.45, 1.45, 1.45); break;
+      case 'legA': M4.pRX(m, anim.sit ? -0.42 : sw); break;
+      case 'legB': M4.pRX(m, anim.sit ? -0.42 : -sw); break;
+      case 'rearA': M4.pRX(m, anim.sit ? 1.1 : sw); break;
+      case 'rearB': M4.pRX(m, anim.sit ? 1.1 : -sw); break;
+      case 'armA': M4.pRX(m, -sw * 0.8 + (anim.swing || 0) + (anim.reach || 0)); break;
+      case 'armB': M4.pRX(m, sw * 0.8 + (anim.reach || 0)); break;
+      case 'wingL': M4.pRZ(m, -(anim.flap || 0)); break;
+      case 'wingR': M4.pRZ(m, anim.flap || 0); break;
+      case 'tail': M4.pRX(m, -(0.6 + (anim.tailUp || 0))); M4.pRZ(m, anim.wag || 0); break;
+      case 'skR0': case 'skL1': M4.pRY(m, pt.spread + sw * 0.4); M4.pRZ(m, pt.tilt); break;
+      case 'skR1': case 'skL0': M4.pRY(m, pt.spread - sw * 0.4); M4.pRZ(m, pt.tilt); break;
     }
-    let m = M4.mul(base, M4.trans(pt.p[0], pt.p[1], pt.p[2]));
-    if (rot) m = M4.mul(m, rot);
     const mesh = pt.mesh || partMesh(pt.k, pt.b, pt.t);
     if (pt.fade && progEnt.u.u_fade) {   // see-through jelly: blended over what is already drawn
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -4663,11 +4755,19 @@ function armorParts(armor) {
 }
 
 // ---- the inventory portrait: draw the hero off screen with the game's own renderer, copy it to a 2D canvas ----
+// The pixels come back asynchronously (a pixel-pack buffer plus a fence), so the GPU is never made to stop and wait:
+// each tick shows the picture finished on the tick before and starts the next one.
 let HPV = null;
 function heroPortrait(cv, yaw, armor, t) {
   const W = cv.width, H = cv.height;
+  if (!W || !H) return;
+  if (HPV && (HPV.W !== W || HPV.H !== H)) {   // the canvas changed size: start over at the new size
+    if (HPV.sync) gl.deleteSync(HPV.sync);
+    gl.deleteFramebuffer(HPV.fbo); gl.deleteTexture(HPV.tex); gl.deleteRenderbuffer(HPV.rb); gl.deleteBuffer(HPV.pbo);
+    HPV = null;
+  }
   if (!HPV) {
-    const fbo = gl.createFramebuffer(), tex = gl.createTexture(), rb = gl.createRenderbuffer();
+    const fbo = gl.createFramebuffer(), tex = gl.createTexture(), rb = gl.createRenderbuffer(), pbo = gl.createBuffer();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -4675,8 +4775,19 @@ function heroPortrait(cv, yaw, armor, t) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
-    HPV = { fbo, buf: new Uint8Array(W * H * 4), tmp: document.createElement('canvas') };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, W * H * 4, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    HPV = { W, H, fbo, tex, rb, pbo, sync: null, img: new ImageData(W, H), tmp: document.createElement('canvas') };
     HPV.tmp.width = W; HPV.tmp.height = H;
+  }
+  if (HPV.sync) {   // the last picture: copy it out once the GPU has finished it, otherwise try again next tick
+    if (gl.getSyncParameter(HPV.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    gl.deleteSync(HPV.sync); HPV.sync = null;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, HPV.pbo);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, HPV.img.data);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    HPV.tmp.getContext('2d').putImageData(HPV.img, 0, 0);
+    const g2 = cv.getContext('2d'); g2.clearRect(0, 0, W, H); g2.save(); g2.scale(1, -1); g2.drawImage(HPV.tmp, 0, -H); g2.restore();
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, HPV.fbo);
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -4688,11 +4799,13 @@ function heroPortrait(cv, yaw, armor, t) {
   const idle = { walk: t * 1.6, amt: 0.05, headYaw: Math.sin(t * 0.7) * 0.06, headPitch: 0, extra: armorParts(armor) };
   drawModel('player', 0, -0.97, -4.85, Math.PI + yaw, 0.9, idle, [1.12, 1.1, 1.08], null);
   CAM = oldCam;
-  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, HPV.buf);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, HPV.pbo);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  HPV.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, cvs.width, cvs.height);
-  HPV.tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(HPV.buf.buffer), W, H), 0, 0);
-  const g2 = cv.getContext('2d'); g2.clearRect(0, 0, W, H); g2.save(); g2.scale(1, -1); g2.drawImage(HPV.tmp, 0, -H); g2.restore();
 }
 
 // ---- 07c_leaves.js
@@ -4736,14 +4849,16 @@ function updateLeafFall(world, dt, fwd) {
     if (l.age > 16 || Math.hypot(l.x - cx, l.z - cz) > 34 || Math.abs(l.y - cy) > 60 || BLOCKS[world.get(bx, by, bz)].solid || !world.loaded(bx, bz)) LEAVES.splice(i, 1);
   }
 }
+const LEAF_TINT = [0, 0, 0, 0.55];
 function drawLeafFall(world) {
   if (!LEAVES.length) return;
   if (!leafMesh) leafMesh = makeEntMesh(spriteVerts(TILE.leaf_fall));
+  const tint = LEAF_TINT;
   for (const l of LEAVES) {
-    const lt = lightAt(world, l.x, l.y, l.z);
-    const m = M4.mul(M4.trans(l.x - CAM.cx, l.y - CAM.cy, l.z - CAM.cz),
-      M4.mul(M4.rotY(l.age * l.sp + l.ph), M4.mul(M4.rotX(Math.sin(l.age * 4.2 + l.ph) * 1.1 + 0.9), M4.scale(l.size * 1.4, l.size * 1.4, l.size * 1.4))));
-    entDraw(leafMesh, m, lt, [l.c[0], l.c[1], l.c[2], 0.55]);
+    const lt = lightAt(world, l.x, l.y, l.z), s = l.size * 1.4;
+    const m = M4.pS(M4.pRX(M4.pRY(M4.setT(MS[2], l.x - CAM.cx, l.y - CAM.cy, l.z - CAM.cz), l.age * l.sp + l.ph), Math.sin(l.age * 4.2 + l.ph) * 1.1 + 0.9), s, s, s);
+    tint[0] = l.c[0]; tint[1] = l.c[1]; tint[2] = l.c[2];
+    entDraw(leafMesh, m, lt, tint);
   }
 }
 
@@ -5583,12 +5698,13 @@ class Arrow {
   }
   draw(g) {
     const l = lightAt(g.world, this.x, this.y, this.z);
-    const m = M4.mul(M4.trans(this.x - CAM.cx, this.y - CAM.cy, this.z - CAM.cz), M4.mul(M4.rotY(this.yaw), M4.mul(M4.rotX(this.pitch), M4.scale(PX, PX, PX))));
+    const m = M4.pS(M4.pRX(M4.pRY(M4.setT(MS[2], this.x - CAM.cx, this.y - CAM.cy, this.z - CAM.cz), this.yaw), this.pitch), PX, PX, PX);
     entDraw(arrowMesh(), m, l, null);
   }
 }
 
 // ---------- particles ----------
+const PART_CORNERS = new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, 1, 1, 1, 1, -1, 1, 0, 1]);   // per corner: a, b, u, v
 class Particles {
   constructor() { this.list = []; this.verts = new Float32Array(600 * 36); }
   add(x, y, z, layer, speed = 1, life = 0.6 + Math.random() * 0.5) {
@@ -5607,21 +5723,24 @@ class Particles {
       if (BLOCKS[world.get(Math.floor(nx), Math.floor(ny), Math.floor(nz))].solid) { p.vy = 0; p.vx *= 0.5; p.vz *= 0.5; }
       else { p.x = nx; p.y = ny; p.z = nz; }
     }
-    this.list = this.list.filter(p => p.life > 0);
+    compact(this.list, p => p.life <= 0);
   }
+  // the quads are written straight into one float buffer (no arrays made per particle)
   draw(world, yaw, pitch) {
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);
     const ux = Math.sin(yaw) * Math.sin(pitch), uy = Math.cos(pitch), uz = Math.cos(yaw) * Math.sin(pitch);
-    let n = 0; const v = this.verts;
+    let o = 0; const v = this.verts, C = PART_CORNERS;
     for (const p of this.list) {
-      const l = lightAt(world, p.x, p.y, p.z), s = p.s, e = p.e || 0.25;
+      const l = lightAt(world, p.x, p.y, p.z), s = p.s, e = p.e || 0.25, l0 = l[0], l1 = l[1], l2 = l[2];
       const cx = p.x - CAM.cx, cy = p.y - CAM.cy, cz = p.z - CAM.cz;
-      const C = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]];
-      for (const [a, b, uu, vv] of C) {
-        v.set([cx + (rx * a - ux * b * -1) * s, cy + uy * b * s, cz + (rz * a + uz * b) * s, p.u + uu * e, p.v + vv * e, p.layer, l[0], l[1], l[2]], n * 9); n++;
+      for (let k = 0; k < 16; k += 4) {
+        const a = C[k], b = C[k + 1];
+        v[o] = cx + (rx * a + ux * b) * s; v[o + 1] = cy + uy * b * s; v[o + 2] = cz + (rz * a + uz * b) * s;
+        v[o + 3] = p.u + C[k + 2] * e; v[o + 4] = p.v + C[k + 3] * e; v[o + 5] = p.layer;
+        v[o + 6] = l0; v[o + 7] = l1; v[o + 8] = l2; o += 9;
       }
     }
-    drawParticles(v, n / 4);
+    drawParticles(v, o / 36);
   }
 }
 
@@ -6551,12 +6670,16 @@ class UI {
     if (c === 'cut') return this.cutSlot;
     return this.g.world.chests.get(this.chestKey);
   }
+  el(id) { const c = this._els || (this._els = {}); return c[id] || (c[id] = document.getElementById(id)); }   // HUD nodes looked up once
   rerender() { this.screen === 'chest' ? this.renderChest() : this.screen === 'furnace' ? this.renderFurnace() : this.screen === 'ench' ? this.renderEnch() : this.screen === 'cut' ? this.renderCut() : this.renderInv(); }
   // ---- HUD ----
   bar(id, val, kind, show) {
-    const el = $('#' + id);
-    if (id === 'armorbar' || id === 'airbar') el.style.display = show ? 'flex' : 'none';   // these rows only take room while they are shown
-    else el.style.visibility = show ? 'visible' : 'hidden';
+    const el = this.el(id);
+    if (this.sig[id + '?'] !== show) {
+      this.sig[id + '?'] = show;
+      if (id === 'armorbar' || id === 'airbar') el.style.display = show ? 'flex' : 'none';   // these rows only take room while they are shown
+      else el.style.visibility = show ? 'visible' : 'hidden';
+    }
     if (!show) return;
     const key = id + ':' + val;
     if (this.sig[id] === key) return;
@@ -6564,16 +6687,25 @@ class UI {
     const imgs = el.children;
     for (let i = 0; i < 10; i++) { const v = val - i * 2; imgs[i].src = this.sym[kind][v >= 2 ? 2 : v === 1 ? 1 : 0]; }
   }
+  // a cheap number that changes whenever the hotbar would look different (no strings built every frame)
+  hotSig(p) {
+    let h = p.sel + 1;
+    for (let i = 0; i < 9; i++) {
+      const s = p.inv[i];
+      h = Math.imul(h, 31) + (s ? s.id * 4099 + s.n * 131 + (s.dur || 0) * 7 + (s.ench ? s.ench.length + 1 : 0) : 17) | 0;
+    }
+    return h;
+  }
   update(dt) {
     const g = this.g, p = g.player;
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) $('#toast').style.opacity = 0; }
-    if (this.screen === 'inv' && g.world) this.heroTick(dt);
+    if (this.screen === 'inv' && g.world) { if (this.invDirty) this.renderInv(); this.heroTick(dt); }
     if (this.screen === 'furnace') {
       const f = g.world.furnaces.get(this.furnaceKey);
       if (f) { const sig = f.s.map(x => x ? x.id + ':' + x.n : '-').join(','); if (sig !== this.furnSig) this.renderFurnace(); else this.furnBars(f); }
     }
     if (!g.world || g.titleMode) return;
-    const hsig = p.inv.slice(0, 9).map(s => s ? s.id + ':' + s.n + ':' + (s.dur || 0) + (s.ench ? ':e' + s.ench.length : '') : '-').join(',') + '|' + p.sel;
+    const hsig = this.hotSig(p);
     if (hsig !== this.sig.hot || this.hotbarDirty) {
       if (this.sig.sel !== p.sel || (this.sig.hid !== (p.held() && p.held().id))) {
         const h = p.held(); $('#heldname').textContent = h ? fullName(h) : ''; $('#heldname').style.opacity = 1; this.nameT = 2;
@@ -6592,9 +6724,13 @@ class UI {
       $('#xplvl').textContent = L > 0 ? L : '';
       if (this.screen === 'ench') this.renderEnch();
     }
-    $('#hearts').classList.toggle('low', surv && p.health <= 6);
-    $('#hearts').classList.toggle('regen', surv && p.health < 20 && p.hunger >= 18);
-    $('#food').classList.toggle('low', surv && p.hunger <= 6);
+    const hs = (surv && p.health <= 6 ? 1 : 0) | (surv && p.health < 20 && p.hunger >= 18 ? 2 : 0) | (surv && p.hunger <= 6 ? 4 : 0);
+    if (this.sig.hs !== hs) {
+      this.sig.hs = hs;
+      this.el('hearts').classList.toggle('low', !!(hs & 1));
+      this.el('hearts').classList.toggle('regen', !!(hs & 2));
+      this.el('food').classList.toggle('low', !!(hs & 4));
+    }
     this.bar('hearts', Math.ceil(p.health), 'heart', surv);
     this.bar('food', Math.ceil(p.hunger), 'food', surv);
     this.bar('armorbar', p.armorPts(), 'armor', surv && p.armorPts() > 0);
@@ -6609,11 +6745,13 @@ class UI {
       $('#t-up').classList.toggle('hidden', !p.flying); $('#t-down').classList.toggle('hidden', !p.flying);
       $('#t-sneak').classList.toggle('hidden', p.flying); $('#t-sprint').classList.toggle('hidden', p.flying);
     }
-    if (g.settings.coords) {
+    this.infoT = (this.infoT || 0) - dt;
+    if (g.settings.coords && this.infoT <= 0) {
+      this.infoT = 0.25;
       const ci = g.world.colInfo(Math.floor(p.x), Math.floor(p.z));
       const day = Math.floor(g.totalTime / 24000) + 1, hr = Math.floor(((g.time / 1000) + 6) % 24), mn = Math.floor((g.time % 1000) / 1000 * 60);
-      $('#info').textContent = `${g.fps} fps\nX ${Math.floor(p.x)}  Y ${Math.floor(p.y)}  Z ${Math.floor(p.z)}\n${BIOME_NAMES[ci.b]}\nDay ${day}, ${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
-    } else if (this.sig.info !== 0) { $('#info').textContent = ''; this.sig.info = 0; }
+      $('#info').textContent = `${g.fps} fps · slowest ${Math.round(Math.max(PERF.worst, PERF.worstLast))} ms\nX ${Math.floor(p.x)}  Y ${Math.floor(p.y)}  Z ${Math.floor(p.z)}\n${BIOME_NAMES[ci.b]}\nDay ${day}, ${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
+    } else if (!g.settings.coords && this.sig.info !== 0) { $('#info').textContent = ''; this.sig.info = 0; }
     if (g.settings.coords) this.sig.info = 1;
   }
 }
@@ -6690,6 +6828,7 @@ Object.assign(UI.prototype, {
   },
   renderInv() {
     const g = this.g, p = g.player;
+    this.invDirty = false;
     $('#invgrid').innerHTML = p.inv.slice(9).map((s, i) => slotHTML(s, `data-c="inv" data-i="${i + 9}"`)).join('');
     $('#invhot').innerHTML = p.inv.slice(0, 9).map((s, i) => slotHTML(s, `data-c="inv" data-i="${i}"`, i === p.sel ? 'sel' : '')).join('');
     $('#armorslots').innerHTML = p.armor.map((s, i) => s ? slotHTML(s, `data-c="armor" data-i="${i}"`) : `<div class="slot ghost" data-c="armor" data-i="${i}"><i style="${iconStyle(300 + i)}"></i></div>`).join('');
@@ -6718,25 +6857,36 @@ Object.assign(UI.prototype, {
     const list = CREATIVE.filter(id => (tab === 0 || catOf(id) === tab) && (!q || nameOf(id).toLowerCase().includes(q)));
     $('#palette').innerHTML = list.length ? list.map(id => `<div class="slot" data-id="${id}" title="${nameOf(id)}"><i style="${iconStyle(id)}"></i></div>`).join('') : '<div class="sect">Nothing matches</div>';
   },
+  // The recipe book is only rebuilt when something it shows changed (tab, grid size, or how many of each thing you carry);
+  // moving stacks around the backpack leaves it alone. The fixed parts of each row are built once.
   renderCraft() {
     const g = this.g, p = g.player, tab = this.tab, size = this.gridSize;
-    const rows = [];
+    const have = new Map();
+    for (const s of p.inv) if (s) have.set(s.id, (have.get(s.id) || 0) + s.n);
+    const sig = tab + '|' + size + '|' + [...have].sort((a, b) => a[0] - b[0]).join(';');
+    if (sig === this.craftSig && $('#craftlist').childElementCount) return;
+    this.craftSig = sig;
+    const count = ing => typeof ing === 'string' ? GROUPS[ing.slice(2)].reduce((s, id) => s + (have.get(id) || 0), 0) : (have.get(ing) || 0);
+    if (!this.recParts) this.recParts = RECIPES.map(r => ({
+      head: `<span class="ic"><i style="${iconStyle(r.o)}"></i></span><span class="nm">${def(r.o).name}${r.n > 1 ? ' ×' + r.n : ''}<small>${r.big ? 'Workbench (3×3)' : 'Backpack (2×2)'}`,
+      ings: r.i.map(([ing, n]) => {
+        const id = typeof ing === 'string' ? GROUPS[ing.slice(2)][0] : ing;
+        return [`" title="${typeof ing === 'string' ? 'Any ' + ing.slice(2) : nameOf(id)}"><i style="${iconStyle(id)}"></i><b>${n}</b></span>`, ing, n];
+      }),
+    }));
+    const ok = [], no = [];
     RECIPES.forEach((r, ri) => {
-      const od = def(r.o);
       if (tab === 'blocks' && !(r.o < 256)) return;
       if (tab === 'tools' && !(r.o >= 256 && (ITEMS[r.o].tool || ITEMS[r.o].armor))) return;
       if (tab === 'food' && !(r.o >= 256 && ITEMS[r.o].food)) return;
-      const can = r.i.every(([ing, n]) => p.count(ing) >= n) && (!r.big || size === 3);
+      const can = r.i.every(([ing, n]) => count(ing) >= n) && (!r.big || size === 3);
       if (tab === 'can' && !can) return;
-      const ings = r.i.map(([ing, n]) => {
-        const id = typeof ing === 'string' ? GROUPS[ing.slice(2)][0] : ing;
-        const have = p.count(ing) >= n;
-        return `<span class="ing ${have ? '' : 'miss'}" title="${typeof ing === 'string' ? 'Any ' + ing.slice(2) : nameOf(id)}"><i style="${iconStyle(id)}"></i><b>${n}</b></span>`;
-      }).join('');
-      rows.push({ can, html: `<div class="rec ${can ? 'ok' : 'no'}" data-r="${ri}"><span class="ic"><i style="${iconStyle(r.o)}"></i></span><span class="nm">${od.name}${r.n > 1 ? ' ×' + r.n : ''}<small>${r.big ? 'Workbench (3×3)' : 'Backpack (2×2)'}${r.big && size < 3 ? ' (not here)' : ''}</small></span><span class="ings">${ings}</span></div>` });
+      const P = this.recParts[ri];
+      const ings = P.ings.map(([tail, ing, n]) => `<span class="ing ${count(ing) >= n ? '' : 'miss'}${tail}`).join('');
+      (can ? ok : no).push(`<div class="rec ${can ? 'ok' : 'no'}" data-r="${ri}">${P.head}${r.big && size < 3 ? ' (not here)' : ''}</small></span><span class="ings">${ings}</span></div>`);
     });
-    rows.sort((a, b) => b.can - a.can);
-    $('#craftlist').innerHTML = rows.length ? rows.map(r => r.html).join('') + '<div class="sect">Recipe book: tap one to lay its ingredients on the grid, then tap the result to take it. Hold the result to make as many as you can.</div>' : '<div class="empty">Nothing here yet.</div>';
+    const n = ok.length + no.length;
+    $('#craftlist').innerHTML = n ? ok.join('') + no.join('') + '<div class="sect">Recipe book: tap one to lay its ingredients on the grid, then tap the result to take it. Hold the result to make as many as you can.</div>' : '<div class="empty">Nothing here yet.</div>';
   },
   clearGrid() {
     const p = this.g.player;
@@ -7079,7 +7229,8 @@ class Game {
   playing() { return !!this.world && !this.titleMode && !this.ui.screen && this.player.alive && !this.loading && !this.sleeping; }
   toast(m) { this.ui.toast(m); }
   particle(x, y, z, layer, sp) { this.parts.add(x, y, z, layer, sp); }
-  give(id, n, dur, ench) { const l = this.player.give(id, n, dur, ench); this.ui.hotbarDirty = true; if (this.ui.screen === 'inv') this.ui.renderInv(); return l; }
+  // picking things up while the inventory is open redraws it once in the next UI update, not once per item
+  give(id, n, dur, ench) { const l = this.player.give(id, n, dur, ench); this.ui.hotbarDirty = true; if (this.ui.screen === 'inv') this.ui.invDirty = true; return l; }
   applySettings() {
     const s = this.settings;
     saveSettings(s);
@@ -7310,22 +7461,23 @@ class Game {
   }
 
   // ---- main loop ----
+  // The next frame is asked for first, and one bad frame is reported instead of stopping the game for good.
   frame(ts) {
-    const dt = Math.min(0.05, (ts - (this.last || ts)) / 1000); this.last = ts;
-    if (!this.world) {
-      this.ui.update(dt);
-      requestAnimationFrame(t => this.frame(t));
-      return;
-    }
+    if (!this._raf) this._raf = t => this.frame(t);
+    requestAnimationFrame(this._raf);
+    const t0 = performance.now();
+    try { this.step(ts); }
+    catch (e) { reportError('frame', e); }
+    const P = PERF, ms = performance.now() - t0;
+    P.frame = ms; if (ms > P.worst) P.worst = ms;
+    if (t0 - P.since > 5000) { P.worstLast = P.worst; P.worst = 0; P.since = t0; }
+  }
+  step(ts) {
+    const dt = clamp((ts - (this.last || ts)) / 1000, 0, 0.05); this.last = ts;
+    if (!this.world) { this.ui.update(dt); return; }
     this.fpsAcc = (this.fpsAcc || 0) + dt; this.fpsN = (this.fpsN || 0) + 1;
-    if (this.fpsAcc > 0.5) {
-      this.fps = Math.round(this.fpsN / this.fpsAcc); this.fpsAcc = 0; this.fpsN = 0;
-      this.slowT = (this.fps < 22 && !document.hidden && !this.loading) ? (this.slowT || 0) + 0.5 : 0;
-      if (this.slowT >= 5 && this.fxAuto !== false && this.fxLevel() > 0) {
-        this.settings.fx = this.fxLevel() - 1; saveSettings(this.settings); this.slowT = 0;
-        this.toast(this.settings.fx ? 'Shaders eased to Soft for smoother play' : 'Shaders switched off for smoother play');
-      }
-    }
+    if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsN / this.fpsAcc); this.fpsAcc = 0; this.fpsN = 0; }
+    const P = PERF; let tq = performance.now();
     if (this.world) {
       const p = this.player;
       if (this.titleMode) this.titleStep(dt);
@@ -7342,6 +7494,7 @@ class Game {
           p.y = y; p.peakY = y;
         }
       } else this.stream(this.fps < 36 ? 4.5 : 7);   // slow frames get a smaller slice for world building
+      P.stream = performance.now() - tq; tq = performance.now();
       if (!this.loading) {
         if (this.playing()) this.handleInput(dt);
         else this.target = null;
@@ -7353,16 +7506,12 @@ class Game {
           if (p.alive) p.stats(this, dt);
           this.tickAcc += dt;
           while (this.tickAcc > 0.05) { this.tickAcc -= 0.05; this.world.step(p.x, p.z, true); }
-          for (const m of this.mobs) m.update(dt, this);
-          this.mobs = this.mobs.filter(m => !m.dead);
-          for (const a of this.arrows) a.update(dt, this);
-          this.arrows = this.arrows.filter(a => !a.dead);
+          tickAll(this.mobs, dt, this);
+          tickAll(this.arrows, dt, this);
           if (this.arrows.length > 120) this.arrows.splice(0, this.arrows.length - 120);
-          for (const it of this.items) it.update(dt, this);
-          this.items = this.items.filter(i => !i.dead);
+          tickAll(this.items, dt, this);
           if (this.xpPickT > 0) this.xpPickT -= dt;
-          for (const o of this.orbs) o.update(dt, this);
-          this.orbs = this.orbs.filter(o => !o.dead);
+          tickAll(this.orbs, dt, this);
           if (this.items.length > 300) this.items.splice(0, this.items.length - 300);
           this.enchGlyphs(dt);
           this.parts.update(dt, this.world);
@@ -7378,17 +7527,33 @@ class Game {
         }
         musicTick(dt, this.daylight < 0.3);
       }
+      P.update = performance.now() - tq; tq = performance.now();
       if (!this.loading) this.render();
+      P.render = performance.now() - tq; tq = performance.now();
     }
     this.ui.update(dt);
-    requestAnimationFrame(t => this.frame(t));
+    P.ui = performance.now() - tq;
   }
 }
 
+const isDead = e => e.dead;
+// update every creature/item/orb/arrow, then drop the dead ones in place; one that throws is reported and removed,
+// so a single broken entity can never stop the whole game
+function tickAll(list, dt, g) {
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    try { e.update(dt, g); } catch (err) { reportError('entity', err); if (e && typeof e === 'object') e.dead = true; else list[i] = { dead: true }; }
+  }
+  compact(list, isDead);
+}
+// frame timings in milliseconds (read them with window.__perf; worstLast = slowest frame of the last 5 s)
+const PERF = { frame: 0, stream: 0, update: 0, render: 0, ui: 0, worst: 0, worstLast: 0, since: 0, meshes: 0, bakes: 0 };
+window.__perf = PERF;
 const TITLE_SEED = 1005713;
 
 // ---- 13b_render.js
 // ---------- game: sky/lighting environment, world rendering, first-person hand ----------
+const WHITE3 = [1, 1, 1], ORB_TINT = [1, 0.5, 0.06, 1];
 Object.assign(Game.prototype, {
   env() {
     const a = this.time / 24000 * Math.PI * 2, sy = Math.sin(a);
@@ -7473,9 +7638,8 @@ Object.assign(Game.prototype, {
       if (Math.hypot(it.x - cx, it.z - cz) > 80 || !inView(it.x, it.y, it.z, 0.6, 1.0)) continue;
       const mesh = itemMesh(it.id), l = lightAt(this.world, it.x, it.y + 0.2, it.z);
       const bob = Math.sin(it.age * 2.5 + it.rot) * 0.06 + 0.1, sc = mesh.cube ? 0.25 : 0.4;
-      const m = M4.mul(M4.trans(it.x - cx, it.y - cy + bob, it.z - cz), M4.mul(M4.rotY(it.rot), M4.scale(sc, sc, sc)));
-      entDraw(mesh, m, l);
-      if (it.n > 1 && mesh.cube) entDraw(mesh, M4.mul(M4.trans(it.x - cx + 0.08, it.y - cy + bob + 0.06, it.z - cz + 0.05), M4.mul(M4.rotY(it.rot + 0.4), M4.scale(sc, sc, sc))), l);
+      entDraw(mesh, M4.pS(M4.pRY(M4.setT(MS[0], it.x - cx, it.y - cy + bob, it.z - cz), it.rot), sc, sc, sc), l);
+      if (it.n > 1 && mesh.cube) entDraw(mesh, M4.pS(M4.pRY(M4.setT(MS[0], it.x - cx + 0.08, it.y - cy + bob + 0.06, it.z - cz + 0.05), it.rot + 0.4), sc, sc, sc), l);
     }
     // experience orbs: small glowing beads, slowly turning and pulsing between amber and pale gold
     if (this.orbs.length) {
@@ -7484,8 +7648,9 @@ Object.assign(Game.prototype, {
         if (Math.hypot(o.x - cx, o.z - cz) > 64 || !inView(o.x, o.y, o.z, 0.4, 0.6)) continue;
         const pulse = 0.5 + 0.5 * Math.sin(o.age * 5 + o.ph), sc = 0.11 + Math.min(0.13, Math.log2(o.value + 1) * 0.025);
         const bob = Math.sin(o.age * 3 + o.ph) * 0.05 + 0.12;
-        const m = M4.mul(M4.trans(o.x - cx, o.y - cy + bob, o.z - cz), M4.mul(M4.rotY(o.age * 2 + o.ph), M4.mul(M4.rotX(0.6), M4.scale(sc, sc, sc))));
-        entDraw(om, m, [1, 1, 1], [1.0 + 0.12 * pulse, 0.5 + 0.2 * pulse, 0.06 + 0.06 * pulse, 1]);
+        const m = M4.pS(M4.pRX(M4.pRY(M4.setT(MS[0], o.x - cx, o.y - cy + bob, o.z - cz), o.age * 2 + o.ph), 0.6), sc, sc, sc);
+        const T = ORB_TINT; T[0] = 1.0 + 0.12 * pulse; T[1] = 0.5 + 0.2 * pulse; T[2] = 0.06 + 0.06 * pulse;
+        entDraw(om, m, WHITE3, T);
       }
     }
     // the fishing line and bobber
@@ -7495,10 +7660,10 @@ Object.assign(Game.prototype, {
       const bx = r.x, by = r.y + dip, bz = r.z;
       const hx0 = p.x - Math.sin(p.yaw) * 0.6, hz0 = p.z - Math.cos(p.yaw) * 0.6, hy0 = p.eye - 0.35;
       const ddx = bx - hx0, ddy = by - hy0, ddz = bz - hz0, len = Math.hypot(ddx, ddy, ddz);
-      const lm = M4.mul(M4.trans((bx + hx0) / 2 - cx, (by + hy0) / 2 - cy, (bz + hz0) / 2 - cz), M4.mul(M4.rotY(Math.atan2(ddx, ddz)), M4.mul(M4.rotX(-Math.asin(ddy / len)), M4.scale(0.012, 0.012, len))));
-      entDraw(om, lm, [1, 1, 1], [0.92, 0.92, 0.88, 1]);
-      entDraw(om, M4.mul(M4.trans(bx - cx, by - cy + 0.03, bz - cz), M4.scale(0.13, 0.13, 0.13)), [1, 1, 1], [0.95, 0.15, 0.12, 1]);
-      entDraw(om, M4.mul(M4.trans(bx - cx, by - cy - 0.05, bz - cz), M4.scale(0.13, 0.09, 0.13)), [1, 1, 1], [0.97, 0.97, 0.95, 1]);
+      const lm = M4.pS(M4.pRX(M4.pRY(M4.setT(MS[0], (bx + hx0) / 2 - cx, (by + hy0) / 2 - cy, (bz + hz0) / 2 - cz), Math.atan2(ddx, ddz)), -Math.asin(ddy / len)), 0.012, 0.012, len);
+      entDraw(om, lm, WHITE3, [0.92, 0.92, 0.88, 1]);
+      entDraw(om, M4.pS(M4.setT(MS[0], bx - cx, by - cy + 0.03, bz - cz), 0.13, 0.13, 0.13), WHITE3, [0.95, 0.15, 0.12, 1]);
+      entDraw(om, M4.pS(M4.setT(MS[0], bx - cx, by - cy - 0.05, bz - cz), 0.13, 0.09, 0.13), WHITE3, [0.97, 0.97, 0.95, 1]);
     }
     if (this.camMode && !this.titleMode && p.alive) {
       const l = lightAt(this.world, p.x, p.y + 1, p.z);
@@ -7506,9 +7671,10 @@ Object.assign(Game.prototype, {
       const h = p.held();
       if (h) {
         const mesh = itemMesh(h.id), sc = mesh.cube ? 0.22 : 0.4;
-        const base = M4.mul(M4.trans(p.x - cx, p.y - cy, p.z - cz), M4.mul(M4.rotY(p.yaw), M4.scale(0.9 * PX, 0.9 * PX, 0.9 * PX)));
-        let m = M4.mul(base, M4.mul(M4.trans(-6, 22, 0), M4.rotX(-Math.sin(p.walk * Math.PI) * 0.8 * p.amt * -0.8 - Math.sin(p.swing * Math.PI) * 1.2)));
-        m = M4.mul(m, M4.mul(M4.trans(0, -11, -2), M4.mul(M4.rotX(-1.2), M4.scale(sc * 16 / 0.9, sc * 16 / 0.9, sc * 16 / 0.9))));
+        const m = M4.pS(M4.pRY(M4.setT(MS[0], p.x - cx, p.y - cy, p.z - cz), p.yaw), 0.9 * PX, 0.9 * PX, 0.9 * PX);
+        M4.pRX(M4.pT(m, -6, 22, 0), -Math.sin(p.walk * Math.PI) * 0.8 * p.amt * -0.8 - Math.sin(p.swing * Math.PI) * 1.2);
+        const k = sc * 16 / 0.9;
+        M4.pS(M4.pRX(M4.pT(m, 0, -11, -2), -1.2), k, k, k);
         entDraw(mesh, m, l);
       }
     }
@@ -7519,8 +7685,8 @@ Object.assign(Game.prototype, {
       gl.uniform1f(progEnt.u.u_layer, TILE['crack' + st]);
       const b = selBox(p.mine.id, this.world.getM(p.mine.x, p.mine.y, p.mine.z), this.world, p.mine.x, p.mine.y, p.mine.z);
       const mesh = partMesh('crackbox', [-0.003, -0.003, -0.003, 1.003, 1.003, 1.003], [0, 0, 0, 0, 0, 0]);
-      const m = M4.mul(M4.trans(p.mine.x + b[0] - cx, p.mine.y + b[1] - cy, p.mine.z + b[2] - cz), M4.scale(b[3] - b[0], b[4] - b[1], b[5] - b[2]));
-      entDraw(mesh, m, [1, 1, 1]);
+      const m = M4.pS(M4.setT(MS[0], p.mine.x + b[0] - cx, p.mine.y + b[1] - cy, p.mine.z + b[2] - cz), b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+      entDraw(mesh, m, WHITE3);
       gl.uniform1f(progEnt.u.u_layer, -1); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND);
     }
     this.parts.draw(this.world, yaw, pitch);
@@ -7550,18 +7716,18 @@ Object.assign(Game.prototype, {
     const t = p.swing > 0 ? 1 - p.swing : 0, sq = Math.sqrt(t);
     const f1 = Math.sin(sq * Math.PI), f2 = Math.sin(sq * 2 * Math.PI), f3 = Math.sin(t * Math.PI), f4 = Math.sin(t * t * Math.PI);
     const bx = Math.sin(p.walk * Math.PI) * 0.03 * p.amt, by = Math.abs(Math.cos(p.walk * Math.PI)) * 0.03 * p.amt;
-    const lunge = M4.trans(-0.11 * f1, 0.02 * f1 + 0.03 * f2, -0.1 * f3);
-    let m = M4.mul(M4.trans(0.62 + bx, -0.62 + by, -1.0), M4.mul(M4.trans(-0.1 * f1, -0.02 * f1, 0.22 * f1), M4.mul(M4.rotY(-f4 * 0.5), M4.mul(M4.rotZ(-f1 * 0.35), M4.rotX(-f1 * 1.2)))));
     if (!h) {
       // the bare arm: shoulder off screen at the lower right, forearm reaching into the view, hand at the far end
       const arm = modelParts('player')[3];   // right arm (armB)
-      let a = M4.mul(M4.trans(0.56 + bx, -0.55 + by, -0.12), lunge);
-      a = M4.mul(a, M4.mul(M4.rotY(0.32 + f1 * 0.12), M4.mul(M4.rotZ(-f1 * 0.1), M4.mul(M4.rotX(1.72 + f1 * 0.14 - f4 * 0.1), M4.scale(PX * 1.3, PX * 1.3, PX * 1.3)))));
+      const a = M4.pT(M4.setT(MS[1], 0.56 + bx, -0.55 + by, -0.12), -0.11 * f1, 0.02 * f1 + 0.03 * f2, -0.1 * f3);   // + the lunge
+      M4.pS(M4.pRX(M4.pRZ(M4.pRY(a, 0.32 + f1 * 0.12), -f1 * 0.1), 1.72 + f1 * 0.14 - f4 * 0.1), PX * 1.3, PX * 1.3, PX * 1.3);
       entDraw(arm.mesh || partMesh(arm.k, arm.b, arm.t), a, l);
     } else {
       const mesh = itemMesh(h.id);
-      if (mesh.cube) m = M4.mul(m, M4.mul(M4.trans(-0.05, 0.05, 0.05), M4.mul(M4.rotY(0.75), M4.scale(0.42, 0.42, 0.42))));
-      else m = M4.mul(m, M4.mul(M4.trans(0, -0.05, 0.1), M4.mul(M4.rotY(-0.5), M4.mul(M4.rotZ(0.1), M4.scale(0.75, 0.75, 0.75)))));
+      const m = M4.pT(M4.setT(MS[1], 0.62 + bx, -0.62 + by, -1.0), -0.1 * f1, -0.02 * f1, 0.22 * f1);
+      M4.pRX(M4.pRZ(M4.pRY(m, -f4 * 0.5), -f1 * 0.35), -f1 * 1.2);
+      if (mesh.cube) M4.pS(M4.pRY(M4.pT(m, -0.05, 0.05, 0.05), 0.75), 0.42, 0.42, 0.42);
+      else M4.pS(M4.pRZ(M4.pRY(M4.pT(m, 0, -0.05, 0.1), -0.5), 0.1), 0.75, 0.75, 0.75);
       // enchanted: a slow violet-to-gold breathing glow over the item
       const k = performance.now() / 1000;
       entDraw(mesh, m, l, h.ench && h.ench.length ? [0.8 + 0.5 * Math.sin(k * 1.3), 0.6, 1.2 - 0.4 * Math.sin(k * 1.3), 0.16 + 0.08 * Math.sin(k * 2.1)] : null);
@@ -7587,7 +7753,13 @@ Object.assign(Game.prototype, {
     for (const [dx, dz, d2] of this.offsets) {
       if (d2 > 8 || performance.now()-t0 > budget) break;
       const c = w.chunk(pcx + dx, pcz + dz);
-      if (c && c.dirty && c.mesh && ready(c.cx, c.cz)) { uploadChunk(c, meshChunk(w, c)); c.dirty = false; }
+      if (c && c.dirty && c.mesh && ready(c.cx, c.cz)) { uploadChunk(c, meshChunk(w, c)); c.dirty = false; PERF.meshes++; }
+    }
+    // chunks next to an edit: re-light, and mark for a rebuild only if their light really changed
+    if (w.stale && w.stale.size) for (const c of w.stale) {
+      if (performance.now() - t0 > budget) break;
+      w.stale.delete(c);
+      if (w.chunks.get(c.key) === c) { relightStale(w, c); PERF.bakes++; }
     }
     let worked = 0;
     // everything around you is built and nothing has changed since: skip the long scans (they cost a few thousand look-ups a frame)
@@ -7606,7 +7778,7 @@ Object.assign(Game.prototype, {
       if (c && !c.dirty) continue;
       pending++;
       if (performance.now() - t0 > budget) continue;
-      if (c && ready(cx, cz)) { uploadChunk(c, meshChunk(w, c)); c.dirty = false; pending--; worked++; }
+      if (c && ready(cx, cz)) { uploadChunk(c, meshChunk(w, c)); c.dirty = false; pending--; worked++; PERF.meshes++; }
     }
     this.streamIdle = worked === 0 && performance.now() - t0 <= budget ? pcx + ',' + pcz + ',' + R + ',' + w.chunks.size + ',' + DIRTY_N : null;
     this.unloadT -= 1;
@@ -7782,7 +7954,7 @@ Object.assign(Game.prototype, {
     buildTiles(); buildBuildTiles(); buildFarmTiles();
     initMeshTables();
     ICON_GRID = buildIcons();
-    document.documentElement.style.setProperty('--icons', `url(${iconSheetURL})`);
+    document.documentElement.style.setProperty('--icons', `url("${iconSheetURL}")`);
     glInit($('#gl'));
   } catch (e) {
     const el = $('#err'); el.style.display = 'block'; el.textContent = 'Could not start: ' + e.message;
@@ -7797,7 +7969,7 @@ Object.assign(Game.prototype, {
   window.addEventListener('pagehide', () => game.save());
   document.addEventListener('pointerdown', audioUnlock, { once: false, passive: true });
   game.startTitle();
-  requestAnimationFrame(t => game.frame(t));
+  game.frame(performance.now());
 })();
 
 })();
