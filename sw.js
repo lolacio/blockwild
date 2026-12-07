@@ -1,4 +1,4 @@
-const CACHE = 'blockwild-feb3d912ff';
+const CACHE = 'blockwild-1fa8a4d2fd';
 const FILES = ["./","./index.html","./manifest.webmanifest","./icon-180.png","./icon-512.png"];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE)
   .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
