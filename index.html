@@ -11287,6 +11287,7 @@ function saveSettings(s) { try { localStorage.setItem('bw.settings', JSON.string
 
 // ---- 13_main.js
 // ---------- game: loop, streaming, rendering, rules ----------
+const DAY_RATE = 12000 / 900, NIGHT_RATE = 12000 / 450;   // clock units per real second
 class Game {
   constructor() {
     this.settings = loadSettings();
@@ -11597,7 +11598,8 @@ class Game {
           this.enchGlyphs(dt);
           this.parts.update(dt, this.world);
           this.weather.update(dt, this);
-          this.time += dt * 20; this.totalTime += dt * 20;
+          // the day lasts 15 real minutes and the night 7.5 (the clock still runs 0-24000: day is 0-12000, night 12000-24000)
+          const clk = dt * (this.time < 12000 ? DAY_RATE : NIGHT_RATE); this.time += clk; this.totalTime += clk;
           if (this.time >= 24000) this.time -= 24000;
           this.spawnT -= dt; if (this.spawnT <= 0) { this.spawnT = 1; this.spawnMobs(); }
           this.mapTick(dt); this.dungeonTick(dt);
