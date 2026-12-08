@@ -4752,7 +4752,7 @@ Object.assign(World.prototype, {
 // The world is cut into DCELL x DCELL cells and each cell may hold one dungeon. Whether it does is decided once (from the
 // seed, plus "nothing built or dug there yet" in old worlds) and saved with the world (`dsaved`), so a dungeon never
 // appears or vanishes later. Every chunk that overlaps a dungeon stamps its own slice of it in generate(), like trees.
-const DCELL = 448, DMARGIN = 3;
+const DCELL = 448, DMARGIN = 3, DMINDIST = 250;   // no two dungeons closer than DMINDIST blocks (centre to centre)
 const drot = (lx, lz, r) => r === 0 ? [lx, lz] : r === 1 ? [lz, -lx] : r === 2 ? [-lx, -lz] : [-lz, lx];
 const ddir = (vx, vz) => vx > 0 ? 0 : vx < 0 ? 1 : vz > 0 ? 2 : 3;   // a DIRS4 index
 const DSCR = [];
@@ -4771,18 +4771,45 @@ Object.assign(World.prototype, {
     if (d !== undefined) return d;
     const sk = gx + ',' + gz;
     let spot = this.dsaved[sk];
-    if (spot === undefined) { spot = this.dungeonSpot('tower', gx, gz) || 0; this.dsaved[sk] = spot; }
+    if (spot === undefined) { spot = this.dungeonSpot('tower', gx, gz) || 0; if (spot && this.dungeonCrowded(gx, gz, spot[0], spot[2])) spot = 0; this.dsaved[sk] = spot; }
     if (spot) d = makeTower(this, spot[0], spot[1], spot[2], gx, gz);
     else {   // no tower in this cell: it may hold a Sunken Sun Temple instead (its own saved decision, so old worlds can gain them)
       const tk = 't:' + sk; let ts = this.dsaved[tk];
-      if (ts === undefined) { ts = this.dungeonSpot('temple', gx, gz) || 0; this.dsaved[tk] = ts; }
+      if (ts === undefined) { ts = this.dungeonSpot('temple', gx, gz) || 0; if (ts && this.dungeonCrowded(gx, gz, ts[0], ts[2])) ts = 0; this.dsaved[tk] = ts; }
       d = ts ? makeTemple(this, ts[0], ts[1], ts[2], gx, gz) : null;
     }
     this.dcache.set(key, d);
     return d;
   },
+  // would a dungeon at (x, z) in cell (gx, gz) stand within DMINDIST of a neighbouring cell's dungeon? Decided neighbours count as they
+  // are (saved); undecided ones count as their candidate spot, and the cell with the higher priority keeps it, whatever the order the
+  // cells are first looked at in. (Cells two apart are always more than 250 blocks apart.)
+  dungeonCrowded(gx, gz, x, z) {
+    const mine = hash2(gx, gz, this.seed + 555), near = (ax, az) => Math.hypot(ax - x, az - z) < DMINDIST;
+    for (let nz = gz - 1; nz <= gz + 1; nz++) for (let nx = gx - 1; nx <= gx + 1; nx++) {
+      if (nx === gx && nz === gz) continue;
+      const sk = nx + ',' + nz, a = this.dsaved[sk], b = this.dsaved['t:' + sk];
+      if (Array.isArray(a)) { if (near(a[0], a[2])) return true; continue; }
+      if (Array.isArray(b)) { if (near(b[0], b[2])) return true; continue; }
+      if (a === 0 && b === 0) continue;   // decided: nothing there
+      const c = this.dungeonCand(nx, nz);
+      if (c && near(c.x, c.z) && c.pri > mine) return true;
+    }
+    return false;
+  },
+  // where a cell would put a dungeon if nothing else were near (a tower, else a temple), ignoring edits and the player; cached
+  dungeonCand(gx, gz) {
+    if (!this.dcand) this.dcand = new Map();
+    const k = ck(gx, gz); let c = this.dcand.get(k);
+    if (c !== undefined) return c;
+    let s = this.dungeonSpot('tower', gx, gz, true);
+    if (!s) s = this.dungeonSpot('temple', gx, gz, true);
+    c = s ? { x: s[0], z: s[2], pri: hash2(gx, gz, this.seed + 555) } : null;
+    this.dcand.set(k, c);
+    return c;
+  },
   // a flat, dry spot in the right biome, tried a few times per cell. tower: Plains in new worlds, Meadow in old ones; temple: Dunes
-  dungeonSpot(type, gx, gz) {
+  dungeonSpot(type, gx, gz, pure) {
     const tower = type === 'tower';
     const r = mulberry32((Math.imul(gx, 668265263) ^ Math.imul(gz, 374761393) ^ Math.imul(this.seed + (tower ? 977 : 1913), 1274126177)) | 0);
     const want = tower ? (this.generation >= 5 ? 10 : 2) : 5, flat = tower ? (want === 10 ? 2 : 3) : 4, sea = this.sea, half = tower ? 7 : 10;
@@ -4796,18 +4823,18 @@ Object.assign(World.prototype, {
         const c2 = this.colInfo(x + dx, z + dz);
         if (Math.abs(c2.h - ci.h) > flat || c2.h <= sea + 1) { ok = false; break; }
       }
-      if (ok && !this.towerBlocked(x, z, half)) return [x, ci.h, z];
+      if (ok && !this.towerBlocked(x, z, half, pure)) return [x, ci.h, z];
     }
     return null;
   },
   // never over the spawn point or the player, and in an old world never over anything the player built or dug
-  towerBlocked(x, z, half = 7) {
+  towerBlocked(x, z, half = 7, pure) {
     const R = half + DMARGIN + 2;
-    if (this.generation < 5) {
+    if (this.generation < 5 && !pure) {
       for (let cz = (z - R) >> 4; cz <= (z + R) >> 4; cz++) for (let cx = (x - R) >> 4; cx <= (x + R) >> 4; cx++) if (this.edits.has(ck(cx, cz))) return true;
     }
     if (!this.spawnPt) { const s = this.findSpawn(); this.spawnPt = [s[0], s[2]]; }
-    for (const [ax, az] of [this.spawnPt, ...(this.avoid || [])]) if (Math.abs(ax - x) < 36 && Math.abs(az - z) < 36) return true;
+    for (const [ax, az] of pure ? [this.spawnPt] : [this.spawnPt, ...(this.avoid || [])]) if (Math.abs(ax - x) < 36 && Math.abs(az - z) < 36) return true;
     return false;
   },
   // dungeons whose protected box overlaps a rectangle (fills and returns `out`)
