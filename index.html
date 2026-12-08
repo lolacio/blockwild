@@ -4766,7 +4766,7 @@ function makeTower(w, X, Y, Z, gx, gz) {
     for (const lx of [4, 5]) { const [dx, dz] = P(lx, -1); put(dx, top, dz, ST, hi); }   // the last step is set into the floor above
     const [cx, cz] = P(-5, -5), cf = drot(0, 1, k);
     put(cx, base + 1, cz, B.chest, ddir(cf[0], cf[1]));
-    const [bx, bz] = P(-5, 5); put(bx, base + 1, bz, B.brazier);
+    for (const [lx, lz] of [[-5, 5], [-5, 0], [5, -5]]) { const [bx, bz] = P(lx, lz); put(bx, base + 1, bz, B.brazier); }   // a brazier in three corners of every floor
     for (const [lx, lz] of [[-6, 0], [0, -6], [0, 6]]) {   // arrow slits (not on the stair wall, and the doorway takes the ground floor's)
       if (k === 0 && lz === 6) continue;
       const [dx, dz] = P(lx, lz); put(dx, base + 2, dz, B.iron_bars); put(dx, base + 3, dz, B.iron_bars);
@@ -4796,6 +4796,8 @@ function makeTower(w, X, Y, Z, gx, gz) {
   // the roof: the treasure chest on a plinth, braziers on two corners
   put(5, 19, 5, stone(5, 19, 5)); put(5, 20, 5, B.chest, 1);
   put(-7, 20, 7, B.brazier); put(7, 20, 7, B.brazier);
+  for (const [dx, dz] of [[-7, 0], [7, 0], [0, -7]]) { put(dx, 19, dz, stone(dx, 19, dz)); put(dx, 20, dz, B.brazier); }
+  put(0, 1, -5, B.brazier);   // the ground floor's far wall
 
   // where each floor's guardians stand
   const CAND = [[0, 0], [-2, 2], [2, -2], [-1, -3], [1, 3], [-3, 0], [0, -2], [2, 1], [-2, -1], [3, 0], [-1, 1], [1, -1]];
@@ -4954,6 +4956,7 @@ function meshChunk(world, c) {
 }
 
 const AO4 = new Uint8Array(4);   // scratch: ambient occlusion of the face being built
+const VSKY = new Uint8Array(4), VBLK = new Uint8Array(4);   // scratch: smoothed sky and block light (0-255) of its four corners
 function cubeBlock(id, x, y, z, pi, liquid) {
   // fully buried blocks (all six neighbours opaque) make no faces: skip them before any other work
   if (!liquid && T_OPQ[PB[pi + 1]] && T_OPQ[PB[pi - 1]] && T_OPQ[PB[pi + PW]] && T_OPQ[PB[pi - PW]] && T_OPQ[PB[pi + PW * PW]] && T_OPQ[PB[pi - PW * PW]]) return;
@@ -4976,7 +4979,7 @@ function cubeBlock(id, x, y, z, pi, liquid) {
     }
     let layer = faces[fi];
     if (T_FACING[id] && fi !== 2 && fi !== 3) layer = fi === FRONT_FACE[meta & 3] ? faces[4] : faces[0];
-    const ao = AO4, light = PL[pi+f.no];
+    const ao = AO4, light = PL[pi+f.no], SK = VSKY, BK = VBLK;
     ao[0] = ao[1] = ao[2] = ao[3] = 3;
     const endFace = logAxis === 1 ? fi < 2 : fi >= 4;
     if (logAxis) layer = endFace ? faces[2] : faces[0];
@@ -4985,7 +4988,12 @@ function cubeBlock(id, x, y, z, pi, liquid) {
       if (!liquid) {
         const s1 = OC[PB[pi + a[0]]], s2 = OC[PB[pi + a[1]]], cr = OC[PB[pi + a[2]]];
         ao[k] = s1 && s2 ? 0 : 3 - (s1 + s2 + cr);
-      }
+        // smooth light: each corner takes the mean of the four cells around it (a wall cell counts as the face's own light)
+        const o1 = T_OPQ[PB[pi + a[0]]], o2 = T_OPQ[PB[pi + a[1]]];
+        const l1 = o1 ? light : PL[pi + a[0]], l2 = o2 ? light : PL[pi + a[1]], lc = (o1 && o2) || T_OPQ[PB[pi + a[2]]] ? light : PL[pi + a[2]];
+        SK[k] = Math.round(((light >> 4) + (l1 >> 4) + (l2 >> 4) + (lc >> 4)) * 4.25);
+        BK[k] = Math.round(((light & 15) + (l1 & 15) + (l2 & 15) + (lc & 15)) * 4.25);
+      } else { SK[k] = (light >> 4) * 17; BK[k] = (light & 15) * 17; }
     }
     const flip = ao[0] + ao[2] < ao[1] + ao[3];
     for (let j = 0; j < 4; j++) {
@@ -4997,7 +5005,7 @@ function cubeBlock(id, x, y, z, pi, liquid) {
         v = c[logAxis === 1 ? 0 : 2];
         u = fi === 2 || fi === 3 ? c[logAxis === 1 ? 2 : 0] : cy;
       }
-      em.v(x+c[0],y+cy,z+c[2],u*16,Math.round(v*16),layer,flags,(light>>4)*17,ao[k],f.sh,light&15);
+      em.v(x+c[0],y+cy,z+c[2],u*16,Math.round(v*16),layer,flags,SK[k],ao[k],f.sh,BK[k]);
     }
   }
 }
@@ -5011,7 +5019,7 @@ function crossBlock(id, x, y, z, pi) {
     const P = [[ax, 0, az, 0, 0], [bx, 0, bz, 16, 0], [bx, 1, bz, 16, 16], [ax, 1, az, 0, 16]];
     for (const order of [[0, 1, 2, 3], [1, 0, 3, 2]]) for (const k of order) {
       const p = P[k];
-      EM_O.v(x + p[0], y + p[1], z + p[2], p[3], p[4], layer, p[1] ? flags : flags & ~FL_SWAY, sky, 3, 230, PL[pi]&15);
+      EM_O.v(x + p[0], y + p[1], z + p[2], p[3], p[4], layer, p[1] ? flags : flags & ~FL_SWAY, sky, 3, 230, (PL[pi] & 15) * 17);
     }
   }
 }
@@ -5035,7 +5043,7 @@ function emitBox(x, y, z, b, layers, sky, flags, pi, bedDir = -1, em = EM_O) {
         v = dx > 0 ? px : dx < 0 ? 1-px : dz > 0 ? pz : 1-pz;
         u = dx ? pz : px;
       }
-      em.v(x + px, y + py, z + pz, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh, PL[pi]&15);
+      em.v(x + px, y + py, z + pz, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh, (PL[pi] & 15) * 17);
     }
   }
 }
@@ -5052,7 +5060,7 @@ function emitWallTorch(x, y, z, meta, layer, sky, flags, pi) {
       else if (fi < 4) { u = px; v = fi === 2 ? 1 - pz : pz; }
       else { u = fi === 4 ? px : 1 - px; v = py; }
       const ox = px - 0.5, oz = pz - 0.5, s = ox * dx + oz * dz, ds = s * TT_C + py * TT_S - s - 0.44, yy = py * TT_C - s * TT_S;
-      EM_O.v(x + 0.5 + ox + dx * ds, y + 0.2 + yy, z + 0.5 + oz + dz * ds, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh, PL[pi] & 15);
+      EM_O.v(x + 0.5 + ox + dx * ds, y + 0.2 + yy, z + 0.5 + oz + dz * ds, Math.round(u * 16), Math.round(v * 16), layer, flags, sky, 3, f.sh, (PL[pi] & 15) * 17);
     }
   }
 }
@@ -5533,10 +5541,14 @@ void main(){
   if ((fl & 1) != 0) uv.y += u_time * 0.05;
   v_uv = vec3(uv.x, 1.0 - uv.y, lay);
   float skyL = a_lit.x / 255.0; v_sky = skyL; float sky = skyL * skyL;
-  float ao = 0.42 + 0.58 * (a_lit.y / 3.0);
+  float aoLo = mix(0.26, 0.42, skyL);   // corners and crevices go deeper indoors, where there is no sky to fill them
+  float ao = aoLo + (1.0 - aoLo) * (a_lit.y / 3.0);
   float sh = a_lit.z / 255.0;
-  float bl = pow(a_lit.w / 15.0, 1.3);
-  vec3 col = max(u_skyCol * sky, vec3(1.0, 0.83, 0.62) * bl);
+  float b = a_lit.w / 255.0, bl = pow(b, 1.45);
+  float flick = 1.0 + 0.07 * b * b * sin(u_time * 7.0 + w.x * 0.45 + w.z * 0.4 + w.y * 0.3) * sin(u_time * 3.1 + w.x * 0.2 + w.z * 0.25);   // fire light breathes a little
+  vec3 bcol = mix(vec3(1.0, 0.46, 0.17), vec3(1.0, 0.86, 0.62), bl) * (bl * 1.2 * flick);   // deep amber at the edge of a pool of light, near white at the flame
+  vec3 scol = u_skyCol * sky;
+  vec3 col = max(scol, bcol) + 0.25 * min(scol, bcol);
   col = max(col, vec3(u_amb));
   if ((fl & 2) != 0) { col = vec3(1.0); ao = 1.0; sh = max(sh, 0.9); }
   v_col = col * ao * sh;
