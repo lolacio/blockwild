@@ -1522,7 +1522,7 @@ function gFindEntry(id) {
 gTopic('small').entries.push({ id: 'tower', name: 'Ruined Watchtower', icon: 'tower', dungeon: 'tower', pic: 'tower', power: DUNGEONS.tower.power,
   text: ['A crumbling stone watchtower standing alone on the open Plains (in older worlds, in Meadows). Within 20 m a banner shows its recommended power next to yours.',
     'Each floor is guarded, and the stair up is sealed by a Warded Hatch until every guardian on that floor is dead. Clearing a floor also unlocks its chest.',
-    'The Rotten Colossus waits on the roof. Beat it to unlock the treasure chest. The whole tower then turns to normal stone you can mine and build in. Until then its stonework cannot be broken and nothing can be built on or around it.'],
+    'The Rotten Colossus waits on the roof. Beat it to unlock the treasure chest. The whole tower then turns to normal stone you can mine and build in. Until then its stonework cannot be broken and you may only place 3 emergency blocks (torches are unlimited).'],
   facts: [['Size', 'Small'], ['Levels', '3 floors + rooftop boss'], ['Found in', 'Plains (Meadows in older worlds)'], ['Guardians', '15 over 3 floors'], ['Boss', 'The Rotten Colossus']] });
 gTopic('bosses').entries.push({ id: 'colossus', name: 'The Rotten Colossus', icon: 'colossus', pic: 'colossus', mob: 'colossus', lootTitle: 'What it drops',
   text: ['A hulking mass of rotten flesh and bone, the keeper of the Ruined Watchtower. It walks you down and swings its huge fists.',
@@ -4610,6 +4610,7 @@ const drot = (lx, lz, r) => r === 0 ? [lx, lz] : r === 1 ? [lz, -lx] : r === 2 ?
 const ddir = (vx, vz) => vx > 0 ? 0 : vx < 0 ? 1 : vz > 0 ? 2 : 3;   // a DIRS4 index
 const DSCR = [];
 // true at most every 3 seconds, so "sealed" / "locked" / "can't build" messages don't spam
+const DPLACE = 3;   // blocks a survival player may place in each uncleared dungeon (to get unstuck); torches are free
 function dungeonNotice(g) { const t = performance.now(); if (t - (g.dNoticeT || -1e9) < 3000) return false; g.dNoticeT = t; return true; }
 
 Object.assign(World.prototype, {
@@ -7569,7 +7570,7 @@ class Mob {
     this.cool -= dt; this.faceX = this.faceZ = 0;
     // who is it after?
     let target = null;
-    const canHurtPlayer = p.alive && g.mode === 0 && g.difficulty > 0;
+    const canHurtPlayer = p.alive && g.difficulty > 0;
     if (T.hostile && canHurtPlayer && dist < (T.slime ? 16 : 32) && Math.abs(dyp) < 10 && !(T.dayCalm && g.daylight > 0.5 && !this.provoked) && (!this.guard || guardSees(this, g))) target = p;
     if (T.wolf) {
       if (this.tame) { if (this.target && (this.target.dead || this.target.dying)) this.target = null; target = this.sit ? null : this.target || null; }
@@ -8299,7 +8300,7 @@ const COL_DIFF = [0, 0.6, 1, 1.3];
 function colossusAI(m, dt, g, dist) {
   const w = g.world, p = g.player;
   if (!m.cp) { m.cp = { crouch: 0, leap: 0, slam: 0, stun: 0, punchA: 0, punchB: 0, roar: 0, enrage: 0 }; m.st = 'chase'; m.stT = 0; m.leapT = 7 + Math.random() * 3; m.leapCD = 3; m.cool = 1; m.arm = 0; m.punchT = 0; }
-  const P = m.cp, canHurt = p.alive && g.mode === 0 && g.difficulty > 0;
+  const P = m.cp, canHurt = p.alive && g.difficulty > 0;
   const engaged = canHurt && (m.guardD ? guardSees(m, g) : dist < 24) && Math.abs(p.y - m.y) < 8;
   if (engaged || (m.guardD ? guardSees(m, g) && p.alive : dist < 20)) { g.bossBar = m; g.bossBarT = 2; }
   if (!m.enraged && m.hp < m.maxHp / 2) { m.enraged = true; P.roar = 1; sfx('mob', 'colossus'); if (engaged) g.toast(m.T.name + ' is enraged!'); }
@@ -8395,11 +8396,11 @@ function colossusLand(m, g) {
     g.particle(m.x + Math.cos(a) * r, m.y + 0.15, m.z + Math.sin(a) * r, i & 1 ? layer : TILE.fx_smoke, 0.9);
   }
   g.shakeT = Math.max(g.shakeT || 0, 0.7 * clamp(1.4 - d / 14, 0.25, 1)); g.shakeAmp = 0.28;
-  if (p.alive && g.mode === 0 && g.difficulty > 0 && d < R && dy > -1.5 && dy < 2.5) {
+  if (p.alive && g.difficulty > 0 && d < R && dy > -1.5 && dy < 2.5) {
     const dmg = Math.max(2, Math.round(10 * (1 - (d / R) * 0.7) * COL_DIFF[g.difficulty]));
     p.damage(g, dmg, m.x, m.z, 'mob_colossus');
     const nx = (p.x - m.x) / (d || 1), nz = (p.z - m.z) / (d || 1);
-    p.vx += nx * 8; p.vz += nz * 8; p.vy = Math.max(p.vy, 7.5);
+    if (g.mode === 0) { p.vx += nx * 8; p.vz += nz * 8; p.vy = Math.max(p.vy, 7.5); }   // creative: it swings but nothing lands
   }
 }
 Object.assign(MOBS.colossus, { hw: 1.0, h: 3.3, scale: 2, dieTime: 2, kbRes: 0.8, burns: false, xp: 100, anim: colossusAnim, ai: colossusAI });
@@ -8831,11 +8832,15 @@ Object.assign(Player.prototype, {
     return true;
   },
   // survival: nothing goes into an uncleared dungeon or the ring around it (no pillaring up the outside)
-  buildBlocked(g, c) {
+  // (torches are always allowed, and a few emergency blocks per dungeon for getting unstuck: DPLACE, counted in placeBlock)
+  buildBlocked(g, c, id) {
     if (g.mode !== 0) return false;
     const d = g.world.noBuildAt(c[0], c[1], c[2]);
-    if (d && dungeonNotice(g)) g.toast("You can't build here until the " + d.def.name + ' is cleared');
-    return !!d;
+    if (!d) return false;
+    if (id === B.torch) return false;
+    if (id !== undefined && (g.world.dState(d).placed || 0) < DPLACE) return false;
+    if (dungeonNotice(g)) g.toast(id === undefined ? "You can't do that here until the " + d.def.name + ' is cleared' : 'No emergency blocks left here until the ' + d.def.name + ' is cleared (torches are always fine)');
+    return true;
   },
   placeCell(w, hit) {
     const hd = BLOCKS[hit.id];
@@ -8855,7 +8860,7 @@ Object.assign(Player.prototype, {
       }
     }
     const c = this.placeCell(w, hit);
-    if (!c || this.buildBlocked(g, c)) return false;
+    if (!c || this.buildBlocked(g, c, id)) return false;
     const [x, y, z] = c, below = w.get(x, y - 1, z);
     let meta = 0;
     const upperHalf = hit.n[1] === -1 || (hit.n[1] === 0 && py - y > 0.5);
@@ -8910,6 +8915,8 @@ Object.assign(Player.prototype, {
     w.set(x, y, z, id, meta);
     if (head) w.set(...head, id, meta | 8);
     if (d.door) w.set(x, y + 1, z, id, meta | 8);
+    const nb = g.mode === 0 && id !== B.torch ? w.noBuildAt(x, y, z) : null;
+    if (nb) { const st = w.dState(nb); st.placed = (st.placed || 0) + 1; g.toast('Emergency block placed: ' + (DPLACE - st.placed) + ' left in this dungeon'); }
     this.useHeld(g); sfx('place', d.snd); this.swing = 1;
     return true;
   },
