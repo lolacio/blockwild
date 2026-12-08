@@ -1391,7 +1391,9 @@ const EGGS = [['pig', 'Pig', '#f0a5a0', '#c2706d'], ['cow', 'Cow', '#4a3426', '#
   ['wolf', 'Wolf', '#d8d4cc', '#8f8a83'], ['rabbit', 'Rabbit', '#a4774c', '#e9dccb'], ['horse', 'Horse', '#9a6a3c', '#2e2118'], ['squid', 'Squid', '#2c4a66', '#6f93b3'],
   ['cod', 'Cod', '#b8a47a', '#7a6a48'], ['salmon', 'Salmon', '#b04a40', '#5d7a5a'], ['zombie', 'Zombie', '#4f7e9a', '#6e9b5a'], ['husk', 'Husk', '#8a7a58', '#d1bd8e'],
   ['skeleton', 'Skeleton', '#c9c5b8', '#4a4740'], ['spider', 'Spider', '#2f2a26', '#c9302a'], ['slime', 'Slime', '#6cc452', '#3c7d2d'],
-  ['colossus', 'Rotten Colossus', '#5d6b52', '#b8ff6a']];
+  ['colossus', 'Rotten Colossus', '#5d6b52', '#b8ff6a'],
+  // new mobs always get an egg: append here (ids are append-only)
+  ['zombie_brute', 'Tower Brute', '#6f7f66', '#a7abb1'], ['sand_brute', 'Sand Brute', '#a8925f', '#e0b448'], ['dune_warden', 'Dune Warden', '#d9ab3f', '#8c2f2a']];
 EGGS.forEach(([t, n, a, b], i) => defItem(366 + i, 'egg_' + t, n + ' Spawn Egg', { egg: t, cols: [a, b] }));
 
 // ---- 02e_dungeons.js
