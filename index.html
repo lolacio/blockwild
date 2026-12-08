@@ -11819,6 +11819,7 @@ Object.assign(Game.prototype, {
 // floor (strays are put back) and only notice you on their own floor. The last one dying opens the floor's hatch and
 // unlocks its chest; the boss dying clears the whole dungeon.
 const DNEAR = [], DLIVE = new Int32Array(8);
+let roofCtx = null, roofSeenT = -1e9;   // the dungeon whose boss roof you are on, and when you last stood on it
 // is (x, y, z) inside level k of dungeon d (k = floors.length is the roof)? `pad` widens the box
 function inDungeonLevel(d, k, x, y, z, pad) {
   const ax = Math.abs(x - d.x - 0.5), az = Math.abs(z - d.z - 0.5);
@@ -11858,25 +11859,18 @@ Object.assign(Game.prototype, {
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.bossBarT > 0 && (this.bossBarT -= dt) <= 0) this.bossBar = null;
     if (this.bossBar && (this.bossBar.dead || (this.bossBar.dying && this.bossBarT > 0.6))) this.bossBarT = 0.6;   // fades shortly after it falls
-    this.bossBarTick(); this.dungeonBanner(dt);
+    this.bossBarTick(); this.dungeonBanner(dt); if (roofCtx) this.roofGuard(roofCtx);
     if ((this.dT = (this.dT || 0) - dt) > 0) return;
     this.dT = 0.5;
     const w = this.world, p = this.player;
     for (const d of w.dungeonsIn(p.x - 64, p.z - 64, p.x + 64, p.z + 64, DNEAR)) {
       const st = w.dState(d), cx = d.x + 0.5, cz = d.z + 0.5, dist = Math.hypot(p.x - cx, p.z - cz);
       if (!st.visited && Math.abs(p.x - cx) < 6 && Math.abs(p.z - cz) < 6 && p.y > d.y && p.y < d.y + 26) { st.visited = true; this.dungeonVisited(d); }
-      // the way down from the roof: it seals behind you once you are up with the boss, and opens when the boss is beaten
-      // or you die (also if you leave, change to creative or reload). Runtime only, so a reload always starts it open.
-      const last = d.floors[d.floors.length - 1], shut = this.roofShut || (this.roofShut = new Set());
-      if (shut.has(d.id) && (st.cleared || !p.alive || this.mode !== 0 || dist > 40)) { shut.delete(d.id); this.openHatches(d, last, true); }
-      for (const f of d.floors) if ((st.cleared || st.left[f.k] === 0) && !(f === last && shut.has(d.id))) this.openHatches(d, f, false);
+      for (const f of d.floors) if (st.cleared || st.left[f.k] === 0) this.openHatches(d, f, false);
       if (st.cleared) continue;
-      if (!shut.has(d.id) && st.boss && st.left[last.k] === 0 && this.mode === 0 && p.alive && p.y >= d.roof.y0 - 0.2 && inDungeonLevel(d, d.floors.length, p.x, p.y, p.z, 0)
-        && last.hatch.every(h => Math.hypot(p.x - h[0] - 0.5, p.z - h[2] - 0.5) > 2.4)) {
-        let any = false;
-        for (const h of last.hatch) if (w.loaded(h[0], h[2]) && w.get(h[0], h[1], h[2]) === 0) { w.set(h[0], h[1], h[2], B.warded_hatch, 0); any = true; for (let i = 0; i < 6; i++) this.particle(h[0] + Math.random(), h[1] + 1, h[2] + Math.random(), FACES_OF[B.warded_hatch][0], 0.7); }
-        if (any) { shut.add(d.id); this.toast('The way down seals shut behind you. Defeat ' + (MOBS[d.def.boss] ? MOBS[d.def.boss].name.replace(/^The /, 'the ') : 'the guardian') + ' to leave'); sfx('door'); }
-      }
+      // up on the roof with the boss alive: remember it, so the stairwell can send you back (see roofGuard)
+      const last = d.floors[d.floors.length - 1];
+      if (p.alive && this.mode === 0 && st.boss && st.left[last.k] === 0 && p.y >= d.roof.y0 - 4 && inDungeonLevel(d, d.floors.length, p.x, Math.max(p.y, d.roof.y0), p.z, 0)) roofCtx = d; else if (roofCtx === d) roofCtx = null;
       // count the guardians about now; put strays back on their floor
       DLIVE.fill(0);
       for (const m of this.mobs) {
@@ -11906,6 +11900,22 @@ Object.assign(Game.prototype, {
       const s = sp[i % sp.length];
       this.mobs.push(new Mob(t, s[0] + (Math.random() - 0.5) * 0.3, s[1], s[2] + (Math.random() - 0.5) * 0.3, { guard: { id: d.id, k }, guardD: d, provoked: true }));
     });
+  },
+  // the boss cannot be cheesed from the stairwell: drop down the way you came and you are put back in the arena
+  roofGuard(d) {
+    const p = this.player, now = performance.now(), y0 = d.roof.y0, h = d.floors[d.floors.length - 1].hatch;
+    if (!p.alive || this.mode !== 0 || this.world.dState(d).cleared) { roofCtx = null; return; }
+    if (p.y >= y0 - 0.2) { roofSeenT = now; return; }
+    if (now - roofSeenT > 2500 || p.y < y0 - 5) return;   // climbing up from below is fine: you were not just on the roof
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const c of h) { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0] + 1); z0 = Math.min(z0, c[2]); z1 = Math.max(z1, c[2] + 1); }
+    if (p.x < x0 - 0.3 || p.x > x1 + 0.3 || p.z < z0 - 0.3 || p.z > z1 + 0.3) return;
+    const cx = d.x + 0.5, cz = d.z + 0.5, hx = (x0 + x1) / 2, hz = (z0 + z1) / 2;   // back into the arena, on the far side from the hole
+    p.x = cx - (hx - cx) * 0.8; p.z = cz - (hz - cz) * 0.8; p.y = y0 + 0.05; p.vx = p.vy = p.vz = 0; p.peakY = p.y;
+    roofSeenT = now;
+    for (let i = 0; i < 10; i++) this.particle(p.x + (Math.random() - 0.5), p.y + Math.random() * 1.8, p.z + (Math.random() - 0.5), TILE.fx_smoke, 0.8);
+    sfx('door');
+    if (dungeonNotice(this)) this.toast('You cannot leave until ' + (MOBS[d.def.boss] ? MOBS[d.def.boss].name.replace(/^The /, 'the ') : 'the guardian') + ' is beaten');
   },
   // a cleared floor's Warded Hatch crumbles away (a normal world edit, so it stays open)
   openHatches(d, f, fx) {
