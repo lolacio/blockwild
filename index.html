@@ -11819,6 +11819,7 @@ function dungeonGuardDown(g, m) {
     }
   } else {
     st.boss = 0; st.cleared = true;
+    g.trackDungeons(d);
     for (const f of d.floors) g.openHatches(d, f, true);
     g.toast(d.def.name + ' cleared! The treasure chest is unlocked');
     sfx('levelup');
@@ -11881,7 +11882,7 @@ Object.assign(Game.prototype, {
     if (any && fx) sfx('break', 'wood');
   },
   // first time inside a dungeon: tracking moves on to the next one
-  dungeonVisited(d) { if (this.trackDungeons) this.trackDungeons(d); },
+  dungeonVisited(d) { /* visiting no longer moves the compass: only beating a dungeon does */ },
 });
 
 // ---- 13g_dungeonhud.js
@@ -11933,16 +11934,17 @@ Object.assign(Game.prototype, {
     }
   },
 });
-// ---- compass tracking: "Add to compass" on a dungeon page marks the nearest dungeon of that type you have not visited;
-// once you have been inside it the marker moves on to the next nearest. Saved with the world as game.tracked.
+// ---- compass tracking: "Add to compass" on a dungeon page marks the nearest dungeon of that type you have not beaten
+// (one you have only visited stays marked); once it is cleared the marker moves on to the next nearest, if there is one.
+// "Stop tracking" takes the marker off the compass. Saved with the world as game.tracked.
 const DTRACK = [];
 Object.assign(Game.prototype, {
-  nearestUnvisited(type) {
+  nearestUncleared(type) {
     const p = this.player, w = this.world, R = 4000;
     let best = null, bd = 1e18;
     for (const d of w.dungeonsIn(p.x - R, p.z - R, p.x + R, p.z + R, DTRACK)) {
       if (d.type !== type) continue;
-      const st = w.dState(d); if (st.visited || st.cleared) continue;
+      if (w.dState(d).cleared) continue;
       const dd = (d.x - p.x) ** 2 + (d.z - p.z) ** 2; if (dd < bd) { bd = dd; best = d; }
     }
     return best;
@@ -11950,22 +11952,22 @@ Object.assign(Game.prototype, {
   toggleTrack(type) {
     if (this.tracked && this.tracked.type === type) { this.tracked = null; this.toast('Stopped tracking'); }
     else {
-      const d = this.nearestUnvisited(type);
-      if (!d) { this.tracked = null; this.toast('No unvisited ' + DUNGEONS[type].name + ' within 4 km'); }
+      const d = this.nearestUncleared(type);
+      if (!d) { this.tracked = null; this.toast('No ' + DUNGEONS[type].name + ' left to beat within 4 km'); }
       else { this.tracked = { type, id: d.id, x: d.x, z: d.z }; this.toast(DUNGEONS[type].name + ' added to your compass'); }
     }
     this.trackMark();
   },
-  trackDungeons(d) {   // you just went inside d: move the marker on
+  trackDungeons(d) {   // d was just cleared: move the marker on
     if (!this.tracked || this.tracked.id !== d.id) return;
-    const n = this.nearestUnvisited(d.type);
+    const n = this.nearestUncleared(d.type);
     this.tracked = n ? { type: d.type, id: n.id, x: n.x, z: n.z } : null;
-    this.toast(n ? 'Compass: next ' + d.def.name + ' marked' : 'No more unvisited ' + d.def.name + ' nearby');
+    this.toast(n ? 'Compass: next ' + d.def.name + ' marked' : 'No more ' + d.def.name + ' left to beat nearby');
     this.trackMark();
   },
   trackInfo() {
     const t = this.tracked; if (!t) return '';
-    return 'Tracking the nearest one you have not visited: ' + Math.round(Math.hypot(t.x + 0.5 - this.player.x, t.z + 0.5 - this.player.z)) + ' m away.';
+    return 'Tracking the nearest one you have not beaten: ' + Math.round(Math.hypot(t.x + 0.5 - this.player.x, t.z + 0.5 - this.player.z)) + ' m away.';
   },
   // keep one compass/map marker for the tracked dungeon
   trackMark() {
