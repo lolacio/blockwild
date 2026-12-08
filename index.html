@@ -307,6 +307,27 @@ body.creative #xpbar{visibility:hidden}
 #cmp-marks .mk em{font-family:Georgia,"Times New Roman",serif;font-style:normal;font-size:.6rem;letter-spacing:.05em;color:#efe6d4;text-shadow:0 0 4px #000,0 1px 2px #000}
 #cmp-marks .mk.edge{opacity:.75}
 #cmp-deg{position:absolute;left:50%;top:calc(var(--sat) + 0.5rem + 2.95rem * var(--cmp,1));transform:translateX(-50%) scale(var(--cmp,1));transform-origin:50% 0;font-family:Georgia,"Times New Roman",serif;font-size:.68rem;letter-spacing:.12em;color:rgba(243,234,216,.72);text-shadow:0 0 4px #000;pointer-events:none}
+/* boss bar (under the compass) and the dungeon power banner (under that) */
+#bossbar{position:absolute;left:50%;top:calc(var(--sat) + 0.7rem + 4.1rem * var(--cmp,1));transform:translateX(-50%);width:min(24rem,62vw);pointer-events:none;text-align:center;transition:opacity .5s}
+#bossbar.fade{opacity:0}
+#bb-name{font-family:Georgia,"Times New Roman",serif;font-size:.86rem;letter-spacing:.16em;text-transform:uppercase;color:#f3ead8;text-shadow:0 0 5px #000,0 1px 2px #000;margin-bottom:.3rem}
+#bb-track{position:relative;height:.62rem;background:rgba(30,32,38,.82);border:2px solid #8b909d;box-shadow:0 2px 8px rgba(10,10,14,.45)}
+#bb-fill,#bb-lag{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%}
+#bb-fill{background:linear-gradient(90deg,#b8443d,#e0615a 55%,#efba74);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+#bb-lag{background:rgba(243,234,216,.55);transition:transform .6s ease-in .25s}
+#bossbar.rage #bb-fill{animation:bbpulse .8s ease-in-out infinite alternate}
+#bossbar.rage #bb-name{color:#ffd9a0}
+@keyframes bbpulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+#dbanner{position:absolute;left:50%;top:calc(var(--sat) + 0.7rem + 4.1rem * var(--cmp,1));transform:translateX(-50%);pointer-events:none;padding:.42rem 1rem .48rem;text-align:center;background:linear-gradient(160deg,rgba(52,56,66,.82),rgba(32,35,43,.86));border:2px solid #8b909d;border-left-width:.45rem;box-shadow:0 3px 12px rgba(10,10,14,.4);transition:opacity .6s;white-space:nowrap}
+#dbanner.fade{opacity:0}
+#dbanner.low{top:calc(var(--sat) + 0.7rem + 6.7rem * var(--cmp,1))}
+#db-name{font-family:Georgia,"Times New Roman",serif;font-size:.9rem;letter-spacing:.08em;color:#f3ead8}
+#db-info{margin-top:.12rem;font-size:.74rem;font-weight:700;letter-spacing:.04em;color:#c9d0de}
+#db-info b{font-size:.86rem}
+#dbanner.ok{border-color:#7fd46b}#dbanner.ok b{color:#9be487}
+#dbanner.risk{border-color:#f2c14e}#dbanner.risk b{color:#f6cf6c}
+#dbanner.bad{border-color:#ff6b5e}#dbanner.bad b{color:#ff8a7e}
+#dbanner.done{border-color:#8b909d}#dbanner.done b{color:#c9d0de}
 /* the guide: a big button in the inventory opens it full screen; graphite badges, cream line icons, amber glow */
 .gbadge{--b:3rem;flex:none;box-sizing:border-box;width:var(--b);height:var(--b);display:grid;place-items:center;border-radius:0;background:linear-gradient(160deg,rgba(58,62,74,.95),rgba(34,37,46,.97));border:calc(var(--b) * .07) solid #8b909d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),0 3px 10px rgba(10,10,14,.35)}
 .gpx{display:block;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;-webkit-user-drag:none;user-select:none}
@@ -438,6 +459,19 @@ span.gslot{display:grid}
 .mapwrap{position:relative;flex:1;min-height:0;margin-top:.8rem;border-radius:1rem;overflow:hidden;border:1px solid var(--edge);background:#1f222a}
 #mapcv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 @media (max-width:700px){.maphd h2{display:none}}
+/* dungeon guide pages */
+.gpicrow{display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap;margin:.6rem 0}
+.gpicbox{flex:1 1 15rem;display:grid;place-items:center;padding:.6rem;background:linear-gradient(160deg,rgba(58,62,74,.55),rgba(30,33,41,.7));border:2px solid #6b707c}
+.gpic{max-width:100%;max-height:22rem;height:auto}.gpic.px{image-rendering:pixelated}
+.gpicside{flex:1 1 14rem;display:flex;flex-direction:column;gap:.6rem}
+.gtrack{display:flex;align-items:center;gap:.6rem;padding:.6rem .9rem;border:2px solid var(--accent);background:rgba(239,186,116,.14);color:var(--accent2);font-weight:800;letter-spacing:.04em;cursor:pointer;font-family:inherit;font-size:.9rem}
+.gtrack svg,.gtrack .gpx{width:1.5rem;height:1.5rem}.gtrack.on{background:rgba(239,186,116,.32)}
+.gfloor{display:flex;gap:.8rem;margin:.6rem 0;padding:.6rem;border:2px solid #4b4f5a;background:rgba(32,35,43,.5)}
+.gfloor>b{flex:none;display:grid;place-items:center;width:2rem;height:2rem;background:#3a3e48;border:2px solid #8b909d;color:var(--accent2)}
+.gfl{flex:1;min-width:0}.gfl h5{margin:0 0 .15rem;font-size:.95rem;color:#f3ead8}.gfl>span{display:block;font-size:.8rem;color:#c9d0de;margin:.1rem 0 .3rem}
+.gbosscard{display:flex;align-items:center;gap:.8rem;width:100%;margin:.3rem 0;padding:.4rem .6rem;text-align:left;border:2px solid #8b909d;background:rgba(58,62,74,.6);color:#f3ead8;cursor:pointer;font-family:inherit}
+.gbosscard img{height:4.2rem;width:auto}.gbosscard span{display:flex;flex-direction:column}.gbosscard small{color:#c9d0de;margin-top:.15rem}
+.glink{margin-left:.4rem;padding:.1rem .5rem;border:1px solid var(--accent);background:none;color:var(--accent2);font-family:inherit;font-size:.75rem;cursor:pointer}
 
 @media (display-mode:standalone){[data-act=fullscreen]{display:none!important}}
 </style>
@@ -456,6 +490,8 @@ span.gslot{display:grid}
     <button class="hbtn" id="b-cam" aria-label="Camera view"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
   <div id="compass" class="hidden"><div id="cmp-strip"></div><div id="cmp-mid"></div><div id="cmp-marks"></div></div><div id="cmp-deg" class="hidden"></div>
+  <div id="bossbar" class="hidden"><div id="bb-name"></div><div id="bb-track"><div id="bb-lag"></div><div id="bb-fill"></div></div></div>
+  <div id="dbanner" class="hidden fade"><div id="db-name"></div><div id="db-info"></div></div>
   <div id="info"></div>
   <div id="cross"></div>
   <div id="tbtns">
@@ -1354,8 +1390,65 @@ RC(365, 1, ['LLL', 'SIS'], { L: I.leather, S: I.string, I: I.iron_ingot });
 const EGGS = [['pig', 'Pig', '#f0a5a0', '#c2706d'], ['cow', 'Cow', '#4a3426', '#ece7de'], ['sheep', 'Sheep', '#ece6da', '#e0a89a'], ['chicken', 'Chicken', '#f5f2ec', '#d93b2b'],
   ['wolf', 'Wolf', '#d8d4cc', '#8f8a83'], ['rabbit', 'Rabbit', '#a4774c', '#e9dccb'], ['horse', 'Horse', '#9a6a3c', '#2e2118'], ['squid', 'Squid', '#2c4a66', '#6f93b3'],
   ['cod', 'Cod', '#b8a47a', '#7a6a48'], ['salmon', 'Salmon', '#b04a40', '#5d7a5a'], ['zombie', 'Zombie', '#4f7e9a', '#6e9b5a'], ['husk', 'Husk', '#8a7a58', '#d1bd8e'],
-  ['skeleton', 'Skeleton', '#c9c5b8', '#4a4740'], ['spider', 'Spider', '#2f2a26', '#c9302a'], ['slime', 'Slime', '#6cc452', '#3c7d2d']];
+  ['skeleton', 'Skeleton', '#c9c5b8', '#4a4740'], ['spider', 'Spider', '#2f2a26', '#c9302a'], ['slime', 'Slime', '#6cc452', '#3c7d2d'],
+  ['colossus', 'Rotten Colossus', '#5d6b52', '#b8ff6a']];
 EGGS.forEach(([t, n, a, b], i) => defItem(366 + i, 'egg_' + t, n + ' Spawn Egg', { egg: t, cols: [a, b] }));
+
+// ---- 02e_dungeons.js
+// ---------- dungeons: their blocks, their types (DUNGEONS) and loot tables ----------
+// Rules every dungeon follows (docs/systems.md "Dungeons"): sealed until cleared, no placing inside, chests locked
+// until their guardians die. Block ids here come from the mod range 226-255 (append-only).
+const SEALED = { sealed: true };
+defBlock(226, 'tower_brick', 'Tower Bricks', Object.assign({ hard: 1.5, tool: 'pick', tier: 1 }, SEALED));
+defBlock(227, 'tower_brick_mossy', 'Mossy Tower Bricks', Object.assign({ hard: 1.5, tool: 'pick', tier: 1 }, SEALED));
+defBlock(228, 'tower_brick_cracked', 'Cracked Tower Bricks', Object.assign({ hard: 1.2, tool: 'pick', tier: 1 }, SEALED));
+defBlock(229, 'tower_timber', 'Tower Timber', Object.assign({ tex: { top: 'tower_timber', bottom: 'tower_timber_end', side: 'tower_timber_side' }, hard: 2, tool: 'axe', snd: 'wood' }, SEALED));
+defBlock(230, 'warded_hatch', 'Warded Hatch', Object.assign({ tex: { top: 'warded_hatch', bottom: 'warded_hatch', side: 'tower_timber_side' }, hard: 3, tool: 'axe', snd: 'wood', light: 5, drop: 0 }, SEALED));
+defBlock(231, 'brazier', 'Brazier', { tex: { top: 'brazier_top', bottom: 'brazier_bottom', side: 'brazier_side' }, hard: 2, tool: 'pick', tier: 1, light: 14, glow: true });
+defBlock(232, 'cobweb', 'Cobweb', Object.assign({}, PLANT, { snd: 'wool', hard: 0.8, tex: 'cobweb', hangs: true, drop: (r) => r < 0.6 ? [[269, 1]] : null }));
+defBlock(233, 'tower_brick_stairs', 'Tower Brick Stairs', shapedLike(226, Object.assign({ geo: 'stairs' }, SEALED)));
+NBLOCKS = 234;
+
+// loot: [item, min, max, chance]; `ench` rows add an enchanted tool
+const LOOT = {
+  tower_f1: [[266, 1, 3, 0.8], [257, 2, 6, 0.8], [269, 1, 4, 0.6], [319, 3, 8, 0.6], [264, 2, 5, 0.5], [258, 1, 2, 0.7]],
+  tower_f2: [[258, 2, 4, 1], [259, 1, 2, 0.7], [319, 4, 10, 0.6], [266, 1, 2, 0.5], [285, 1, 1, 0.25], [290, 1, 1, 0.15], [288, 1, 1, 0.2]],
+  tower_f3: [[258, 3, 5, 1], [259, 1, 3, 0.8], [257, 3, 8, 0.6], [312, 2, 4, 0.5], [300, 1, 1, 0.12], [301, 1, 1, 0.08], [302, 1, 1, 0.1], [303, 1, 1, 0.12]],
+  tower_roof: [[258, 4, 8, 1], [259, 2, 5, 1], [319, 6, 14, 0.7], [312, 2, 5, 0.7], [266, 2, 4, 0.5], [260, 1, 2, 0.12],
+    { ench: [293, 290], chance: 0.3, pool: [['sharpness', 1, 3], ['efficiency', 1, 3], ['unbreaking', 1, 2]] }],
+  // the Rotten Colossus: ores and odds and ends, nothing too good, a small chance of a diamond
+  colossus: [[258, 2, 5, 1], [259, 1, 3, 1], [257, 4, 8, 1], [321, 1, 3, 0.5], [267, 1, 4, 0.6], [269, 1, 3, 0.5], [317, 2, 6, 0.8], [260, 1, 1, 0.08]],
+};
+// roll a loot table with a random function r(); returns stacks
+function rollLoot(key, r) {
+  const out = [];
+  for (const row of LOOT[key] || []) {
+    if (Array.isArray(row)) { const [id, lo, hi, ch] = row; if (r() < ch) out.push({ id, n: lo + Math.floor(r() * (hi - lo + 1)), dur: 0 }); }
+    else if (r() < row.chance) {
+      const id = row.ench[Math.floor(r() * row.ench.length)], fit = row.pool.filter(([k]) => ENCH[k] && ENCH[k].on.includes(ITEMS[id].tool.type));
+      const [k, lo, hi] = fit[Math.floor(r() * fit.length)];
+      out.push({ id, n: 1, dur: 0, ench: [[k, lo + Math.floor(r() * (hi - lo + 1))]] });
+    }
+  }
+  return out;
+}
+// every item a loot table can give (for the guide)
+const lootItems = key => [...new Set((LOOT[key] || []).flatMap(row => Array.isArray(row) ? [row[0]] : row.ench))];
+
+// ---- dungeon types. Mods push more rows. size: small | medium | large | massive | colossal ----
+const DUNGEON_SIZES = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['massive', 'Massive'], ['colossal', 'Colossal']];
+const DUNGEONS = {
+  tower: {
+    type: 'tower', name: 'Ruined Watchtower', size: 'small', power: 25,
+    blurb: 'A crumbling stone watchtower standing alone on the open plains. Three floors of the restless dead guard the stair, and something huge waits on the roof.',
+    floors: [
+      { name: 'Ground floor', guards: [['zombie', 3]], loot: 'tower_f1' },
+      { name: 'Second floor', guards: [['zombie', 2], ['skeleton', 2]], loot: 'tower_f2' },
+      { name: 'Third floor', guards: [['skeleton', 2], ['spider', 2], ['zombie_brute', 1]], loot: 'tower_f3' },
+    ],
+    boss: 'colossus', roofLoot: 'tower_roof',
+  },
+};
 
 // ---- 02y_guide.js
 // ---------- the Guide: sections, topics and (later) pages; mods add to this, the UI in 10d_ui_guide.js just draws it ----------
@@ -1404,6 +1497,46 @@ const GUIDE = [
     gsub('story', 'Lore & story', 'scroll', 'The history of this world.'),
     gsub('progress', 'Progress & achievements', 'trophy', 'Milestones on your journey.')] },
 ];
+
+// ---- 02yb_dungeon_guide.js
+// ---------- the guide's Dungeons section (sorted by size class) and the pages that came with the first dungeon ----------
+// A dungeon page is an entry with `dungeon: type`; 10g_ui_pictures.js draws its picture, floors, boss card and compass button.
+const DSIZE_ICON = { small: 'dsmall', medium: 'dmedium', large: 'dlarge', massive: 'dmassive', colossal: 'dcolossal' };
+const DSIZE_BLURB = {
+  small: 'Quick climbs for early gear: a few guarded rooms and one keeper boss.',
+  medium: 'Longer dungeons with tougher guardians.',
+  large: 'Big strongholds that take real preparation.',
+  massive: 'Sprawling fortresses for well armed adventurers.',
+  colossal: 'The greatest dungeons in the world.',
+};
+GUIDE.splice(GUIDE.findIndex(s => s.id === 'lore'), 0, { id: 'dungeons', name: 'Dungeons', icon: 'dungeon',
+  subs: DUNGEON_SIZES.map(([k, n]) => Object.assign(gsub(k, n, DSIZE_ICON[k], DSIZE_BLURB[k]), { soon: `No ${n.toLowerCase()} dungeons yet. They are on their way.` })) });
+const gTopic = id => { for (const s of GUIDE) for (const u of s.subs) if (u.id === id) return u; return null; };
+// where an entry lives, as "section,topic,entry" for data-gto
+function gFindEntry(id) {
+  for (let si = 0; si < GUIDE.length; si++) for (let ui = 0; ui < GUIDE[si].subs.length; ui++) {
+    const ei = GUIDE[si].subs[ui].entries.findIndex(e => e.id === id); if (ei >= 0) return `${si},${ui},${ei}`;
+  }
+  return null;
+}
+gTopic('small').entries.push({ id: 'tower', name: 'Ruined Watchtower', icon: 'tower', dungeon: 'tower', pic: 'tower', power: DUNGEONS.tower.power,
+  text: ['A crumbling stone watchtower standing alone on the open Plains (in older worlds, in Meadows). Within 20 m a banner shows its recommended power next to yours.',
+    'Each floor is guarded, and the stair up is sealed by a Warded Hatch until every guardian on that floor is dead. Clearing a floor also unlocks its chest.',
+    'The Rotten Colossus waits on the roof. Beat it to unlock the treasure chest. The whole tower then turns to normal stone you can mine and build in. Until then its stonework cannot be broken and nothing can be built on or around it.'],
+  facts: [['Size', 'Small'], ['Levels', '3 floors + rooftop boss'], ['Found in', 'Plains (Meadows in older worlds)'], ['Guardians', '15 over 3 floors'], ['Boss', 'The Rotten Colossus']] });
+gTopic('bosses').entries.push({ id: 'colossus', name: 'The Rotten Colossus', icon: 'colossus', pic: 'colossus', mob: 'colossus', lootTitle: 'What it drops',
+  text: ['A hulking mass of rotten flesh and bone, the keeper of the Ruined Watchtower. It walks you down and swings its huge fists.',
+    'If you keep your distance (or every 9 to 12 seconds anyway) it crouches, groans and leaps onto the spot where you stood. The landing shakes the ground out to 4.5 blocks, hurting less further out, and throws you back.',
+    'Tip: when it crouches, run sideways. After landing it is dazed for a moment, so that is the time to strike. Below half health it is enraged: faster, leaping more often, eyes burning.'],
+  facts: [['Health', '160 (80 hearts)'], ['Punch', '8 damage on Normal, heavy knockback'], ['Leap smash', 'up to 10 damage within 4.5 blocks'], ['Dazed after landing', '1.2 seconds'],
+    ['Enraged', 'below half health'], ['Lives', 'Roof of the Ruined Watchtower'], ['Experience', '100'], ['Keeper boss', 'no trophy']] });
+gTopic('monsters').entries.push({ id: 'zombie_brute', name: 'Tower Brute', icon: 'brute', pic: 'zombie_brute', mob: 'zombie_brute', lootTitle: 'What it drops',
+  text: ['A big zombie in scavenged iron plate that guards the third floor of the Ruined Watchtower. It hits harder than a zombie, barely moves when hit and does not burn in daylight.'],
+  facts: [['Health', '30 (15 hearts)'], ['Damage', '5 on Normal'], ['Found', 'Ruined Watchtower, third floor'], ['Burns in sunlight', 'No']] });
+gTopic('biomes').entries.push({ id: 'plains', name: 'Plains', icon: 'plains',
+  text: ['Wide, nearly flat grassland with drifts of wildflowers, the odd lone oak and a few bushes. Horses roam here, along with plenty of cows, sheep and rabbits.',
+    'Ruined Watchtowers stand out on the Plains, easy to spot from far away.'],
+  facts: [['Ground', 'Grass, almost flat'], ['Plants', 'Tall grass, wildflowers, lone oaks, bushes'], ['Creatures', 'Horses, cows, sheep, rabbits'], ['Structures', 'Ruined Watchtower'], ['Worlds', 'New worlds']] });
 
 // ---- 02z_final.js
 // ---------- the creative palette: built last, after every block and item exists ----------
@@ -3357,12 +3490,226 @@ function gpxURL(name) {
 }
 const gpx = name => `<img class="gpx" alt="" draggable="false" src="${gpxURL(name)}">`;
 
+// ---- 03h_towertex.js
+// ---------- dungeon textures: the Ruined Watchtower (weathered stone, dark timber, a warded hatch, braziers, cobwebs) ----------
+const TOWER_STONE = hx('#8b867f'), TOWER_MORTAR = hx('#55514b');
+// staggered rows of 4-pixel bricks in uneven lengths; every brick its own tone, lit from the top left
+function towerBrickInto(p) {
+  const joints = [[5, 12], [2, 9], [7, 14], [0, 10]];
+  const tones = []; for (let i = 0; i < 16; i++) tones.push(0.86 + p.r() * 0.22);
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const row = y >> 2, ly = y & 3, J = joints[row];
+    if (ly === 3 || J.includes(x)) { p.set(x, y, mulc(TOWER_MORTAR, 0.9 + p.r() * 0.18)); continue; }
+    let bi = 0; for (const j of J) if (x > j) bi++;
+    if (bi === J.length && J[0] !== 0) bi = 0;   // the brick that wraps round the tile edge
+    const leftEdge = J.includes((x + 15) & 15), rightEdge = J.includes((x + 1) & 15);
+    const k = tones[row * 4 + bi] * (ly === 0 ? 1.12 : ly === 2 ? 0.9 : 1) * (leftEdge ? 1.06 : rightEdge ? 0.93 : 1);
+    p.set(x, y, mulc(TOWER_STONE, k * (1 + (p.r() - 0.5) * 0.1)));
+  }
+  // weathering: a few pits and chipped corners
+  for (let i = 0; i < 7; i++) { const x = p.r() * 16 | 0, y = p.r() * 16 | 0; if ((y & 3) !== 3) p.set(x, y, mulc(p.get(x, y), 0.78)); }
+}
+function buildTowerTiles() {
+  tile('tower_brick', p => towerBrickInto(p));
+  tile('tower_brick_mossy', p => {
+    towerBrickInto(p);
+    const moss = [hx('#4c6a33'), hx('#5f8040'), hx('#76984c')];
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const mortar = (y & 3) === 3, fall = 1 - y / 22;
+      if (p.r() < (mortar ? 0.6 : 0.1) * fall + (y < 2 ? 0.35 : 0)) p.set(x, y, mulc(moss[p.r() * 3 | 0], 0.92 + p.r() * 0.16));
+    }
+    p.blob(moss[1], 3, 6);
+    for (let i = 0; i < 5; i++) { const x = p.r() * 16 | 0; for (let y = 0; y < 2 + (p.r() * 4 | 0); y++) p.set(x, y, moss[(y + i) % 3]); }   // trailing strands
+  });
+  tile('tower_brick_cracked', p => {
+    towerBrickInto(p);
+    const dark = hx('#3b3833'), lit = hx('#a8a39b');
+    for (let c = 0; c < 2; c++) {
+      let x = 3 + (p.r() * 10 | 0);
+      for (let y = c ? 6 : 0; y < (c ? 16 : 11); y++) {
+        p.set(x, y, dark); p.set(x + 1, y, mulc(lit, 0.95));
+        if (p.r() < 0.45) { x += p.r() < 0.5 ? -1 : 1; p.set(x, y, dark); }
+      }
+    }
+    for (let y = 12; y < 15; y++) for (let x = 11; x < 15; x++) p.set(x, y, mulc(TOWER_MORTAR, 0.75 + p.r() * 0.1));   // a missing chip
+  });
+  // dark timber: four boards with grain, gaps and iron nails
+  const timber = (p, nails) => {
+    const base = hx('#5b3f28');
+    for (let b = 0; b < 4; b++) {
+      const t = 0.88 + p.r() * 0.2, cut = 3 + (p.r() * 10 | 0);
+      for (let ly = 0; ly < 4; ly++) for (let x = 0; x < TS; x++) {
+        const y = b * 4 + ly;
+        if (ly === 3) { p.set(x, y, hx('#2b1d12')); continue; }
+        let k = t * (ly === 0 ? 1.1 : 1) * (1 + (p.r() - 0.5) * 0.08);
+        if (((x * 7 + b * 13 + ly * 5) % 11) < 2) k *= 0.82;   // grain streaks
+        p.set(x, y, mulc(base, k));
+        if (x === cut && b % 2) p.set(x, y, hx('#2b1d12'));    // board ends
+      }
+      if (nails) for (const nx of [1, 14]) { p.set(nx, b * 4 + 1, hx('#a3a7ad')); p.set(nx, b * 4 + 2, hx('#55585e')); }
+    }
+  };
+  tile('tower_timber', p => timber(p, true));
+  tile('tower_timber_side', p => timber(p, false));
+  tile('tower_timber_end', p => {
+    p.fill(hx('#4a3220'), 0.05);
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if ((d | 0) % 3 === 0) p.set(x, y, mulc(hx('#3a2717'), 0.95 + p.r() * 0.1)); }
+  });
+  // the warded hatch: dark boards in an iron frame, crossed by bands, with an amber ward sigil in the middle
+  tile('warded_hatch', p => {
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const board = x >> 2, gap = (x & 3) === 3;
+      p.set(x, y, gap ? hx('#21160e') : mulc(hx('#4a3222'), (0.9 + ((board * 37) % 5) * 0.04) * (1 + (p.r() - 0.5) * 0.1)));
+    }
+    const iron = hx('#3c3f45'), ironL = hx('#6b7078'), rivet = hx('#9aa0a8');
+    for (let i = 0; i < TS; i++) { p.set(i, 0, ironL); p.set(i, 1, iron); p.set(i, 14, iron); p.set(i, 15, mulc(iron, 0.8)); p.set(0, i, ironL); p.set(1, i, iron); p.set(14, i, iron); p.set(15, i, mulc(iron, 0.8)); }
+    for (let i = 2; i < 14; i++) { p.set(i, 4, iron); p.set(i, 11, iron); }
+    for (const [x, y] of [[1, 1], [14, 1], [1, 14], [14, 14], [3, 4], [12, 4], [3, 11], [12, 11]]) p.set(x, y, rivet);
+    const amb = hx('#efba74'), core = hx('#ffe3b0');
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const d = Math.hypot(x - 7.5, y - 7.5);
+      if (d > 3.3 && d < 4.4) p.set(x, y, amb);
+      else if (Math.abs(x - 7.5) + Math.abs(y - 7.5) < 2.2) p.set(x, y, core);
+    }
+    for (const [x, y] of [[7, 2], [8, 2], [7, 13], [8, 13], [2, 7], [2, 8], [13, 7], [13, 8]]) p.set(x, y, mulc(amb, 0.85));
+  });
+  // brazier: an iron basin of glowing coals with a low flame
+  tile('brazier_top', p => {
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const e = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+      if (e > 6) p.set(x, y, e > 7 ? hx('#25272c') : hx('#4a4e55'));
+      else { const h = 1 - Math.hypot(x - 7.5, y - 7.5) / 8 + (p.r() - 0.5) * 0.5; p.set(x, y, h > 0.7 ? hx('#ffe08a') : h > 0.45 ? hx('#ffaa33') : h > 0.2 ? hx('#e2601c') : hx('#4a1d10')); }
+    }
+  });
+  tile('brazier_side', p => {
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      let c;
+      if (y < 3) c = y === 0 ? hx('#6b7078') : hx('#3c3f45');
+      else if (y < 11) c = x % 4 === 0 || x % 4 === 3 ? mulc(hx('#33363c'), 0.95 + p.r() * 0.1) : mixc(hx('#c2501a'), hx('#ffb040'), clamp(1 - (y - 3) / 8 + (p.r() - 0.5) * 0.3, 0, 1));
+      else if (y < 13) c = hx('#3c3f45');
+      else c = (x < 3 || x > 12) ? hx('#2a2c31') : null;
+      if (c) p.set(x, y, c); else p.set(x, y, hx('#1d1f23'));
+    }
+    for (const x of [2, 6, 9, 13]) p.set(x, 1, hx('#9aa0a8'));
+  });
+  tile('brazier_bottom', p => { p.fill(hx('#2a2c31'), 0.06); });
+  // a spark of sickly green light (the Colossus's eyes when it is enraged)
+  tile('fx_rot', p => {
+    p.clear();
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const d = Math.hypot(x - 7.5, y - 7.5);
+      if (d < 3) p.set(x, y, hx('#f0ffd0')); else if (d < 5) p.set(x, y, hx('#c4ff6e')); else if (d < 6.5) p.set(x, y, hx('#7fbf3a'), 160);
+    }
+  });
+  // cobweb: fine strands from the middle with a few rings
+  tile('cobweb', p => {
+    p.clear();
+    const silk = [232, 233, 238];
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) for (let s = -7; s <= 8; s++) { const x = Math.round(7.5 + dx * s), y = Math.round(7.5 + dy * s); if (p.r() < 0.85) p.set(x, y, silk, 200); }
+    for (const r of [2.5, 5, 7]) for (let a = 0; a < 6.283; a += 0.12) { const x = Math.round(7.5 + Math.cos(a) * r), y = Math.round(7.5 + Math.sin(a) * r); if (p.r() < 0.55) p.set(x, y, silk, 170); }
+  });
+}
+
+// ---- 03i_dungeonicons.js
+// ---------- guide icons for dungeons: the section gate, one skyline per size class, the Colossus, Plains, the Brute ----------
+// size icons are built from a list of towers, so each class reads bigger than the one before
+function gSkyline(towers, wall, flag) {
+  const g = []; for (let y = 0; y < 16; y++) g.push(new Array(16).fill('.'));
+  const set = (x, y, c) => { if (x >= 0 && x < 16 && y >= 0 && y < 16) g[y][x] = c; };
+  for (let x = 0; x < 16; x++) set(x, 14, 'g');
+  if (wall) for (const [a, b, h] of wall) for (let x = a; x <= b; x++) { for (let y = 14 - h; y < 14; y++) set(x, y, y === 14 - h ? 'S' : 's'); if ((x - a) % 2 === 0) set(x, 13 - h, 'S'); }
+  for (const [x0, w, h] of towers) {
+    const top = 14 - h;
+    for (let y = top; y < 14; y++) for (let x = x0; x < x0 + w; x++) set(x, y, x === x0 ? 'S' : x === x0 + w - 1 ? 'z' : 's');
+    for (let x = x0; x < x0 + w; x += 2) set(x, top - 1, 'S');
+    set(x0 + (w >> 1), top + 2, 'y');
+    if (h >= 6) { set(x0 + (w >> 1), 13, 'T'); set(x0 + (w >> 1), 12, 'T'); }
+  }
+  if (flag) { const [x, y] = flag; set(x, y, 'z'); set(x, y - 1, 'z'); set(x, y - 2, 'z'); set(x + 1, y - 2, 'r'); set(x + 2, y - 2, 'r'); set(x + 1, y - 1, 'r'); }
+  return g.map(r => r.join(''));
+}
+Object.assign(GUIDE_ICONS, {
+  dungeon: [
+    '................',
+    '....zzzzzzzz....',
+    '..zzsssyyssszz..',
+    '.zsssDDDDDDsssz.',
+    '.zssDTTTTTTDssz.',
+    '.zsDTTTTTTTTDsz.',
+    '.zsDTzTzzTzTDsz.',
+    '.zsDTzTzzTzTDsz.',
+    '.zsDzzzzzzzzDsz.',
+    '.zsDTzTzzTzTDsz.',
+    '.zsDTzOzzOzTDsz.',
+    '.zsDTzOzzOzTDsz.',
+    '.zsDzzzzzzzzDsz.',
+    '.zsDTzaTTazTDsz.',
+    'zzzzzzzzzzzzzzzz',
+    '................'],
+  dsmall: gSkyline([[6, 4, 9]]),
+  dmedium: gSkyline([[2, 3, 8], [11, 3, 8]], [[5, 10, 5]]),
+  dlarge: gSkyline([[1, 3, 7], [6, 4, 11], [12, 3, 7]], [[4, 5, 5], [10, 11, 5]]),
+  dmassive: gSkyline([[0, 3, 8], [4, 3, 10], [9, 3, 10], [13, 3, 8]], [[3, 3, 6], [7, 8, 7], [12, 12, 6]], [10, 2]),
+  dcolossal: gSkyline([[0, 2, 7], [3, 3, 10], [6, 4, 13], [10, 3, 10], [14, 2, 7]], [[2, 2, 6], [13, 13, 6]], [8, 0]),
+  colossus: [
+    '................',
+    '....gggggggg....',
+    '...gGGgggggGg...',
+    '..gggggggggggg..',
+    '..ghhhhhhhhhhg..',
+    '..gTGTggggTGTg..',
+    '..ggggghhggggg..',
+    '..gggggTTggggg..',
+    '..gggggggggggg..',
+    '..hTTTTTTTTTTh..',
+    '..hTETETETETTh..',
+    '.EgTTTTTTTTTTgE.',
+    '.Egggggggggggge.',
+    '..gggggggggggg..',
+    '...hhhhhhhhhh...',
+    '................'],
+  plains: [
+    '................',
+    '............YY..',
+    '...........YYYY.',
+    '...........YYYY.',
+    '............YY..',
+    '................',
+    '................',
+    '................',
+    '..R.........I...',
+    '.RyR.......IyI..',
+    '..R....B....I...',
+    '..g...ByB...g...',
+    'GGgGGGGgGGGGgGGG',
+    'gGgggGgggGggGggg',
+    'hghhghhhghhhhghh',
+    '................'],
+  brute: [
+    '................',
+    '.....SSSSSS.....',
+    '...SSssssssz....',
+    '..SSsssssssszz..',
+    '..Sssssssssssz..',
+    '..zzzzzzzzzzzz..',
+    '...zGgzSSzgGz...',
+    '...zgTzSSzTgz...',
+    '...gggzSSzggg...',
+    '...gggggggggg...',
+    '...ghhhhhhhhg...',
+    '...gggggggggg...',
+    '..SSsssssssszz..',
+    '.SsssssSSssssz..',
+    '.Sssssssssssszz.',
+    '................'],
+});
+
 // ---- 04_world.js
 // ---------- world: chunks, generation, block access, fluids, ticking ----------
 const CS = 16, CH = 224;
 const ck = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const bidx = (x, y, z) => (y << 8) | (z << 4) | x;
-const BIOME_NAMES = ['Ocean', 'Beach', 'Meadow', 'Oakwood', 'Birch Grove', 'Dunes', 'Frost Taiga', 'Peaks', 'Stony Shore', 'Alpine Grove'];
+const BIOME_NAMES = ['Ocean', 'Beach', 'Meadow', 'Oakwood', 'Birch Grove', 'Dunes', 'Frost Taiga', 'Peaks', 'Stony Shore', 'Alpine Grove', 'Plains'];
 const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const DIRS6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
@@ -3440,7 +3787,7 @@ function treeShape(type, r) {
 }
 
 class World {
-  constructor(seed, generation = 4) {   // 4 = more land and a spawn on a real landmass; 3 adds the slate / rosestone / marble pockets underground
+  constructor(seed, generation = 5) {   // 5 = Plains (and dungeons in them); 4 = more land and a spawn on a real landmass; 3 adds the slate / rosestone / marble pockets underground
     this.generation = generation;
     this.sea = generation === 1 ? 48 : 88;
     this.seed = seed | 0;
@@ -3523,7 +3870,9 @@ class World {
   }
 }
 // trees per column by biome: ocean, beach, meadow, oakwood, birch grove, dunes (cacti), frost taiga, peaks, stony shore, alpine grove
-World.TREE_DENS = [0, 0, 0.004, 0.045, 0.04, 0.006, 0.028, 0.003, 0, 0.024];
+World.TREE_DENS = [0, 0, 0.004, 0.045, 0.04, 0.006, 0.028, 0.003, 0, 0.024, 0.0005];   // [10] plains: rare lone oaks
+// a plains bush around a one-log stump: leaves beside it and a small cap
+const BUSH_SHAPE = [[1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1], [1, 1, 1], [-1, 1, -1], [0, 2, 0], [1, 2, 0], [-1, 2, 0], [0, 2, 1], [0, 2, -1]];
 // panel geometry for doors and ladders (local box), meta bits: 0-1 facing, 2 open, 3 upper half
 function panelBox(id, meta) {
   const door = BLOCKS[id].door, t = door ? 3 / 16 : 1 / 16;
@@ -3783,6 +4132,15 @@ Object.assign(World.prototype, {
       const ridge = 1 - Math.abs(this.nB.n2(x/125, z/125));
       landH += m*m*(18 + 52*ridge*ridge) + 7*m*this.nE.n2(x/33,z/33);
     }
+    // generation 5: Plains. A low-frequency "plainsness" field, in the temperate and not-too-wet band, away from mountains,
+    // pulls the land toward a nearly flat level; the weight is smooth, so plains roll gently into the hills around them
+    let pw = 0;
+    if (this.generation >= 5) {
+      const pn = this.nF.fbm2(x / 640 + 71.3, z / 640 - 33.7, 3);
+      const climate = smooth(-0.6, -0.3, temp) * (1 - smooth(0.3, 0.5, temp)) * (1 - smooth(0.16, 0.34, hum));
+      pw = smooth(-0.04, 0.1, pn) * climate * (1 - smooth(0.22, 0.48, mnt)) * smooth(0.02, 0.1, cont);
+      if (pw > 0) landH = lerp(landH, this.sea + 4.5 + (det * 0.5 + 0.5) * 2.2 + this.nE.n2(x / 120 + 9.1, z / 120 - 4.4) * 1.8, smooth(0.05, 0.5, pw));   // flat well before the biome edge (pw 0.5)
+    }
     let h = Math.round(lerp(oceanH, landH, coast));
     h = clamp(h, 6, this.generation === 1 ? 116 : CH - 12);
     // borders: the climate is roughened by small-scale noise plus a per-column speckle before a biome is picked,
@@ -3805,7 +4163,8 @@ Object.assign(World.prototype, {
       if (b === 1 && mnt + (hash2(x, z, this.seed + 41) - 0.5) * 0.1 > 0.15) b = 8;
       if (h > this.sea+24 && h < this.sea+50 && T < 0 && U > -0.18) b = 9;
     }
-    return { h, b, temp };
+    if (pw > 0.5 + (hash2(x, z, this.seed + 47) - 0.5) * 0.12 && (b === 2 || b === 3 || b === 4)) b = 10;   // dithered edge, like other borders
+    return { h, b, temp, pw };
   },
   // how thick the woods are around a column: biome tree densities averaged over a small cross, so forests thin out
   // gradually into meadows instead of stopping at a line
@@ -3943,6 +4302,13 @@ Object.assign(World.prototype, {
       const inside = wx >= x0 && wx < x0 + 16 && wz >= z0 && wz < z0 + 16;
       const ci = inside ? { h: heights[((wz - z0) << 4) | (wx - x0)], b: biomes[((wz - z0) << 4) | (wx - x0)] } : this.colInfo(wx, wz);
       if (ci.h <= this.sea) continue;
+      // plains: the odd low bush (a stump in a ball of leaves) between the rare lone oaks
+      if (ci.b === 10 && r > 0.003 && r < 0.0042) {
+        if (inside && b[(ci.h << 8) | ((wz - z0) << 4) | (wx - x0)] !== 2) continue;
+        place(wx, ci.h + 1, wz, 6);
+        for (const [dx, dy, dz] of BUSH_SHAPE) place(wx + dx, ci.h + dy, wz + dz, 7);
+        continue;
+      }
       if (r > 0.045 || r > this.treeDensity(wx, wz, ci.b)) continue;
       if (inside) {
         const g = b[(ci.h << 8) | ((wz - z0) << 4) | (wx - x0)];
@@ -3974,13 +4340,21 @@ Object.assign(World.prototype, {
           continue;
         }
       }
-      if (g === 2) {
+      if (g === 2 && bi === 10) {   // plains: thick grass, and flowers in drifts of mostly one colour
+        const wx = x0 + x, wz = z0 + z, patch = this.nC.n2(wx / 17 + 5.1, wz / 17 - 2.3);
+        if (patch > 0.32 && r < 0.3) {
+          const cell = hash2(Math.floor(wx / 12), Math.floor(wz / 12), S + 31), alt = hash2(wx, wz, S + 29);
+          b[above] = 27 + ((alt < 0.8 ? cell : alt) * 3 | 0);
+        } else if (r < 0.36) b[above] = 26;
+        else if (r < 0.366) b[above] = 27 + (hash2(wx, wz, S + 29) * 3 | 0);
+      } else if (g === 2) {
         const tg = bi === 2 ? 0.22 : bi === 7 ? 0.1 : 0.12;
         if (r < tg) b[above] = 26;
         else if (r < tg + (bi === 2 ? 0.035 : 0.012)) b[above] = 27 + (hash2(x0 + x, z0 + z, S + 29) * 3 | 0);
       } else if (g === 59 && r < 0.04) b[above] = 26;
       else if (g === 8 && bi === 5 && r < 0.012) b[above] = 61;
     }
+    this.stampDungeons(c);
     // apply the player's saved changes
     const ed = this.edits.get(c.key);
     if (ed) for (const [i, v] of ed) { b[i] = v & 255; c.m[i] = v >> 8; }
@@ -4076,7 +4450,8 @@ Object.assign(World.prototype, {
     if (d.shape === 'cross') {
       const bk = BLOCKS[below].key;
       let ok;
-      if (d.crop) ok = below === 47;
+      if (d.hangs) ok = true;
+      else if (d.crop) ok = below === 47;
       else if (d.soil) ok = caneSupported(this, x, y, z);
       else if (id === 25) ok = below === 8 || below === 25;
       else if (id === 61) ok = below === 8 || below === 3;
@@ -4224,6 +4599,257 @@ Object.assign(World.prototype, {
     return true;
   },
 });
+
+// ---- 04f_dungeons.js
+// ---------- dungeons in the world: where they stand, their layout, stamping them into chunks, box queries ----------
+// The world is cut into DCELL x DCELL cells and each cell may hold one dungeon. Whether it does is decided once (from the
+// seed, plus "nothing built or dug there yet" in old worlds) and saved with the world (`dsaved`), so a dungeon never
+// appears or vanishes later. Every chunk that overlaps a dungeon stamps its own slice of it in generate(), like trees.
+const DCELL = 448, DMARGIN = 3;
+const drot = (lx, lz, r) => r === 0 ? [lx, lz] : r === 1 ? [lz, -lx] : r === 2 ? [-lx, -lz] : [-lz, lx];
+const ddir = (vx, vz) => vx > 0 ? 0 : vx < 0 ? 1 : vz > 0 ? 2 : 3;   // a DIRS4 index
+const DSCR = [];
+// true at most every 3 seconds, so "sealed" / "locked" / "can't build" messages don't spam
+function dungeonNotice(g) { const t = performance.now(); if (t - (g.dNoticeT || -1e9) < 3000) return false; g.dNoticeT = t; return true; }
+
+Object.assign(World.prototype, {
+  // the dungeon in cell (gx, gz), or null
+  dungeonCell(gx, gz) {
+    if (this.noDungeons) return null;
+    if (!this.dcache) this.dcache = new Map();
+    if (!this.dsaved) this.dsaved = {};
+    const key = ck(gx, gz);
+    let d = this.dcache.get(key);
+    if (d !== undefined) return d;
+    const sk = gx + ',' + gz;
+    let spot = this.dsaved[sk];
+    if (spot === undefined) { spot = this.towerSpot(gx, gz) || 0; this.dsaved[sk] = spot; }
+    d = spot ? makeTower(this, spot[0], spot[1], spot[2], gx, gz) : null;
+    this.dcache.set(key, d);
+    return d;
+  },
+  // a flat, dry spot in the right biome (Plains in new worlds, Meadow in old ones), tried a few times per cell
+  towerSpot(gx, gz) {
+    const r = mulberry32((Math.imul(gx, 668265263) ^ Math.imul(gz, 374761393) ^ Math.imul(this.seed + 977, 1274126177)) | 0);
+    const want = this.generation >= 5 ? 10 : 2, flat = want === 10 ? 2 : 3, sea = this.sea;
+    for (let t = 0; t < 10; t++) {
+      const x = gx * DCELL + 24 + (r() * (DCELL - 48) | 0), z = gz * DCELL + 24 + (r() * (DCELL - 48) | 0);
+      const ci = this.colInfo(x, z);
+      if (ci.b !== want || ci.h <= sea + 1) continue;
+      let ok = true;
+      for (const [dx, dz] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, -10], [0, 10], [-10, 0], [10, 0]]) {
+        const c2 = this.colInfo(x + dx, z + dz);
+        if (Math.abs(c2.h - ci.h) > flat || c2.h <= sea + 1) { ok = false; break; }
+      }
+      if (ok && !this.towerBlocked(x, z)) return [x, ci.h, z];
+    }
+    return null;
+  },
+  // never over the spawn point or the player, and in an old world never over anything the player built or dug
+  towerBlocked(x, z) {
+    const R = 7 + DMARGIN + 2;
+    if (this.generation < 5) {
+      for (let cz = (z - R) >> 4; cz <= (z + R) >> 4; cz++) for (let cx = (x - R) >> 4; cx <= (x + R) >> 4; cx++) if (this.edits.has(ck(cx, cz))) return true;
+    }
+    if (!this.spawnPt) { const s = this.findSpawn(); this.spawnPt = [s[0], s[2]]; }
+    for (const [ax, az] of [this.spawnPt, ...(this.avoid || [])]) if (Math.abs(ax - x) < 36 && Math.abs(az - z) < 36) return true;
+    return false;
+  },
+  // dungeons whose protected box overlaps a rectangle (fills and returns `out`)
+  dungeonsIn(x0, z0, x1, z1, out = []) {
+    out.length = 0;
+    for (let gz = Math.floor(z0 / DCELL); gz <= Math.floor(z1 / DCELL); gz++) for (let gx = Math.floor(x0 / DCELL); gx <= Math.floor(x1 / DCELL); gx++) {
+      const d = this.dungeonCell(gx, gz);
+      if (d && d.box[3] >= x0 && d.box[0] <= x1 && d.box[5] >= z0 && d.box[2] <= z1) out.push(d);
+    }
+    return out;
+  },
+  // the dungeon whose protected box holds this point, or null (a dungeon never crosses its cell, so one lookup is enough)
+  dungeonAt(x, y, z) {
+    const d = this.dungeonCell(Math.floor(x / DCELL), Math.floor(z / DCELL));
+    return d && x >= d.box[0] && x < d.box[3] + 1 && y >= d.box[1] && y < d.box[4] + 1 && z >= d.box[2] && z < d.box[5] + 1 ? d : null;
+  },
+  // what the player has done there (saved with the world): guardians left per floor, boss alive, cleared, visited
+  dState(d) {
+    if (!this.dstate) this.dstate = {};
+    return this.dstate[d.id] || (this.dstate[d.id] = { left: d.floors.map(f => f.def.guards.reduce((n, gd) => n + gd[1], 0)), boss: 1, cleared: false, visited: false });
+  },
+  // the uncleared dungeon whose stonework holds this block (it can't be broken in survival), or null
+  protectedAt(x, y, z) {
+    const d = this.dungeonAt(x, y, z);
+    if (!d || this.dState(d).cleared) return null;
+    const c = d.core;
+    return x >= c[0] && x <= c[3] && y >= c[1] && y <= c[4] && z >= c[2] && z <= c[5] ? d : null;
+  },
+  // the uncleared dungeon whose box holds this cell (nothing can be placed there in survival), or null
+  noBuildAt(x, y, z) { const d = this.dungeonAt(x, y, z); return d && !this.dState(d).cleared ? d : null; },
+  stampDungeons(c) {
+    const x0 = c.cx * CS, z0 = c.cz * CS;
+    for (const d of this.dungeonsIn(x0, z0, x0 + 15, z0 + 15, DSCR)) stampTower(this, d, c);
+  },
+});
+
+// a dungeon chest at this block: { d, k } with k = floor index, or k = floors.length for the boss's treasure chest
+function dungeonChestAt(w, x, y, z) {
+  const d = w.dungeonAt(x, y, z); if (!d) return null;
+  const same = c => c[0] === x && c[1] === y && c[2] === z;
+  for (const f of d.floors) if (same(f.chest)) return { d, k: f.k };
+  return same(d.roof.chest) ? { d, k: d.floors.length } : null;
+}
+// why a dungeon chest is still locked, or '' when it opens
+function chestLockText(w, dc) {
+  const st = w.dState(dc.d);
+  if (st.cleared) return '';
+  if (dc.k < dc.d.floors.length) { const n = st.left[dc.k]; return n > 0 ? 'Locked: ' + n + (n === 1 ? ' guardian' : ' guardians') + ' left on this floor' : ''; }
+  return st.boss ? 'Locked: defeat ' + (MOBS[dc.d.def.boss] ? 'the ' + MOBS[dc.d.def.boss].name : 'the guardian of the roof') : '';
+}
+// a chest filled from a loot table the first time it is opened; the roll is pinned to the chest's position
+function lootChest(w, x, y, z, table) {
+  const r = mulberry32((Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ w.seed) | 0);
+  const slots = new Array(27).fill(null);
+  for (const s of rollLoot(table, r)) { let i, n = 0; do i = r() * 27 | 0; while (slots[i] && ++n < 60); if (!slots[i]) slots[i] = s; }
+  return slots;
+}
+
+// ---- the Ruined Watchtower ----
+// 13x13 stone tower on a 15x15 foundation. Ground floor (y+1..5), second (7..11), third (13..17), a stone roof at y+18
+// that overhangs the walls, with a parapet, a lookout turret on the north-east corner and the boss arena on top.
+// A two-wide stair climbs one wall per floor and turns a quarter each floor, so it winds round the tower; a Warded Hatch
+// covers the top of every flight until that floor's guardians are dead.
+function makeTower(w, X, Y, Z, gx, gz) {
+  const T = DUNGEONS.tower, S = w.seed;
+  const R = 10, LO = -6, HI = 28, W = 2 * R + 1, H = HI - LO + 1;
+  const grid = new Uint16Array(W * W * H), meta = new Uint8Array(W * W * H);
+  const gi = (dx, dy, dz) => ((dy - LO) * W + (dz + R)) * W + (dx + R);
+  const put = (dx, dy, dz, id, m = 0) => { const i = gi(dx, dy, dz); grid[i] = id + 1; meta[i] = m; };
+  const at = (dx, dy, dz) => grid[gi(dx, dy, dz)] - 1;   // -1 = left as the terrain made it
+  const hs = (dx, dy, dz, k) => hash3(X + dx, Y + dy, Z + dz, S + k);
+  const BR = B.tower_brick, MO = B.tower_brick_mossy, CR = B.tower_brick_cracked, TI = B.tower_timber, HA = B.warded_hatch, ST = B.tower_brick_stairs;
+  // weathered stone: moss low down, a crack here and there
+  const stone = (dx, dy, dz) => { const h = hs(dx, dy, dz, 71); return h < 0.08 + 0.32 * Math.max(0, 1 - (dy + 1) / 7) ? MO : h > 0.87 ? CR : BR; };
+  const ring = (n, f) => { for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === n) f(dx, dz); };
+
+  // clear the site, lay the foundation and the ground floor
+  for (let dy = 1; dy <= 26; dy++) for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) put(dx, dy, dz, 0);
+  for (let dy = -4; dy <= 0; dy++) for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) put(dx, dy, dz, stone(dx, dy, dz));
+  for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) put(dx, 0, dz, hs(dx, 0, dz, 73) < 0.22 ? CR : BR);
+  // walls
+  for (let dy = 1; dy <= 17; dy++) ring(6, (dx, dz) => put(dx, dy, dz, stone(dx, dy, dz)));
+  // upper floors: timber boards inside a stone border; the roof is stone and overhangs the walls on corbels
+  for (const fy of [6, 12]) for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) put(dx, fy, dz, Math.abs(dx) === 5 || Math.abs(dz) === 5 ? stone(dx, fy, dz) : TI);
+  for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) put(dx, 18, dz, stone(dx, 18, dz));
+  ring(7, (dx, dz) => { if (((dx + dz) & 1) === 0) put(dx, 17, dz, stone(dx, 17, dz)); });
+  // parapet with merlons, some of them fallen
+  ring(7, (dx, dz) => {
+    put(dx, 19, dz, hs(dx, 19, dz, 83) < 0.06 ? 0 : stone(dx, 19, dz));
+    const along = Math.abs(dz) === 7 ? dx : dz;
+    if ((along & 1) && hs(dx, 20, dz, 79) > 0.2) put(dx, 20, dz, stone(dx, 20, dz));
+  });
+  // the lookout turret, a brazier burning on top
+  for (let dy = 19; dy <= 23; dy++) for (let dz = -7; dz <= -5; dz++) for (let dx = 5; dx <= 7; dx++) put(dx, dy, dz, stone(dx, dy, dz));
+  for (const [dx, dz] of [[5, -7], [7, -7], [5, -5], [7, -5]]) put(dx, 24, dz, stone(dx, 24, dz));
+  put(6, 24, -6, B.brazier);
+  put(6, 21, -4, B.iron_bars); put(4, 21, -6, B.iron_bars);
+
+  // the three floors
+  const floors = [];
+  for (let k = 0; k < 3; k++) {
+    const base = k * 6, top = base + 6, P = (lx, lz) => drot(lx, lz, k);
+    const fwd = drot(0, -1, k), hi = ddir(fwd[0], fwd[1]);
+    for (let j = 1; j <= 5; j++) for (const lx of [4, 5]) {
+      const [dx, dz] = P(lx, 5 - j);
+      for (let y = base + 1; y < base + j; y++) put(dx, y, dz, stone(dx, y, dz));
+      put(dx, base + j, dz, ST, hi);
+    }
+    const hatch = [];
+    for (let j = 3; j <= 5; j++) for (const lx of [4, 5]) { const [dx, dz] = P(lx, 5 - j); put(dx, top, dz, HA); hatch.push([X + dx, Y + top, Z + dz]); }
+    for (const lx of [4, 5]) { const [dx, dz] = P(lx, -1); put(dx, top, dz, ST, hi); }   // the last step is set into the floor above
+    const [cx, cz] = P(-5, -5), cf = drot(0, 1, k);
+    put(cx, base + 1, cz, B.chest, ddir(cf[0], cf[1]));
+    const [bx, bz] = P(-5, 5); put(bx, base + 1, bz, B.brazier);
+    for (const [lx, lz] of [[-6, 0], [0, -6], [0, 6]]) {   // arrow slits (not on the stair wall, and the doorway takes the ground floor's)
+      if (k === 0 && lz === 6) continue;
+      const [dx, dz] = P(lx, lz); put(dx, base + 2, dz, B.iron_bars); put(dx, base + 3, dz, B.iron_bars);
+    }
+    floors.push({ k, def: T.floors[k], base, y0: Y + base + 1, y1: Y + base + 5, hatch, chest: [X + cx, Y + base + 1, Z + cz], spawns: [] });
+  }
+  // ground floor: an arched doorway with braziers either side, three cracked pillars and the stump of a fourth
+  for (let dx = -1; dx <= 1; dx++) for (let dy = 1; dy <= 3; dy++) put(dx, dy, 6, 0);
+  put(-1, 3, 6, ST, 1 | 4); put(1, 3, 6, ST, 0 | 4);
+  put(-2, 1, 7, B.brazier); put(2, 1, 7, B.brazier);
+  for (const [px, pz] of [[-3, -3], [-3, 3], [3, -3]]) for (let dy = 1; dy <= 5; dy++) put(px, dy, pz, hs(px, dy, pz, 89) < 0.35 ? CR : stone(px, dy, pz));
+  put(3, 1, 3, CR); put(3, 2, 3, MO); put(2, 1, 3, ST, 1); put(3, 1, 2, CR);
+  // second floor: old timber crates, a few webs
+  put(-5, 7, -2, TI); put(-5, 7, -1, TI); put(-5, 8, -1, TI); put(-4, 7, -1, TI);
+  put(5, 11, -5, B.cobweb); put(-5, 11, 4, B.cobweb); put(-5, 11, 3, B.cobweb);
+  // third floor: the north-west corner has fallen in; rubble and webs
+  for (let dy = 14; dy <= 17; dy++) for (let t = 0; t <= 4; t++) for (const [dx, dz] of [[-6, -6 + t], [-6 + t, -6]]) {
+    if (t <= dy - 14 + (hs(dx, dy, dz, 97) < 0.5 ? 1 : 0)) put(dx, dy, dz, 0);
+  }
+  ring(7, (dx, dz) => {
+    const t = (dx + 7) + (dz + 7);
+    if (t <= 3) { put(dx, 19, dz, 0); put(dx, 20, dz, 0); put(dx, 17, dz, 0); }
+    if (t <= 1) put(dx, 18, dz, 0);
+  });
+  put(-5, 13, -5, CR); put(-4, 13, -5, ST, 0); put(-5, 14, -5, MO);
+  for (const [dx, dy, dz] of [[5, 17, 4], [4, 17, 5], [5, 16, 5], [0, 17, 5], [-3, 17, -5], [5, 17, 0], [-2, 17, 5]]) put(dx, dy, dz, B.cobweb);
+  // the roof: the treasure chest on a plinth, braziers on two corners
+  put(5, 19, 5, stone(5, 19, 5)); put(5, 20, 5, B.chest, 1);
+  put(-7, 20, 7, B.brazier); put(7, 20, 7, B.brazier);
+
+  // where each floor's guardians stand
+  const CAND = [[0, 0], [-2, 2], [2, -2], [-1, -3], [1, 3], [-3, 0], [0, -2], [2, 1], [-2, -1], [3, 0], [-1, 1], [1, -1]];
+  for (const f of floors) for (const [lx, lz] of CAND) {
+    const [dx, dz] = drot(lx, lz, f.k), y = f.base + 1;
+    if (at(dx, y, dz) === 0 && at(dx, y + 1, dz) === 0 && at(dx, f.base, dz) > 0) f.spawns.push([X + dx + 0.5, Y + y, Z + dz + 0.5]);
+  }
+  // fallen stones in the grass, thickest under the broken corner
+  const rubble = [];
+  for (let dz = -9; dz <= 9; dz++) for (let dx = -9; dx <= 9; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) < 8) continue;
+    const h = hash2(X + dx, Z + dz, S + 101), near = dx < -3 && dz < -3;
+    if (h < (near ? 0.3 : 0.05)) rubble.push([X + dx, Z + dz, h < 0.015 || (near && h < 0.1) ? ST : (h * 1000 & 1) ? CR : MO, (h * 4000) & 3]);
+  }
+  const list = [];
+  for (let dy = LO; dy <= HI; dy++) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+    const i = gi(dx, dy, dz); if (grid[i]) list.push(X + dx, Y + dy, Z + dz, (grid[i] - 1) | (meta[i] << 8));
+  }
+  return {
+    id: 'tower@' + X + ',' + Z, type: 'tower', def: T, x: X, y: Y, z: Z, gx, gz,
+    core: [X - 7, Y - 4, Z - 7, X + 7, Y + 25, Z + 7],
+    box: [X - 7 - DMARGIN, Y - 6, Z - 7 - DMARGIN, X + 7 + DMARGIN, Y + 30, Z + 7 + DMARGIN],
+    floors, roof: { y0: Y + 19, y1: Y + 24, chest: [X + 5, Y + 20, Z + 5], boss: [X + 0.5, Y + 19, Z + 0.5] },
+    list: Int32Array.from(list), rubble,
+  };
+}
+// write a dungeon's slice into a freshly generated chunk
+function stampTower(w, d, c) {
+  const x0 = c.cx * CS, z0 = c.cz * CS, b = c.b, m = c.m, L = d.list;
+  for (let i = 0; i < L.length; i += 4) {
+    const lx = L[i] - x0, lz = L[i + 2] - z0, y = L[i + 1];
+    if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < 1 || y >= CH) continue;
+    const k = (y << 8) | (lz << 4) | lx; b[k] = L[i + 3] & 255; m[k] = L[i + 3] >> 8;
+  }
+  // footings: stone under the foundation down to firm ground, in case the land dips or a cave runs underneath
+  for (let wz = d.z - 7; wz <= d.z + 7; wz++) for (let wx = d.x - 7; wx <= d.x + 7; wx++) {
+    const lx = wx - x0, lz = wz - z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15) continue;
+    for (let y = d.y - 5, n = 0; y > 0 && n < 14; y--, n++) {
+      const k = (y << 8) | (lz << 4) | lx, cur = b[k];
+      if (cur && BLOCKS[cur].solid && !BLOCKS[cur].replace) break;
+      b[k] = B.tower_brick; m[k] = 0;
+    }
+  }
+  for (const [rx, rz, id, rm] of d.rubble) {
+    const lx = rx - x0, lz = rz - z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15) continue;
+    for (let y = d.y + 4; y > d.y - 6; y--) {
+      const cur = b[(y << 8) | (lz << 4) | lx];
+      if (!cur || !BLOCKS[cur].opaque || BLOCKS[cur].leaf) continue;
+      const k = ((y + 1) << 8) | (lz << 4) | lx;
+      if (!b[k] || BLOCKS[b[k]].replace || BLOCKS[b[k]].shape === 'cross') { b[k] = id; m[k] = id === B.tower_brick_stairs ? rm : 0; }
+      break;
+    }
+  }
+}
 
 // ---- 05_mesh.js
 // ---------- chunk mesher ----------
@@ -5692,6 +6318,8 @@ const MOBS = {
   husk:     { name: 'Husk', hp: 20, speed: 2.5, hw: 0.3, h: 1.95, hostile: true, dmg: [0, 2, 3, 4], reach: true, drops: r => [[317, r() * 3 | 0], [258, r() < 0.025 ? 1 : 0]] },
   skeleton: { name: 'Skeleton', hp: 20, speed: 2.5, hw: 0.3, h: 1.99, hostile: true, dmg: [0, 2, 3, 4], burns: true, archer: true, drops: r => [[267, r() * 3 | 0], [319, r() * 3 | 0], [320, r() < 0.085 ? 1 : 0]] },
   spider:   { name: 'Spider', hp: 16, speed: 3.6, hw: 0.7, h: 0.9, hostile: true, dmg: [0, 2, 2, 3], leap: true, climbs: true, dayCalm: true, drops: r => [[269, r() * 3 | 0]] },
+  colossus: { name: 'The Rotten Colossus', hp: 160, speed: 2.6, hw: 0.9, h: 3.6, hostile: true, boss: true, dmg: [0, 5, 8, 11], reach: true,
+    drops: r => typeof LOOT !== 'undefined' && LOOT.colossus ? rollLoot('colossus', r).map(s => [s.id, s.n]) : [[I.iron_ingot, 2 + (r() * 4 | 0)], [I.gold_ingot, 1 + (r() * 3 | 0)], [I.coal, 4 + (r() * 5 | 0)], [I.flint, r() * 3 | 0], [I.bone, r() * 3 | 0], [I.string, r() * 3 | 0], [317, r() * 4 | 0], [I.gem, r() < 0.08 ? 1 : 0]] },
   slime:    { name: 'Slime', hp: 16, speed: 2.2, hw: 0.26, h: 0.52, hostile: true, slime: true, dmg: [0, 2, 3, 4], drops: (r, m) => m.size === 1 ? [[322, r() * 3 | 0]] : [] },
 };
 const MODELS = { player: () => heroParts() };   // the creature models are added in 07d_mobmodels.js
@@ -5711,8 +6339,11 @@ function drawModel(key, x, y, z, yaw, scale, anim, light, tint) {
   const sw = Math.sin(anim.walk) * 0.8 * anim.amt;
   const drawPart = (pt) => {
     const m = _mPart;
-    m.set(base); M4.pT(m, pt.p[0], pt.p[1], pt.p[2]);
-    switch (pt.a) {
+    m.set(base);
+    if (pt.pre) pt.pre(m, anim);   // a parent's motion (the body a head or an arm hangs from)
+    M4.pT(m, pt.p[0], pt.p[1], pt.p[2]);
+    if (pt.pose) pt.pose(m, anim, sw);   // a part that animates itself (big creatures with their own poses)
+    else switch (pt.a) {
       case 'head': M4.pRY(m, anim.headYaw || 0); M4.pRX(m, anim.headPitch || 0); if (anim.baby) M4.pS(m, 1.45, 1.45, 1.45); break;
       case 'legA': if (anim.ride) { M4.pRZ(M4.pRX(m, -1.3), -0.35); break; } M4.pRX(m, anim.sit ? -0.42 : sw); break;
       case 'legB': if (anim.ride) { M4.pRZ(M4.pRX(m, -1.3), 0.35); break; } M4.pRX(m, anim.sit ? -0.42 : -sw); break;
@@ -5760,7 +6391,9 @@ const HC = {
 const jig = (c, x, y, z, a = 0.06, s = 0) => mulc(c, 1 + (vr(x, y, z, s) - 0.5) * 2 * a);
 
 // turn a colour function over a voxel box into an entity mesh (per-vertex colour, ambient occlusion)
-function voxMesh(box, fn, sc = 1) {
+function voxMesh(box, fn, sc = 1) { return makeEntMesh(voxQuads(box, fn, sc)); }
+// the same faces as a flat vertex list (9 numbers a vertex, 4 vertices a face); guide portraits draw these in 2D
+function voxQuads(box, fn, sc = 1) {
   const [x0, y0, z0, x1, y1, z1] = box, W = x1 - x0, H = y1 - y0, D = z1 - z0;
   const col = new Array(W * H * D).fill(null);
   const at = (x, y, z) => ((z - z0) * H + (y - y0)) * W + (x - x0);
@@ -5786,7 +6419,7 @@ function voxMesh(box, fn, sc = 1) {
       }
     }
   }
-  return makeEntMesh(out);
+  return out;
 }
 
 // ---- head: 16 voxels each way, with hair, face, ears and a nose that sticks out ----
@@ -6120,7 +6753,7 @@ const H = hx;
 function vpart(key, box, fn, p, a, extra) {
   let mesh = meshCache.get('mob_' + key);
   if (!mesh) { mesh = voxMesh(box, fn); meshCache.set('mob_' + key, mesh); }
-  return Object.assign({ k: key, mesh, p, a }, extra || {});
+  return Object.assign({ k: key, mesh, p, a, box, fn }, extra || {});   // box + fn kept for guide portraits
 }
 
 // ---------------- pig ----------------
@@ -6862,7 +7495,8 @@ class Mob {
     this.iframe = 0.5;
     this.hp -= dmg; this.hurt = 0.4;
     const dx = this.x - fx, dz = this.z - fz, d = Math.hypot(dx, dz) || 1, kb = this.T.slime ? 7 / Math.sqrt(this.size) : 7;
-    this.vx = dx / d * kb; this.vz = dz / d * kb; this.vy = 5.5;
+    const kr = 1 - (this.T.kbRes || 0);   // heavy creatures barely budge
+    this.vx = dx / d * kb * kr; this.vz = dz / d * kb * kr; this.vy = 5.5 * kr;
     const who = src === 'player' ? g.player : src instanceof Mob ? src : null;
     if (!this.T.hostile && !this.T.wolf) this.panic = 5;
     if (this.T.dayCalm) this.provoked = true;
@@ -6872,19 +7506,20 @@ class Mob {
     }
     sfx('mobhurt', this.type);
     if (this.hp <= 0) {
-      this.dying = 0.6;
+      this.dying = this.T.dieTime || 0.6;
       // Looting on the player's sword: each drop line can roll up to `lv` extra
       const lv = src === 'player' ? enchLevel(g.player.held(), 'looting') : 0;
       if (!this.baby) for (let [id, n] of this.T.drops(Math.random, this)) {
         if (lv && n > 0) n += Math.random() * (lv + 1) | 0;
         if (n > 0) g.items.push(new ItemEnt(id, n, 0, this.x, this.y + 0.5, this.z));
       }
-      if (src === 'player' && !this.baby && g.mode === 0) spawnXp(g, this.x, this.y + 0.5, this.z, this.T.slime ? this.size : this.T.hostile ? 5 : 1 + (Math.random() * 3 | 0));
+      if (src === 'player' && !this.baby && g.mode === 0) spawnXp(g, this.x, this.y + 0.5, this.z, this.T.slime ? this.size : this.T.hostile ? (this.T.xp || 5) : 1 + (Math.random() * 3 | 0));
       if (this.T.slime && this.size > 1) {
         const n = 2 + (Math.random() * 3 | 0);
         for (let i = 0; i < n; i++) g.mobs.push(new Mob('slime', this.x + (Math.random() - 0.5) * this.size * 0.5, this.y + 0.2, this.z + (Math.random() - 0.5) * this.size * 0.5, { size: this.size / 2 }));
       }
       if (src === 'player') g.stats.kills++;
+      if (this.guard) dungeonGuardDown(g, this);
     }
   }
   // fire an arrow at a target, aimed high enough to drop onto it
@@ -6903,10 +7538,12 @@ class Mob {
     if (this.dying) { this.dying -= dt; if (this.dying <= 0) { this.dead = true; for (let i = 0; i < 10; i++) g.particle(this.x, this.y + this.h * 0.5, this.z, TILE.wool, 0.6); } return; }
     if (!w.loaded(Math.floor(this.x), Math.floor(this.z))) return;   // waits until its chunk is back
     const dx = p.x - this.x, dz = p.z - this.z, dist = Math.hypot(dx, dz), dyp = p.y - this.y;
-    if (!this.tame) {
+    if (this.guard) { /* dungeon guardians never despawn (13f_dungeons.js looks after them) */ }
+    else if (!this.tame) {
       if (dist > (T.hostile ? 96 : 140)) { this.dead = true; return; }
       if (T.hostile && dist > 32 && (this.life = (this.life || 0) + dt) > 30 && Math.random() < dt / 40) { this.dead = true; return; }   // far monsters fade away
     } else if (dist > 24 && !this.sit && p.alive) this.teleportNear(w, p);
+    if (T.ai) return T.ai(this, dt, g, dist);   // bosses run their own fight
     if (T.swim) return this.swimUpdate(dt, g, dist);
     if (p.mount === this) return this.rideUpdate(dt, g);
     if (this.rear > 0) this.rear = Math.max(0, this.rear - dt);
@@ -6921,7 +7558,7 @@ class Mob {
     // who is it after?
     let target = null;
     const canHurtPlayer = p.alive && g.mode === 0 && g.difficulty > 0;
-    if (T.hostile && canHurtPlayer && dist < (T.slime ? 16 : 32) && Math.abs(dyp) < 10 && !(T.dayCalm && g.daylight > 0.5 && !this.provoked)) target = p;
+    if (T.hostile && canHurtPlayer && dist < (T.slime ? 16 : 32) && Math.abs(dyp) < 10 && !(T.dayCalm && g.daylight > 0.5 && !this.provoked) && (!this.guard || guardSees(this, g))) target = p;
     if (T.wolf) {
       if (this.tame) { if (this.target && (this.target.dead || this.target.dying)) this.target = null; target = this.sit ? null : this.target || null; }
       else if (this.angry > 0 && this.attacker && (this.attacker !== p || canHurtPlayer) && !this.attacker.dead) target = this.attacker;
@@ -7074,9 +7711,9 @@ class Mob {
   }
   draw(g) {
     const l = lightAt(g.world, this.x, this.y + this.h * 0.6, this.z);
-    const tint = this.hurt > 0 || this.dying ? [0.9, 0.1, 0.1, 0.45] : null;
+    const tint = this.hurt > 0 || (this.dying && (!this.T.dieTime || this.dying > this.T.dieTime - 0.4)) ? [0.9, 0.1, 0.1, 0.45] : null;
     let yaw = this.yaw;
-    if (this.dying) yaw += (0.6 - this.dying) * 3;
+    if (this.dying && !this.T.dieTime) yaw += (0.6 - this.dying) * 3;
     const T = this.T, t = g.time * 0.05;
     const anim = { walk: this.walk, amt: this.amt, headYaw: this.headYaw, headPitch: this.headPitch, baby: this.baby, squash: this.squash };
     if (T.reach) anim.reach = this.chasing ? 1.45 : 0.2;
@@ -7092,7 +7729,8 @@ class Mob {
     if (T.horse) { anim.tailUp = 0.05 + Math.sin(g.time * 0.08 + this.x) * 0.08; anim.wag = Math.sin(g.time * 0.05 + this.z) * 0.18; if (this.rear) anim.tilt = -this.rear; }
     if (this.type === 'squid') { anim.tilt = -clamp(Math.hypot(this.vx, this.vz) * 0.45, 0, 1.1); anim.tent = 0.12 + (this.thrust || 0) * 0.9 + Math.sin(this.walk * 2) * 0.08; }
     if (T.fish) { anim.wiggle = Math.sin(this.walk * 3) * 0.5; anim.roll = this.roll || 0; }
-    const scale = (this.baby ? 0.55 : 1) * (T.slime ? this.size : 1);
+    if (T.anim) T.anim(this, anim, g);   // creatures with their own poses fill in the rest
+    const scale = (this.baby ? 0.55 : 1) * (T.slime ? this.size : 1) * (T.scale || 1);
     drawModel(this.modelKey(), this.x, this.y, this.z, yaw, scale, anim, l, tint);
   }
 }
@@ -7390,6 +8028,370 @@ class Particles {
   }
 }
 
+// ---- 07g_dungeonmobs.js
+// ---------- dungeon creatures: the Tower Brute (an armoured zombie) ----------
+// Plate is laid one voxel proud of the zombie underneath, so the iron reads as real pieces worn over the body.
+const IRONP = { m: H('#a7abb1'), l: H('#ccd0d5'), d: H('#7b8086'), dd: H('#555a61'), rivet: H('#e6e8eb'), strap: H('#4d3523'), strapL: H('#6a4a31') };
+const bruteOut = (x, y, z, x0, y0, z0, x1, y1, z1) => !inb(x, y, z, x0, y0, z0, x1, y1, z1);
+// shade a plate voxel: lighter on top edges, darker underneath, a dent here and there
+const brutePlate = (x, y, z, top, bot) => pj(y >= top ? IRONP.l : y <= bot ? IRONP.d : vr(x >> 1, y >> 1, z >> 1, 41) < 0.12 ? IRONP.dd : IRONP.m, x, y, z, 0.05);
+function bruteHead(x, y, z) {
+  // nose guard down the middle of the face
+  if (z === -10 && (x === -1 || x === 0) && y >= 5 && y <= 12) return y === 12 ? IRONP.l : brutePlate(x, y, z, 99, 5);
+  // the helmet: a cap with a brim, worn over the zombie's head
+  if (inb(x, y, z, -9, 9, -9, 9, 17, 9) && bruteOut(x, y, z, -8, 0, -8, 8, 16, 8)) {
+    if (z === -9 && y < 11) return null;                    // open face under the brim
+    if (y === 9 || y === 10) return (x + z) % 5 === 0 ? IRONP.rivet : pj(IRONP.dd, x, y, z, 0.04);   // the brim band
+    if (y === 16 && (x === -1 || x === 0)) return IRONP.l;  // a raised ridge over the crown
+    return brutePlate(x, y, z, 15, 11);
+  }
+  if (y === 17 && (x === -1 || x === 0) && z >= -8 && z <= 7) return IRONP.l;
+  return zHead(ZOM)(x, y, z);
+}
+function bruteBody(x, y, z) {
+  if (inb(x, y, z, -9, -15, -5, 9, 1, 5) && bruteOut(x, y, z, -8, -24, -4, 8, 0, 4)) {
+    if (y <= -14) return pj((x & 3) === 0 ? IRONP.strapL : IRONP.strap, x, y, z, 0.04);   // leather belt
+    if (y === 0 && Math.abs(x + 0.5) < 3) return null;                                     // neck opening
+    if ((z === -5 || z === 4) && (x === -6 || x === 5) && (y === -2 || y === -10)) return IRONP.rivet;
+    if (z === -5 && (x === -1 || x === 0) && y < -1) return IRONP.d;                     // the plate's centre ridge
+    return brutePlate(x, y, z, -1, -12);
+  }
+  return zBody(ZOM)(x, y, z);
+}
+function bruteArm(x, y, z) {
+  // a round pauldron over the shoulder
+  if (inb(x, y, z, -5, -8, -5, 5, 2, 5) && bruteOut(x, y, z, -4, -24, -4, 4, 0, 4)) {
+    if (y < -6 && (x === -5 || x === 4 || z === -5 || z === 4) && ((x + z) & 1)) return null;   // scalloped lower edge
+    if (y === 1 && (x <= -4 || x >= 3 || z <= -4 || z >= 3)) return null;
+    return brutePlate(x, y, z, 0, -6);
+  }
+  // an iron bracer on the forearm
+  if (y >= -20 && y <= -14 && bruteOut(x, y, z, -4, -24, -4, 4, 0, 4) && inb(x, y, z, -5, -24, -5, 5, 0, 5)) return y === -14 || y === -20 ? IRONP.dd : brutePlate(x, y, z, 99, -99);
+  return zArm(ZOM)(x, y, z);
+}
+function bruteLeg(x, y, z) {
+  if (z === -5 && x >= -3 && x <= 2 && y >= -16 && y <= -9) return y === -9 || y === -16 ? IRONP.dd : (x === -3 || x === 2) && y === -12 ? IRONP.rivet : brutePlate(x, y, z, -10, -15);   // knee guard
+  return zLeg(ZOM)(x, y, z);
+}
+MODELS.zombie_brute = () => [
+  vpart('brute_head', [-9, 0, -10, 9, 18, 9], bruteHead, [0, 24, 0], 'head'),
+  vpart('brute_body', [-9, -24, -5, 9, 1, 5], bruteBody, [0, 24, 0]),
+  vpart('brute_arm', [-5, -24, -5, 5, 2, 5], bruteArm, [-6.5, 24, 0], 'armA'),
+  vpart('brute_arm', [-5, -24, -5, 5, 2, 5], bruteArm, [6.5, 24, 0], 'armB'),
+  vpart('brute_leg', [-4, -24, -5, 4, 0, 4], bruteLeg, [-2, 12, 0], 'legA'),
+  vpart('brute_leg', [-4, -24, -5, 4, 0, 4], bruteLeg, [2, 12, 0], 'legB'),
+];
+MOBS.zombie_brute = Object.assign({}, MOBS.zombie, {
+  name: 'Tower Brute', hp: 30, speed: 2.2, hw: 0.36, h: 2.15, scale: 1.1, dmg: [0, 3, 5, 6], burns: false, kbRes: 0.4,
+  drops: r => [[317, 1 + (r() * 3 | 0)], [258, r() < 0.4 ? 1 + (r() * 2 | 0) : 0], [257, r() < 0.5 ? 1 + (r() * 2 | 0) : 0]],
+});
+
+// ---- 07h_colossus.js
+// ---------- the Rotten Colossus: the Ruined Watchtower's boss (model and poses) ----------
+// An original hulk of rotten flesh about 3.4 blocks tall, hunched like a great ape: huge shoulders with a hump of
+// bone shards, a small sunken head with a heavy underbite, arms so long the knuckles drag, short thick legs in torn
+// trousers held up by a rope, a bloated stitched gut and one flank torn open to the ribs.
+// Built in the same voxel units as every other creature (16 per block). The body leans from the hips; the head and
+// the arms ride on the body (`pre`), and every part poses itself from values colossusAnim() puts on `anim`.
+const COL = { s: H('#6d7a5c'), sl: H('#87946f'), sd: H('#56614a'), sdd: H('#414a38'), blot: H('#4a5240'), sick: H('#8f9459'),
+  wound: H('#74332c'), woundD: H('#3f1d1a'), cav: H('#271a17'), bone: H('#d8d0b4'), boneD: H('#aca38a'),
+  cloth: H('#4c463a'), clothD: H('#38342b'), clothL: H('#5e5848'), rope: H('#9b8757'), ropeD: H('#6e5e3a'),
+  eye: H('#c4ff6e'), eyeCore: H('#f4ffd6'), sock: H('#1d1714'), mouth: H('#231714'), tooth: H('#ddd3b2'), nail: H('#2f2a23') };
+const COL_HIP = [0, 9, 1.5];   // pivots are in pixels: half the voxel numbers (one voxel is half a pixel; the model is drawn at scale 2)
+// distance from p to the segment a-b, and how far along it (0..1)
+function colSeg(px, py, pz, a, b) {
+  const vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2], wx = px - a[0], wy = py - a[1], wz = pz - a[2];
+  const t = clamp((wx * vx + wy * vy + wz * vz) / (vx * vx + vy * vy + vz * vz), 0, 1);
+  return [Math.hypot(wx - vx * t, wy - vy * t, wz - vz * t), t];
+}
+// rotten skin: lighter on top, darker underneath, blotched and sallow in patches
+function colSkin(x, y, z, top, bot, seed) {
+  const r = vr(x >> 2, y >> 2, z >> 2, seed), r2 = vr(x >> 1, y >> 1, z >> 1, seed + 3);
+  let c = y >= top ? COL.sl : y <= bot ? COL.sd : COL.s;
+  if (r < 0.13) c = COL.blot; else if (r > 0.95) c = COL.sick;
+  if (r2 < 0.04) c = COL.sdd;
+  return pj(c, x, y, z, 0.07);
+}
+// the bone shards growing out of the back, and the spine ridge
+const COL_SHARDS = [[[-10, 27, 6], [-14, 36, 12]], [[10, 27, 6], [14, 37, 12]], [[-4, 29, 9], [-5, 36, 15]], [[4, 29, 9], [6, 35, 15]], [[0, 25, 11], [0, 31, 16]]];
+const COL_NECK = [[0, 23, -5], [0, 27.5, -15]];
+function colTorso(x, y, z) {
+  const X = x + 0.5, Y = y + 0.5, Z = z + 0.5;
+  for (const [a, b] of COL_SHARDS) {   // tapering shards of pale bone
+    const [d, t] = colSeg(X, Y, Z, a, b);
+    if (d < 1.9 - t * 1.5) return pj(t > 0.75 ? COL.bone : COL.boneD, x, y, z, 0.05);
+  }
+  {   // the thick neck that carries the head out in front of the shoulders
+    const [nd, nt] = colSeg(X, Y, Z, COL_NECK[0], COL_NECK[1]);
+    if (nd < 5.8 - nt * 0.6) return colSkin(x, y, z, 30, 24, 21);
+  }
+  let w, d;
+  if (Y < 0) { w = 11 + Y * 0.35; d = 8.5; }
+  else if (Y < 12) { w = 11.5 + Y * 0.12; d = 9.5; }
+  else if (Y < 26) { const t = (Y - 12) / 14; w = 13 + t * 4.5; d = 10 + t * 1.5; }
+  else { const t = (Y - 26) / 6; w = 17.5 - t * t * 8; d = 11.5 - t * t * 5; }
+  if (Y < -5.5 || Y > 32 || w <= 1) return null;
+  const hump = Y > 13 ? Math.max(0, 1 - Math.abs(Y - 24) / 9) * Math.max(0, 1 - Math.abs(X) / 12) * 5 : 0;
+  const gut = Y > -4 && Y < 13 ? Math.max(0, 1 - ((Y - 4) / 9) ** 2) * Math.max(0, 1 - (X / 11) ** 2) * 5 : 0;
+  const zz = Z > 0 ? Z / (d + hump) : Z / (d + gut);
+  const v = Math.abs(X / w) ** 2.6 + Math.abs(zz) ** 2.6;
+  // spine knobs down the back
+  if (Z > 0 && (x === -1 || x === 0) && Y > 13 && Y < 31 && v > 1 && v < 1.35 && (y % 5) < 2) return pj(COL.boneD, x, y, z, 0.04);
+  if (v > 1) return null;
+  const outer = v > 0.8;
+  // trousers and the rope that holds them up
+  if (Y < -1) return pj(vr(x >> 1, y >> 1, z >> 1, 31) < 0.2 ? COL.clothD : COL.cloth, x, y, z, 0.05);
+  if (Y < 1) return pj(((x + z + (y << 1)) & 3) < 2 ? COL.rope : COL.ropeD, x, y, z, 0.03);
+  // the torn flank: ribs over a dark hollow, raw edges round it
+  const inRib = X > 2.5 && X < 10.5 && Y > 13 && Y < 23 && Z < -3;
+  if (inRib) {
+    if (outer) return (y >> 1) & 1 ? null : pj(X > 9.5 || Y > 22 ? COL.boneD : COL.bone, x, y, z, 0.04);
+    if (v > 0.62) return pj(vr(x, y, z, 33) < 0.3 ? COL.woundD : COL.cav, x, y, z, 0.03);
+  }
+  if (outer && X > 1.5 && X < 12 && Y > 12 && Y < 24.5 && Z < -2 && vr(x, y, z, 34) < 0.6) return pj(COL.wound, x, y, z, 0.06);
+  // the stitched scar across the gut
+  if (outer && Z < -5) {
+    if ((x === -4 || x === -3) && Y > 1 && Y < 12) return pj(COL.woundD, x, y, z, 0.03);
+    if (y % 3 === 0 && x >= -6 && x <= -1 && Y > 1 && Y < 12) return COL.ropeD;
+  }
+  return colSkin(x, y, z, 25, 3, 21);
+}
+function colHead(x, y, z) {
+  const X = x + 0.5, Y = y + 0.5, Z = z + 0.5;
+  // heavy brow ridge
+  if (inb(x, y, z, -7, 3, -14, 7, 5, -10)) return (x === -7 || x === 6) && y === 4 ? null : pj(y === 4 ? COL.sd : COL.sdd, x, y, z, 0.05);
+  // glowing eyes deep under the brow
+  if (z === -13 && y >= 1 && y <= 2 && ((x >= -5 && x <= -2) || (x >= 1 && x <= 4))) return (x === -3 || x === 2) && y === 2 ? COL.eyeCore : COL.eye;
+  if (z === -13 && y >= 0 && y <= 2 && (x === -6 || x === -1 || x === 0 || x === 5)) return COL.sock;
+  const v = (X / 7.2) ** 2 + ((Y - 2.5) / 7) ** 2 + ((Z + 5.5) / 7.2) ** 2;
+  if (v > 1 || Y < -2.5) return null;
+  if (z <= -12 && y === -1 && (x === -2 || x === 1)) return COL.sock;               // nostrils
+  if (z <= -12 && y === -2 && x >= -5 && x <= 4) return (x & 1) ? COL.tooth : COL.mouth;   // the upper teeth
+  if (Y > 7 && X > 0.5 && X < 5 && Z > -8 && Z < -1) return pj(COL.boneD, x, y, z, 0.05);   // bare skull where the scalp rotted away
+  if (y === 8 && X < 0 && X > -6 && (x & 1)) return COL.woundD;                       // a stitched seam
+  if ((X < -6.5 || X > 6.5) && Y > -0.5 && Y < 3) return pj(COL.sdd, x, y, z, 0.05);  // torn ear stumps
+  return colSkin(x, y, z, 6, -1, 22);
+}
+function colJaw(x, y, z) {
+  // two tusks jutting up from the underbite
+  if ((x === -6 || x === 5) && z === -10 && y >= 0 && y <= 3) return y === 3 ? COL.tooth : pj(COL.boneD, x, y, z, 0.04);
+  if (!inb(x, y, z, -7, -5, -11, 7, 0, 2)) return null;
+  if ((x === -7 || x === 6) && (y === -5 || z === -11)) return null;
+  if (z === -11 && y === -5) return null;
+  if (y === -1 && z <= -10 && x > -6 && x < 5) return (x & 1) ? COL.tooth : COL.mouth;   // the lower teeth
+  if (y === -1 && z > -10) return COL.mouth;
+  return colSkin(x, y, z, 99, -4, 23);
+}
+// an arm, shoulder at the origin, the fist at the bottom; `wrap` adds a rope bound round the forearm
+function colArm(wrap) {
+  return (x, y, z) => {
+    const X = x + 0.5, Y = y + 0.5, Z = z + 0.5;
+    if (Y > -29.5 && Y < 4) {
+      let r;
+      if (Y > -1) r = Math.sqrt(Math.max(0, 56 - (Y + 1) ** 2));               // the shoulder ball
+      else if (Y > -16) r = 6.6 - (-Y) / 16 * 0.9;
+      else r = 5.7 + Math.sin(clamp((-Y - 16) / 13.5, 0, 1) * Math.PI * 0.8) * 2.4;
+      if (X * X + (Z * 1.05) ** 2 > r * r) return null;
+      if (wrap && Y > -22 && Y < -18) return pj(((y + z) & 3) < 2 ? COL.rope : COL.ropeD, x, y, z, 0.03);
+      if (!wrap && Y > -18 && Y < -13 && Z > 3.5 && X > -2 && X < 2) return pj(COL.bone, x, y, z, 0.04);   // the elbow bone poking through
+      if (!wrap && Y > -11 && Y < -5 && Z < -4 && vr(x, y, z, 35) < 0.55) return pj(COL.wound, x, y, z, 0.05);
+      return colSkin(x, y, z, 0, -25, wrap ? 24 : 25);
+    }
+    // the fist: a big rounded block of knuckles
+    if (Y < -41.5 || Y > -29.5) return null;
+    const v = Math.abs(X / 7.6) ** 4 + Math.abs((Y + 35.5) / 6) ** 4 + Math.abs((Z + 0.5) / 7.2) ** 4;
+    if (v > 1) return null;
+    if (Z < -6 && Y < -33) {   // knuckles: a crease between every finger, dark nails underneath
+      if ((x & 3) === 3) return COL.sdd;
+      if (Y < -39.5) return COL.nail;
+      if (!wrap && x === 1 && Y > -36 && Y < -34) return COL.bone;   // one knuckle worn to the bone
+      return pj(COL.sl, x, y, z, 0.05);
+    }
+    return colSkin(x, y, z, -31, -39, wrap ? 26 : 27);
+  };
+}
+function colLeg(x, y, z) {
+  const X = x + 0.5, Y = y + 0.5, Z = z + 0.5;
+  if (Y < -14) {   // a broad bare foot with splayed toes
+    if (!inb(x, y, z, -6, -18, -10, 6, -13, 5)) return null;
+    if ((x === -6 || x === 5) && (z === -10 || z === 4)) return null;
+    if (z <= -8) { if ((x + 6) % 3 === 2) return y <= -17 ? null : COL.sdd; if (y === -14 && z === -10) return null; return z === -10 && y <= -16 ? COL.nail : colSkin(x, y, z, 99, -17, 28); }
+    return colSkin(x, y, z, -14, -17, 28);
+  }
+  const r = Y > -9 ? 6.8 : 5.8;
+  if (X * X + (Z * 1.08) ** 2 > r * r || Y > 2) return null;
+  const hem = -10 - Math.floor(vr(x >> 1, 9, z >> 1, 36) * 3);
+  if (Y > hem) {
+    if (Z < -4 && Y > -7 && Y < -3 && X > -1 && X < 3) return colSkin(x, y, z, 99, -99, 29);   // a hole torn in the knee
+    return pj(vr(x >> 1, y >> 1, z >> 1, 37) < 0.22 ? COL.clothD : Y > -1 ? COL.clothL : COL.cloth, x, y, z, 0.05);
+  }
+  return colSkin(x, y, z, 99, -12, 29);
+}
+// ---- poses ----
+const colLean = a => a.cl === undefined ? 0.38 : a.cl;
+function colPre(m, a) {   // the body leans and sways from the hips
+  M4.pT(m, 0, 9 - (a.cd || 0) / 2, 1.5);
+  if (a.cs) M4.pRZ(m, a.cs);
+  M4.pRX(m, -colLean(a));
+  M4.pT(m, 0, -9, -1.5);
+}
+function colHeadPose(m, a) { M4.pRY(m, a.headYaw || 0); M4.pRX(m, (a.hl === undefined ? 0.33 : a.hl) + (a.headPitch || 0)); }
+function colJawPose(m, a) { colHeadPose(m, a); M4.pT(m, 0, -1, -2); M4.pRX(m, -(a.jaw === undefined ? 0.06 : a.jaw)); }
+const colArmPose = side => (m, a) => {
+  const ang = side < 0 ? a.aA : a.aB;
+  M4.pRZ(m, side * (0.1 + (a.flare || 0)));
+  M4.pRX(m, ang === undefined ? colLean(a) + 0.3 : ang);
+};
+const colLegPose = side => (m, a) => {
+  const ang = side < 0 ? a.lA : a.lB;
+  M4.pRZ(m, side * (0.05 + (a.splay || 0)));
+  M4.pRX(m, ang || 0);
+};
+MODELS.colossus = () => [
+  vpart('col_torso', [-19, -6, -21, 19, 38, 17], colTorso, COL_HIP, 'c_body', { pre: colPre }),
+  vpart('col_head', [-8, -3, -14, 8, 10, 2], colHead, [0, 22.5, -5], 'c_head', { pre: colPre, pose: colHeadPose }),
+  vpart('col_jaw', [-8, -6, -12, 8, 4, 3], colJaw, [0, 22.5, -5], 'c_jaw', { pre: colPre, pose: colJawPose }),
+  vpart('col_armL', [-8, -42, -8, 8, 7, 8], colArm(true), [-8.5, 21, 1], 'c_armL', { pre: colPre, pose: colArmPose(-1) }),
+  vpart('col_armR', [-8, -42, -8, 8, 7, 8], colArm(false), [8.5, 21, 1], 'c_armR', { pre: colPre, pose: colArmPose(1) }),
+  vpart('col_leg', [-7, -18, -10, 7, 3, 7], colLeg, [-4, 9, 2], 'c_legL', { pose: colLegPose(-1) }),
+  vpart('col_leg', [-7, -18, -10, 7, 3, 7], colLeg, [4, 9, 2], 'c_legR', { pose: colLegPose(1) }),
+];
+// turn the boss's state (m.cp: crouch, leap, slam, stun, punchA, punchB, roar, enrage) into joint angles
+const COL_P0 = { crouch: 0, leap: 0, slam: 0, stun: 0, punchA: 0, punchB: 0, roar: 0, enrage: 0 };
+function colossusAnim(m, a) {
+  const P = m.cp || COL_P0, T = performance.now() / 1000, die = m.dying ? clamp(1 - m.dying / m.T.dieTime, 0, 1) : 0;
+  const br = Math.sin(T * 1.7 + m.x) * 0.5 + 0.5, sw = Math.sin(a.walk) * a.amt;
+  const lean = 0.38 + 0.03 * br + P.crouch * 0.32 - P.leap * 0.5 + P.slam * 0.45 + P.stun * 0.12 + die * 0.75;
+  a.cl = lean;
+  a.cd = P.crouch * 4.5 + P.slam * 3.5 + die * 10 - br * 0.5;
+  a.cs = Math.sin(a.walk) * 0.07 * a.amt + P.stun * Math.sin(T * 5) * 0.12 + die * 0.15;
+  const hang = lean + 0.3;   // the arms hang straight down, knuckles just off the ground
+  const arms = hang - P.crouch * 0.3 + P.leap * 2.3 + P.slam * 0.3 - die * 0.35;
+  a.aA = arms + sw * 0.45 + P.punchA * 1.6;
+  a.aB = arms - sw * 0.45 + P.punchB * 1.6;
+  a.flare = P.leap * 0.28 + P.crouch * 0.2 + P.slam * 0.32 + br * 0.02 + die * 0.3;
+  a.lA = sw * 0.55 + P.crouch * 0.35 + P.slam * 0.3 - die * 1.2;
+  a.lB = -sw * 0.55 + P.crouch * 0.35 + P.slam * 0.3 - die * 1.2;
+  a.splay = P.crouch * 0.2 + P.slam * 0.22;
+  a.hl = lean * 0.85 + P.roar * 0.35 + P.enrage * 0.1 - die * 0.5;
+  a.headPitch = clamp(a.headPitch || 0, -0.3, 0.4);
+  a.jaw = 0.06 + br * 0.04 + P.roar * 0.55 + P.crouch * 0.25 + (P.punchA + P.punchB) * 0.2 + die * 0.45;
+  if (a.reach) a.reach = 0;
+}
+// ---- the fight ----
+// Walks you down and swings heavy punches (alternating fists). When you keep your distance, or every 9-12 s anyway,
+// it crouches (0.9 s, a groan and dust), leaps high and lands where you stood: a shockwave out to 4.5 blocks that hits
+// for up to 10 (less further out), throws you outward and shakes the view; then it is dazed for 1.2 s, the moment to
+// strike back. Below half health it is enraged: faster, leaps every 6-8 s, its eyes burn.
+const COL_DIFF = [0, 0.6, 1, 1.3];
+function colossusAI(m, dt, g, dist) {
+  const w = g.world, p = g.player;
+  if (!m.cp) { m.cp = { crouch: 0, leap: 0, slam: 0, stun: 0, punchA: 0, punchB: 0, roar: 0, enrage: 0 }; m.st = 'chase'; m.stT = 0; m.leapT = 7 + Math.random() * 3; m.leapCD = 3; m.cool = 1; m.arm = 0; m.punchT = 0; }
+  const P = m.cp, canHurt = p.alive && g.mode === 0 && g.difficulty > 0;
+  const engaged = canHurt && (m.guardD ? guardSees(m, g) : dist < 24) && Math.abs(p.y - m.y) < 8;
+  if (engaged || (m.guardD ? guardSees(m, g) && p.alive : dist < 20)) { g.bossBar = m; g.bossBarT = 2; }
+  if (!m.enraged && m.hp < m.maxHp / 2) { m.enraged = true; P.roar = 1; sfx('mob', 'colossus'); if (engaged) g.toast(m.T.name + ' is enraged!'); }
+  const rage = m.enraged ? 1 : 0;
+  let mx = 0, mz = 0;
+  const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz) || 1;
+  m.cool -= dt; m.leapCD -= dt;
+  if (m.st === 'wind') {   // crouched, gathering itself
+    m.stT -= dt; m.faceX = dx; m.faceZ = dz;
+    if ((m.dustT = (m.dustT || 0) - dt) <= 0) { m.dustT = 0.1; for (let i = 0; i < 3; i++) g.particle(m.x + (Math.random() - 0.5) * 2.4, m.y + 0.1, m.z + (Math.random() - 0.5) * 2.4, TILE.fx_smoke, 0.8); }
+    if (m.stT <= 0) {   // leap: a high arc onto the spot you were standing on
+      let tx = p.x, tz = p.z;
+      if (m.guardD) { const c = m.guardD; tx = clamp(tx, c.x + 0.5 - 5.2, c.x + 0.5 + 5.2); tz = clamp(tz, c.z + 0.5 - 5.2, c.z + 0.5 + 5.2); }
+      const fd = Math.hypot(tx - m.x, tz - m.z), tf = clamp(0.7 + fd * 0.035, 0.7, 1.25), ty = (m.guardD ? m.guardD.roof.y0 : p.y) - m.y;
+      m.vx = (tx - m.x) / tf; m.vz = (tz - m.z) / tf; m.vy = (ty + 0.5 * GRAV * tf * tf) / tf;
+      m.st = 'air'; m.stT = 0; m.onGround = false;
+    }
+  } else if (m.st === 'air') {
+    m.stT += dt;
+    if ((m.onGround && m.stT > 0.2) || m.stT > 3) colossusLand(m, g);
+  } else if (m.st === 'stun') {   // dazed after landing: free hits
+    m.stT -= dt;
+    if (m.stT <= 0) { m.st = 'chase'; m.leapT = (m.enraged ? 6 : 9) + Math.random() * (m.enraged ? 2 : 3); m.leapCD = 3.5; }
+  } else if (engaged) {
+    m.faceX = dx; m.faceZ = dz; m.leapT -= dt;
+    if (m.punchT > 0) {   // a swing in progress: the blow lands two thirds of the way through
+      m.punchT -= dt;
+      if (!m.hit && m.punchT < 0.2) {
+        m.hit = true;
+        if (d < 2.9 + m.hw * 0.5 && p.y - m.y < 3 && p.y - m.y > -1.5) {
+          p.damage(g, m.T.dmg[g.difficulty], m.x, m.z, 'mob_colossus');
+          p.vx += dx / d * 7; p.vz += dz / d * 7; p.vy = Math.max(p.vy, 6.5);
+          g.shakeT = Math.max(g.shakeT || 0, 0.3); g.shakeAmp = 0.15; sfx('break', 'stone');
+        }
+      }
+    } else if (m.onGround && m.leapCD <= 0 && ((d > 5 && d < 18) || m.leapT <= 0)) {
+      m.st = 'wind'; m.stT = 0.9; sfx('mob', 'colossus');
+    } else if (d < 2.4 + m.hw * 0.6 && m.cool <= 0) {
+      m.punchT = 0.55; m.hit = false; m.arm ^= 1; m.cool = m.enraged ? 1.1 : 1.4;
+    } else if (d > 1.8) { mx = dx / d; mz = dz / d; }
+  } else {
+    m.faceX = m.faceZ = 0; m.punchT = 0;
+    if (dist < 16) { m.faceX = dx; m.faceZ = dz; }
+  }
+  // poses ease toward what it is doing
+  const k = Math.min(1, dt * 10), kf = Math.min(1, dt * 16);
+  P.crouch += ((m.st === 'wind' ? 1 : 0) - P.crouch) * k;
+  P.leap += ((m.st === 'air' ? 1 : 0) - P.leap) * kf;
+  P.slam += ((m.st === 'stun' && m.stT > 0.75 ? 1 : 0) - P.slam) * kf;
+  P.stun += ((m.st === 'stun' ? 1 : 0) - P.stun) * k;
+  const sw = m.punchT > 0 ? Math.sin((1 - m.punchT / 0.55) * Math.PI) : 0;
+  P.punchA += ((m.arm ? sw : 0) - P.punchA) * kf; P.punchB += ((m.arm ? 0 : sw) - P.punchB) * kf;
+  P.roar = Math.max(0, P.roar - dt * 0.7);
+  P.enrage += (rage - P.enrage) * k;
+  if (m.enraged && (m.eyeT = (m.eyeT || 0) - dt) <= 0) {   // eyes burning green
+    m.eyeT = 0.12;
+    const fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw);
+    g.particle(m.x + fx * 1.5 + (Math.random() - 0.5) * 0.5, m.y + 2.35 + Math.random() * 0.2, m.z + fz * 1.5 + (Math.random() - 0.5) * 0.5, TILE.fx_rot, 0.25);
+  }
+  // turning and moving (slow to turn, heavy to start and stop)
+  const fx = m.faceX || mx, fz = m.faceZ || mz;
+  if ((fx || fz) && m.st !== 'air') {
+    let dy = Math.atan2(-fx, -fz) - m.yaw; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283;
+    m.yaw += dy * Math.min(1, dt * (m.st === 'wind' ? 6 : 4));
+  }
+  if (m.st !== 'air') {
+    const speed = m.T.speed * (1 + rage * 0.35), accel = m.onGround ? 8 : 2;
+    const still = m.st !== 'chase' || m.punchT > 0;
+    m.vx += ((still ? 0 : mx * speed) - m.vx) * Math.min(1, accel * dt);
+    m.vz += ((still ? 0 : mz * speed) - m.vz) * Math.min(1, accel * dt);
+  }
+  m.vy -= GRAV * dt;
+  collide(w, m, m.vx * dt, m.vy * dt, m.vz * dt);
+  if (m.st === 'air' && (m.hitX || m.hitZ)) { m.vx *= 0.3; m.vz *= 0.3; }
+  if (m.onGround || m.hitY) m.vy = 0;
+  if ((m.hitX || m.hitZ) && m.onGround && (mx || mz) && m.st === 'chase') m.vy = 8.6;   // climbs a block
+  const sp = m.onGround ? Math.hypot(m.vx, m.vz) : 0;
+  m.walk += sp * dt * 2.1; m.amt = lerp(m.amt, Math.min(1, sp / 2), Math.min(1, dt * 6));
+  m.headYaw = 0; m.headPitch = engaged ? clamp(Math.atan2(p.y + 1.5 - (m.y + 2.4), d), -0.3, 0.4) : 0;
+  m.chasing = engaged;
+  if (Math.random() < dt * 0.05 && dist < 24) sfx('mob', 'colossus');
+  if (m.y < -20) m.dead = true;
+}
+// landing from the leap: shockwave, damage that falls off with distance, a throw, a shake, then dazed
+function colossusLand(m, g) {
+  const p = g.player, R = 4.5, d = Math.hypot(p.x - m.x, p.z - m.z), dy = p.y - m.y;
+  m.st = 'stun'; m.stT = 1.2; m.vx = m.vz = 0;
+  sfx('break', 'stone'); sfx('mobhurt', 'colossus');
+  const gid = g.world.get(Math.floor(m.x), Math.floor(m.y - 0.5), Math.floor(m.z));
+  const layer = gid ? FACES_OF[gid][0] : TILE.fx_smoke;
+  for (let i = 0; i < 40; i++) {
+    const a = i / 40 * 6.283, r = 1.2 + (i % 3) * 1.5;
+    g.particle(m.x + Math.cos(a) * r, m.y + 0.15, m.z + Math.sin(a) * r, i & 1 ? layer : TILE.fx_smoke, 0.9);
+  }
+  g.shakeT = Math.max(g.shakeT || 0, 0.7 * clamp(1.4 - d / 14, 0.25, 1)); g.shakeAmp = 0.28;
+  if (p.alive && g.mode === 0 && g.difficulty > 0 && d < R && dy > -1.5 && dy < 2.5) {
+    const dmg = Math.max(2, Math.round(10 * (1 - (d / R) * 0.7) * COL_DIFF[g.difficulty]));
+    p.damage(g, dmg, m.x, m.z, 'mob_colossus');
+    const nx = (p.x - m.x) / (d || 1), nz = (p.z - m.z) / (d || 1);
+    p.vx += nx * 8; p.vz += nz * 8; p.vy = Math.max(p.vy, 7.5);
+  }
+}
+Object.assign(MOBS.colossus, { hw: 1.0, h: 3.3, scale: 2, dieTime: 2, kbRes: 0.8, burns: false, xp: 100, anim: colossusAnim, ai: colossusAI });
+
 // ---- 08_player.js
 // ---------- player: movement, survival stats, mining, placing, inventory ----------
 function selBox(id, meta, w, x, y, z) {
@@ -7686,10 +8688,11 @@ class Player {
 // ---------- player: mining, using items, fishing, bow, placing blocks ----------
 Object.assign(Player.prototype, {
   // ---- mining ----
-  breakTime(id, g) {
+  breakTime(id, g, x, y, z) {
     const d = BLOCKS[id];
     if (d.hard < 0) return Infinity;
     if (g.mode === 1) return 0;
+    if (x !== undefined && !d.hangs && g.world.protectedAt(x, y, z)) return Infinity;   // an uncleared dungeon's stonework (cobwebs can still be cut)
     if (d.hard === 0) return 0.05;
     const t = this.heldTool();
     const can = d.tier === 0 || (t && t.type === 'pick' && t.tier >= d.tier);
@@ -7739,6 +8742,7 @@ Object.assign(Player.prototype, {
     if (s && s.id >= 256) {
       if (it.egg && hit) {   // spawn eggs: the creature appears where you tap
         const c = this.placeCell(w, hit) || [hit.x, hit.y + 1, hit.z];
+        if (this.buildBlocked(g, c)) return false;
         g.mobs.push(new Mob(it.egg, c[0] + 0.5, c[1] + (MOBS[it.egg].swim ? 0.2 : 0), c[2] + 0.5, mobSpawnOpts(g, it.egg, c[0], c[2])));
         this.useHeld(g); sfx('equip'); return true;
       }
@@ -7759,7 +8763,7 @@ Object.assign(Player.prototype, {
         return false;
       }
       if ((s.id === 271 || s.id === 272) && hit) {
-        const c = this.placeCell(w, hit); if (!c) return false;
+        const c = this.placeCell(w, hit); if (!c || this.buildBlocked(g, c)) return false;
         w.set(c[0], c[1], c[2], s.id === 271 ? 10 : 11, 0);
         if (g.mode === 0) this.inv[this.sel] = { id: 270, n: 1, dur: 0 };
         sfx('splash'); return true;
@@ -7814,6 +8818,13 @@ Object.assign(Player.prototype, {
     this.wearTool(g); this.bowCD = 0.8; sfx('bow');
     return true;
   },
+  // survival: nothing goes into an uncleared dungeon or the ring around it (no pillaring up the outside)
+  buildBlocked(g, c) {
+    if (g.mode !== 0) return false;
+    const d = g.world.noBuildAt(c[0], c[1], c[2]);
+    if (d && dungeonNotice(g)) g.toast("You can't build here until the " + d.def.name + ' is cleared');
+    return !!d;
+  },
   placeCell(w, hit) {
     const hd = BLOCKS[hit.id];
     if (hd.replace && !hd.fluid) return [hit.x, hit.y, hit.z];
@@ -7832,7 +8843,7 @@ Object.assign(Player.prototype, {
       }
     }
     const c = this.placeCell(w, hit);
-    if (!c) return false;
+    if (!c || this.buildBlocked(g, c)) return false;
     const [x, y, z] = c, below = w.get(x, y - 1, z);
     let meta = 0;
     const upperHalf = hit.n[1] === -1 || (hit.n[1] === 0 && py - y > 0.5);
@@ -7847,7 +8858,8 @@ Object.assign(Player.prototype, {
     }
     const towardPlayer = () => { const dx = this.x - (x + 0.5), dz = this.z - (z + 0.5); return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 0 : 1) : (dz > 0 ? 2 : 3); };
     if (d.shape === 'cross') {
-      if (d.crop) { if (below !== 47) return false; }
+      if (d.hangs) { /* cobwebs stick to anything */ }
+      else if (d.crop) { if (below !== 47) return false; }
       else if (d.soil) { if (!caneSupported(w, x, y, z)) return false; }
       else if (id === 61) { if (below !== 8) return false; }
       else if (![2, 3, 59, 47].includes(below)) return false;
@@ -8153,7 +9165,8 @@ const SETTINGS_DEF = [
   { k: 'music', label: 'Music', type: 'toggle' },
 ];
 const DEATH_MSG = { fall: 'You hit the ground too hard.', drown: 'You ran out of air.', fire: 'You went for a swim in lava.', cactus: 'You hugged a cactus.', starve: 'You starved.', void: 'You fell out of the world.', mob: 'A creature got you.',
-  mob_zombie: 'A zombie got you.', mob_husk: 'A husk got you.', mob_skeleton: 'A skeleton shot you.', mob_spider: 'A spider got you.', mob_slime: 'A slime squashed you.', mob_wolf: 'A wolf pack got you.' };
+  mob_zombie: 'A zombie got you.', mob_husk: 'A husk got you.', mob_skeleton: 'A skeleton shot you.', mob_spider: 'A spider got you.', mob_slime: 'A slime squashed you.', mob_wolf: 'A wolf pack got you.',
+  mob_colossus: 'The Rotten Colossus crushed you.' };
 
 class UI {
   constructor(g) {
@@ -8858,6 +9871,11 @@ function wikiIndex() {
   for (const [type, m] of Object.entries(MOBS)) for (const [id, c] of gMobDrops(m)) add(src, id, { k: 'mob', type, c });
   const fish = [[I.raw_cod, 0.6], [I.raw_salmon, 0.25], ...[256, 267, 269, 310, 321].map(i => [i, 0.02]), ...[324, 274, 263].map(i => [i, 0.017])];
   for (const [id, c] of fish) add(src, id, { k: 'fish', c });
+  // dungeon chests (every floor's table and the treasure chest)
+  for (const [type, D] of Object.entries(DUNGEONS)) {
+    const seen = new Set();
+    for (const key of [...D.floors.map(f => f.loot), D.roofLoot]) for (const id of lootItems(key)) if (!seen.has(id)) { seen.add(id); add(src, id, { k: 'chest', type }); }
+  }
   // things done with an item in hand rather than crafted
   for (const [full, liquid] of [[I.water_bucket, B.water], [I.lava_bucket, B.lava]]) {
     add(src, full, { k: 'note', slot: I.bucket, t: `Use an empty <b>Bucket</b> on ${gname(liquid).toLowerCase()}` });
@@ -8895,6 +9913,7 @@ function gsources(id) {
     if (e.k === 'block') out.push(gnote(gslot(e.b, 1), `Drops when you break <b>${gname(e.b)}</b> (${gchance(e.c)})`));
     else if (e.k === 'mob') out.push(gnote(gmobIcon(e.type), `Dropped by <b>${gesc(MOBS[e.type].name)}</b> (${gchance(e.c)})`));
     else if (e.k === 'fish') out.push(gnote(gpx('fish'), `Caught while fishing (${gchance(e.c)})`));
+    else if (e.k === 'chest') { const to = gFindEntry(e.type); out.push(gnote(gpx('dungeon'), `Found in <b>${gesc(DUNGEONS[e.type].name)}</b> chests${to ? ` <button class="glink" data-gto="${to}">Open page</button>` : ''}`)); }
     else if (e.k === 'note') out.push(gnote(gslot(e.slot, 1), e.t));
   }
   const made = list.some(e => e.k === 'craft' || e.k === 'smelt' || e.k === 'cut');
@@ -9023,11 +10042,8 @@ Object.assign(UI.prototype, {
       html = `<div class="ghero">${gbadge(U.icon, 'huge')}<div><h3>${gesc(U.name)}</h3><p>${gesc(U.blurb || '')}</p></div></div>
         ${U.entries.length ? `<div class="gcards">${U.entries.map((e, i) => `<button class="gcard" data-ge="${i}">${gbadge(e.icon, 'big')}<span>${gesc(e.name)}</span>${e.power ? `<em class="gtone ${this.g.player ? powerTone(e.power, this.g.player.powerLevel()) : 'risk'}">${e.power}</em>` : ''}</button>`).join('')}</div>` : ''}
         ${its.length ? `${its.length > 8 ? gsearchBox('topic', st.q, `Search ${gesc(U.name.toLowerCase())}`) : ''}<div class="gitems" id="gresults">${gitemsHTML(gfilter(st.q || '', its))}</div>` : ''}
-        ${!U.entries.length && !its.length ? `<div class="gempty">${gpx(U.icon)}<b>Nothing written here yet</b><span>Pages for this part of the guide are on their way.</span></div>` : ''}`;
-    } else html = `<div class="ghero">${gbadge(E.icon, 'huge')}<div><h3>${gesc(E.name)}</h3><p>${gesc(U.name)}</p></div>${E.power ? this.gPowerRec(E.power) : ''}</div><div class="gentry">
-      ${(E.text || []).map(t => `<p>${gesc(t)}</p>`).join('')}
-      ${E.facts && E.facts.length ? `<table class="gfacts">${E.facts.map(([a, b]) => `<tr><th>${gesc(a)}</th><td>${gesc(b)}</td></tr>`).join('')}</table>` : ''}
-      ${E.loot && E.loot.length ? `<h4>Found in its chests</h4><div class="gitems">${E.loot.filter(id => def(id)).map(gcard).join('')}</div>` : ''}</div>`;
+        ${!U.entries.length && !its.length ? `<div class="gempty">${gpx(U.icon)}<b>${U.soon ? 'Coming' : 'Nothing written here yet'}</b><span>${gesc(U.soon || 'Pages for this part of the guide are on their way.')}</span></div>` : ''}`;
+    } else html = this.gEntryPage(E, U);   // 10g_ui_pictures.js
     root.innerHTML = `<div class="gview">${html}</div>`; root.scrollTop = 0;
     const cr = [`<button data-gnav="home"${S || item >= 0 || st.idx ? '' : ' class="on"'}>Guide</button>`];
     if (item >= 0 || st.idx) {
@@ -9061,8 +10077,9 @@ Object.assign(UI.prototype, {
     $('#guidebtn .gminis').innerHTML = GUIDE.map(s => gpx(s.icon)).join('');
     const scr = $('#scr-guide');
     scr.addEventListener('click', e => {
-      const b = e.target.closest('[data-gs],[data-gu],[data-ge],[data-gnav],[data-gitem],[data-gidx],[data-gto]'); if (!b) return;
+      const b = e.target.closest('[data-gs],[data-gu],[data-ge],[data-gnav],[data-gitem],[data-gidx],[data-gto],[data-gtrack]'); if (!b) return;
       const st = this.guideState(), d = b.dataset; sfx('click');
+      if (d.gtrack !== undefined) { const r = $('#guide-full'), y = r.scrollTop; this.g.toggleTrack(d.gtrack); this.renderGuide(); r.scrollTop = y; return; }
       if (d.gto !== undefined) { const [s, u = -1, en = -1] = d.gto.split(',').map(Number); return this.gGo({ s, u, e: en }); }
       if (d.gitem !== undefined) return this.gGo({ s: st.s, u: st.u, e: st.e, item: +d.gitem, q: st.q });
       if (d.gidx !== undefined) return this.gGo({ idx: true, q: st.q });
@@ -9293,6 +10310,144 @@ Object.assign(UI.prototype, {
   },
 });
 
+// ---- 10g_ui_pictures.js
+// ---------- guide pictures: a structure drawn from its own blocks, a creature drawn from its own voxel model ----------
+// Each picture is drawn once into a 2D canvas and kept as a blob: URL for an <img> (never put in a CSS variable).
+const GPIC = {};
+function gCanvasURL(cv) {
+  const data = cv.toDataURL('image/png'), bin = atob(data.slice(data.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  try { return URL.createObjectURL(new Blob([bytes], { type: 'image/png' })); } catch (e) { return data; }
+}
+// isometric picture of blocks (same projection as the inventory cube icons). cells: [[x, y, z, id], ...]
+// k = size (1 = 42 px across a block). Faces hidden by a neighbour are skipped; painted back to front by x + y + z.
+function isoPicture(cells, k) {
+  const has = new Set(), K = (x, y, z) => (x + 64) * 16384 + (z + 64) * 128 + (y + 32);
+  for (const c of cells) has.add(K(c[0], c[1], c[2]));
+  const S = (x, y, z) => [(21 * x - 21 * z) * k, (11 * x + 11 * z - 22 * y) * k];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y, z] of cells) for (const [a, b] of [S(x, y + 1, z), S(x + 1, y + 1, z + 1), S(x, y + 1, z + 1), S(x + 1, y, z + 1), S(x, y, z + 1), S(x + 1, y + 1, z)]) {
+    if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < y0) y0 = b; if (b > y1) y1 = b;
+  }
+  const pad = 4, cv = document.createElement('canvas');
+  cv.width = Math.ceil(x1 - x0) + pad * 2; cv.height = Math.ceil(y1 - y0) + pad * 2;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const shaded = new Map();
+  const tileOf = (layer, dark) => {
+    const key = layer * 4 + dark; let t = shaded.get(key);
+    if (!t) {
+      t = document.createElement('canvas'); t.width = t.height = TS; const tg = t.getContext('2d');
+      tg.drawImage(TILES[layer], 0, 0);
+      if (dark) { tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = `rgba(20,22,28,${[0, 0.2, 0.4][dark]})`; tg.fillRect(0, 0, TS, TS); }
+      shaded.set(key, t);
+    }
+    return t;
+  };
+  const face = (layer, dark, a, b, c, d, at) => {
+    g.setTransform(a, b, c, d, at[0] - x0 + pad, at[1] - y0 + pad);
+    g.drawImage(tileOf(layer, dark), -0.25, -0.25, TS + 0.5, TS + 0.5);
+  };
+  const q = 21 / 16 * k, r = 11 / 16 * k, h = 22 / 16 * k;
+  cells.sort((A, B) => (A[0] + A[1] + A[2]) - (B[0] + B[1] + B[2]) || A[1] - B[1]);
+  for (const [x, y, z, id] of cells) {
+    const f = FACES_OF[id];
+    if (!has.has(K(x, y + 1, z))) face(f[2], 0, q, r, -q, r, S(x, y + 1, z));
+    if (!has.has(K(x, y, z + 1))) face(f[4], 1, q, r, 0, h, S(x, y + 1, z + 1));
+    if (!has.has(K(x + 1, y, z))) face(f[0], 2, q, -r, 0, h, S(x + 1, y + 1, z + 1));
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  return cv;
+}
+// a dungeon type's picture: its own layout on a round patch of grass with the fallen stones around it
+function dungeonPicture(type) {
+  if (GPIC['d_' + type]) return GPIC['d_' + type];
+  if (type !== 'tower') return '';
+  const d = makeTower({ seed: 20261207 }, 0, 0, 0, 0, 0), L = d.list, cells = [], solid = new Set();
+  const drawn = id => { const b = BLOCKS[id]; return id > 0 && b && (b.shape === 'cube' || b.geo === 'stairs' || id === B.chest); };
+  for (let i = 0; i < L.length; i += 4) {
+    const id = L[i + 3] & 255, y = L[i + 1];
+    if (y < 0 || !drawn(id)) continue;
+    cells.push([L[i], y, L[i + 2], id]); solid.add(L[i] + ',' + L[i + 2] + ',' + y);
+  }
+  for (let z = -11; z <= 11; z++) for (let x = -11; x <= 11; x++) {
+    if (x * x + z * z > 11.2 * 11.2 || solid.has(x + ',' + z + ',0')) continue;
+    cells.push([x, 0, z, B.grass], [x, -1, z, B.dirt]);
+  }
+  for (const [x, z, id] of d.rubble) if (x * x + z * z < 11 * 11) cells.push([x, 1, z, id]);
+  return (GPIC['d_' + type] = gCanvasURL(isoPicture(cells, 0.62)));
+}
+// a creature's portrait from its voxel model: every visible face posed, lit and painted back to front
+function modelPortrait(key, setup, yaw = 2.7, pitch = 0.18, size = 360) {
+  const id = 'm_' + key; if (GPIC[id]) return GPIC[id];
+  if (!MODELS[key]) return '';
+  const fake = { x: 0, dying: 0, T: MOBS[key] || {}, cp: null }, anim = { walk: 0, amt: 0, headYaw: 0, headPitch: 0 };
+  if (setup) setup(fake, anim);
+  if (fake.T.anim) fake.T.anim(fake, anim, null);
+  const base = M4.setT(new Float32Array(16), 0, 0, 0); M4.pRX(base, pitch); M4.pRY(base, yaw);
+  const m = new Float32Array(16), quads = [];
+  const L = [-0.45, 0.75, 0.48], ll = Math.hypot(...L);
+  for (const pt of modelParts(key)) {
+    if (!pt.fn) continue;
+    const v = voxQuads(pt.box, pt.fn);
+    m.set(base); if (pt.pre) pt.pre(m, anim); M4.pT(m, pt.p[0], pt.p[1], pt.p[2]); if (pt.pose) pt.pose(m, anim, 0);
+    for (let i = 0; i < v.length; i += 36) {
+      const P = new Float32Array(12);
+      for (let j = 0; j < 4; j++) {
+        const o = i + j * 9, x = v[o], y = v[o + 1], z = v[o + 2];
+        P[j * 3] = m[0] * x + m[4] * y + m[8] * z + m[12]; P[j * 3 + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; P[j * 3 + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+      }
+      const ax = P[3] - P[0], ay = P[4] - P[1], az = P[5] - P[2], bx = P[9] - P[0], by = P[10] - P[1], bz = P[11] - P[2];
+      const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      if (nz <= 0) continue;   // turned away from us
+      const lit = 0.8 + 0.32 * Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / (Math.hypot(nx, ny, nz) * ll || 1));
+      const c = k => Math.min(255, Math.round((v[i + k] + v[i + 9 + k] + v[i + 18 + k] + v[i + 27 + k]) / 4 * 255 * lit));
+      quads.push({ P, z: P[2] + P[5] + P[8] + P[11], col: `rgb(${c(6)},${c(7)},${c(8)})` });
+    }
+  }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const { P } of quads) for (let j = 0; j < 12; j += 3) { if (P[j] < x0) x0 = P[j]; if (P[j] > x1) x1 = P[j]; if (-P[j + 1] < y0) y0 = -P[j + 1]; if (-P[j + 1] > y1) y1 = -P[j + 1]; }
+  const s = size * 0.92 / Math.max(x1 - x0, y1 - y0), cv = document.createElement('canvas');
+  cv.width = Math.ceil((x1 - x0) * s + size * 0.08); cv.height = Math.ceil((y1 - y0) * s + size * 0.08);
+  const ox = size * 0.04 - x0 * s, oy = size * 0.04 - y0 * s, g = cv.getContext('2d');
+  g.lineWidth = 0.7; g.lineJoin = 'round';
+  quads.sort((a, b) => a.z - b.z);
+  for (const { P, col } of quads) {
+    g.beginPath(); g.moveTo(P[0] * s + ox, -P[1] * s + oy);
+    for (let j = 3; j < 12; j += 3) g.lineTo(P[j] * s + ox, -P[j + 1] * s + oy);
+    g.closePath(); g.fillStyle = g.strokeStyle = col; g.fill(); g.stroke();
+  }
+  return (GPIC[id] = gCanvasURL(cv));
+}
+const PORTRAIT_SETUP = { colossus: m => { m.cp = { crouch: 0, leap: 0, slam: 0, stun: 0, punchA: 0, punchB: 0, roar: 0.7, enrage: 1 }; } };
+const gplural = (n, name) => n + ' ' + name + (n > 1 ? 's' : '');
+Object.assign(UI.prototype, {
+  // one guide page: picture beside the facts, then text, then (dungeons) floors, boss card and compass button, then loot
+  gEntryPage(E, U) {
+    const g = this.g, pic = E.pic ? (E.dungeon ? dungeonPicture(E.pic) : modelPortrait(E.pic, PORTRAIT_SETUP[E.pic])) : '';
+    const facts = E.facts && E.facts.length ? `<table class="gfacts">${E.facts.map(([a, b]) => `<tr><th>${gesc(a)}</th><td>${gesc(b)}</td></tr>`).join('')}</table>` : '';
+    let track = '';
+    if (E.dungeon) {
+      const on = g.tracked && g.tracked.type === E.dungeon, info = on ? g.trackInfo() : '';
+      track = `<button class="gtrack${on ? ' on' : ''}" data-gtrack="${E.dungeon}">${gpx('globe')}<span>${on ? 'Stop tracking' : 'Add to compass'}</span></button>${info ? `<p class="gmuted">${gesc(info)}</p>` : ''}`;
+    }
+    let out = `<div class="ghero">${gbadge(E.icon, 'huge')}<div><h3>${gesc(E.name)}</h3><p>${gesc(U.name)}</p></div>${E.power ? this.gPowerRec(E.power) : ''}</div>`;
+    out += pic ? `<div class="gpicrow"><div class="gpicbox"><img class="gpic${E.dungeon ? ' px' : ''}" src="${pic}" alt=""></div><div class="gpicside">${facts}${track}</div></div>` : facts + track;
+    out += `<div class="gentry">${(E.text || []).map(t => `<p>${gesc(t)}</p>`).join('')}`;
+    if (E.dungeon) {
+      const D = DUNGEONS[E.dungeon];
+      out += `<h4>Floors</h4>` + D.floors.map((f, k) => `<div class="gfloor"><b>${k + 1}</b><div class="gfl"><h5>${gesc(f.name)}</h5><span>${f.guards.map(([t, n]) => gplural(n, MOBS[t] ? MOBS[t].name : t)).join(', ')}</span>
+        <div class="gitems">${lootItems(f.loot).filter(id => def(id)).map(gcard).join('')}</div></div></div>`).join('');
+      const to = gFindEntry(D.boss), bp = modelPortrait(D.boss, PORTRAIT_SETUP[D.boss]);
+      out += `<div class="gfloor"><b>${gpx('crown')}</b><div class="gfl"><h5>Rooftop</h5>
+        <button class="gbosscard"${to ? ` data-gto="${to}"` : ''}>${bp ? `<img src="${bp}" alt="">` : ''}<span><b>${gesc(MOBS[D.boss].name)}</b><small>Keeper boss · ${MOBS[D.boss].hp} health · Leap smash</small></span></button>
+        <span>Treasure chest:</span><div class="gitems">${lootItems(D.roofLoot).filter(id => def(id)).map(gcard).join('')}</div></div></div>`;
+    }
+    if (E.mob && MOBS[E.mob]) { const dr = [...gMobDrops(MOBS[E.mob]).keys()].filter(id => def(id)); if (dr.length) out += `<h4>${gesc(E.lootTitle || 'Drops')}</h4><div class="gitems">${dr.map(gcard).join('')}</div>`; }
+    if (E.loot && E.loot.length) out += `<h4>${gesc(E.lootTitle || 'Found in its chests')}</h4><div class="gitems">${E.loot.filter(id => def(id)).map(gcard).join('')}</div>`;
+    return out + '</div>';
+  },
+});
+
 // ---- 11_audio.js
 // ---------- sound: everything synthesised (no audio files) ----------
 let AC = null, MASTER = null, SFXG = null, MUSG = null, NOISE = null, ECHO = null, VOL = 0.8, MUSIC_ON = true;
@@ -9393,6 +10548,7 @@ function sfx(kind, arg) {
       else if (arg === 'rabbit') tn(1700, 1100, 0.08, 'sine', 0.06);
       else if (arg === 'horse') { tn(520, 300, 0.22, 'sawtooth', 0.05); nz(0.15, 900, 1, 0.08); }
       else if (arg === 'squid' || arg === 'cod' || arg === 'salmon') nz(0.12, 700, 1.5, 0.15, 'lowpass');
+      else if (arg === 'colossus') { tn(95, 48, 0.45, 'sawtooth', 0.11); tn(70, 40, 0.5, 'triangle', 0.12, 0.02); nz(0.3, 260, 1, 0.12, 'lowpass'); }
       else tn(1200, 700, 0.12, 'square', 0.05);
       break;
     case 'mob':
@@ -9408,6 +10564,7 @@ function sfx(kind, arg) {
       else if (arg === 'rabbit' || arg === 'cod' || arg === 'salmon') { /* quiet */ }
       else if (arg === 'squid') nz(0.4, 500, 1, 0.05, 'lowpass');
       else if (arg === 'horse') { tn(640, 900, 0.18, 'sawtooth', 0.04); tn(900, 420, 0.5, 'sawtooth', 0.04, 0.16); nz(0.35, 1400, 2, 0.05, 'bandpass', 0.1); }
+      else if (arg === 'colossus') { tn(72, 52, 1.4, 'sawtooth', 0.05); tn(73, 50, 1.4, 'triangle', 0.08); tn(110, 60, 1.1, 'sawtooth', 0.025, 0.25); nz(1.1, 180, 1, 0.07, 'lowpass'); }
       else { for (let i = 0; i < 5; i++) tn(2200, 1800, 0.03, 'square', 0.02, i * 0.06); }
       break;
     case 'slime': nz(0.12, 380, 0.8, 0.22, 'lowpass'); tn(180, 110, 0.12, 'sine', 0.05); break;
@@ -9558,7 +10715,7 @@ class Game {
   }
 
   // ---- worlds ----
-  setupWorld(seed, generation = 4) {
+  setupWorld(seed, generation = 5) {
     if (this.world) for (const c of this.world.chunks.values()) freeChunk(c);
     this.world = new World(seed, generation); this.weather = new Weather();
     this.world.onBreak = (x, y, z, id, m) => { if (this.mode === 0) this.dropsFor(id, m, x, y, z); };
@@ -9571,7 +10728,8 @@ class Game {
     this.worldId = null;
     this.loading = null;
     this.setupWorld(seed, 3);   // the title scene keeps the generation it was composed with
-    this.map = null;             // nothing is mapped on the title screen
+    this.world.noDungeons = true;
+    this.map = null;            // nothing is mapped on the title screen
     const sp = this.world.findSpawn();
     this.title = { cx: sp[0], cz: sp[2], ang: Math.random() * 6.28, t: 0, camY: sp[1] + 24, aim: sp[1] + 24, lookY: sp[1], groundT: 0 };
     this.player = new Player(); this.mode = 1; this.time = 600;
@@ -9615,7 +10773,7 @@ class Game {
   newWorld(name, seed, mode, diff) {
     if (!this.titleMode) return;
     this.titleMode = false; this.worldId = 'w' + Date.now(); this.worldName = name;
-    this.setupWorld(seed); this.mapReset(null);
+    this.setupWorld(seed); this.mapReset(null); this.tracked = null; this.trackMark();
     this.mode = mode; this.difficulty = diff; this.time = 0; this.totalTime = 0; this.stats = { mined: 0, kills: 0 };
     const p = this.player = new Player();
     const sp = this.world.findSpawn(); p.x = sp[0]; p.y = sp[1] + 0.5; p.z = sp[2]; p.spawn = null; p.peakY = p.y;
@@ -9635,6 +10793,9 @@ class Game {
     this.world.loadEdits(d.edits || {}); this.weather.load(d.weather);
     for (const [k, v] of d.chests || []) this.world.chests.set(k, v);
     for (const [k, v] of d.furnaces || []) this.world.furnaces.set(k, v);
+    this.world.dsaved = d.dcells || {};   // which cells hold a dungeon (decided once, kept for ever)
+    this.world.dstate = d.dungeons || {}; this.tracked = d.tracked || null; this.trackMark();
+    this.world.avoid = [[d.player.x, d.player.z]]; if (d.player.spawn) this.world.avoid.push([d.player.spawn[0], d.player.spawn[2]]);
     for (const o of d.mobs || []) if (MOBS[o.t]) { const { t, ...rest } = o; this.mobs.push(new Mob(t, o.x, o.y, o.z, rest)); }
     this.mode = d.mode; this.difficulty = d.difficulty ?? 2; this.time = d.time; this.totalTime = d.totalTime || d.time; this.stats = d.stats || { mined: 0, kills: 0 };
     const p = this.player = new Player();
@@ -9658,7 +10819,7 @@ class Game {
     const p = this.player;
     const data = {
       id: this.worldId, name: this.worldName, seed: this.world.seed, generation: this.world.generation, mode: this.mode, difficulty: this.difficulty, time: this.time, totalTime: this.totalTime,
-      weather: this.weather.save(), stats: this.stats, edits: this.world.serializeEdits(), chests: [...this.world.chests], furnaces: [...this.world.furnaces],
+      weather: this.weather.save(), stats: this.stats, edits: this.world.serializeEdits(), chests: [...this.world.chests], furnaces: [...this.world.furnaces], dcells: this.world.dsaved || {}, dungeons: this.world.dstate || {}, tracked: this.tracked || null,
       player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, sat: p.sat, air: p.air, xp: p.xp || 0, enchSeed: p.enchSeed, inv: p.inv, armor: p.armor, sel: p.sel, spawn: p.spawn, flying: p.flying },
     };
     // animals (and tame wolves) are kept with the world, like in the original; monsters are not
@@ -9731,8 +10892,9 @@ class Game {
       this.ui.furnaceKey = key; this.ui.open('furnace'); sfx('door');
     }
     else if (u === 'chest') {
-      const key = x + ',' + y + ',' + z;
-      if (!w.chests.has(key)) w.chests.set(key, new Array(27).fill(null));
+      const key = x + ',' + y + ',' + z, dc = dungeonChestAt(w, x, y, z);
+      if (dc && this.mode === 0) { const why = chestLockText(w, dc); if (why) { this.toast(why); sfx('click'); return; } }
+      if (!w.chests.has(key)) w.chests.set(key, dc ? lootChest(w, x, y, z, dc.k < dc.d.floors.length ? dc.d.floors[dc.k].def.loot : dc.d.def.roofLoot) : new Array(27).fill(null));
       this.ui.chestKey = key; this.ui.open('chest'); sfx('door');
     } else if (u === 'door') {
       const m = w.getM(x, y, z), base = (m & 8) ? y - 1 : y;
@@ -9831,7 +10993,7 @@ class Game {
           this.time += dt * 20; this.totalTime += dt * 20;
           if (this.time >= 24000) this.time -= 24000;
           this.spawnT -= dt; if (this.spawnT <= 0) { this.spawnT = 1; this.spawnMobs(); }
-          this.mapTick(dt);
+          this.mapTick(dt); this.dungeonTick(dt);
           this.saveT += dt; if (this.saveT > 45) { this.saveT = 0; this.save(); }
         }
         if (this.sleeping) {
@@ -9919,6 +11081,10 @@ Object.assign(Game.prototype, {
       if (h) dist = Math.max(0.5, h.t - 0.3);
       cx += d[0] * sg * dist; cy += d[1] * sg * dist; cz += d[2] * sg * dist;
       if (this.camMode === 2) { yaw += Math.PI; pitch = -pitch; }
+    }
+    if (this.shakeT > 0) {   // a heavy landing nearby shakes the view for a moment
+      const k = this.shakeT * this.shakeT * (this.shakeAmp || 0.2), tt = performance.now() * 0.06;
+      cy += Math.sin(tt * 1.7) * k; yaw += Math.sin(tt * 1.3) * k * 0.12; pitch += Math.cos(tt * 1.9) * k * 0.12;
     }
     CAM = { cx, cy, cz };
     const aspect = innerWidth / innerHeight, far = this.titleMode ? 92 : s.dist * 16 + 24;
@@ -10211,9 +11377,15 @@ Object.assign(Game.prototype, {
       if (h && h.mob) { this.attack(h.mob); p.mine = null; }
       else if (h) {
         const m = p.mine;
-        if (!m || m.x !== h.x || m.y !== h.y || m.z !== h.z || m.id !== h.id) p.mine = { x: h.x, y: h.y, z: h.z, id: h.id, prog: 0, time: p.breakTime(h.id, this) };
+        if (!m || m.x !== h.x || m.y !== h.y || m.z !== h.z || m.id !== h.id) p.mine = { x: h.x, y: h.y, z: h.z, id: h.id, prog: 0, time: p.breakTime(h.id, this, h.x, h.y, h.z) };
         const mm = p.mine;
         if (this.mode === 1) { if (p.useCD <= 0) { p.breakBlock(this, h.x, h.y, h.z); p.useCD = 0.25; p.mine = null; } }
+        else if (mm.time === Infinity) {   // dungeon stonework: no cracks, a dull knock, and a word on why
+          mm.prog = 0; this.digT -= dt;
+          if (this.digT <= 0) { this.digT = 0.5; sfx('dig', 'stone'); }
+          const pd = this.world.protectedAt(h.x, h.y, h.z);
+          if (pd && dungeonNotice(this)) this.toast('Sealed. Clear the ' + pd.def.name + ' to break it');
+        }
         else if (p.mineWait > 0) { mm.prog = 0; }
         else {
           mm.prog += dt;
@@ -10250,10 +11422,13 @@ Object.assign(Game.prototype, {
       const grassy = id => id === 2 || id === 59;
       if (w.loaded(x, z)) {
         const y = w.topY(x, z);
-        if (grassy(w.get(x, y, z)) && !BLOCKS[w.get(x, y + 1, z)].solid && !BLOCKS[w.get(x, y + 2, z)].solid) {
+        if (grassy(w.get(x, y, z)) && !w.dungeonAt(x, y, z) && !BLOCKS[w.get(x, y + 1, z)].solid && !BLOCKS[w.get(x, y + 2, z)].solid) {
           // herds by the original weights (sheep 12, pig 10, chicken 10, cow 8); wolf packs in the cold forests
           const bi = w.colInfo(x, z).b, r = Math.random() * 52;
-          const type = (bi === 6 || bi === 9) && Math.random() < 0.35 ? 'wolf' : r < 12 ? 'sheep' : r < 22 ? 'pig' : r < 32 ? 'chicken' : r < 40 ? 'cow' : r < 46 || bi !== 2 ? 'rabbit' : 'horse';
+          // plains: big open grazing land, so more cows and sheep, and horses roam here too
+          const type = (bi === 6 || bi === 9) && Math.random() < 0.35 ? 'wolf'
+            : bi === 10 ? (r < 15 ? 'sheep' : r < 21 ? 'pig' : r < 27 ? 'chicken' : r < 39 ? 'cow' : r < 44 ? 'rabbit' : 'horse')
+            : r < 12 ? 'sheep' : r < 22 ? 'pig' : r < 32 ? 'chicken' : r < 40 ? 'cow' : r < 46 || bi !== 2 ? 'rabbit' : 'horse';
           const n = 2 + (Math.random() * 3 | 0);
           for (let i = 0; i < n; i++) {
             const bx = x + (Math.random()*5|0)-2, bz = z + (Math.random()*5|0)-2, by = w.topY(bx,bz);
@@ -10271,7 +11446,7 @@ Object.assign(Game.prototype, {
     if (hostile >= cap) return;
     // is this a dark, solid-floored, two-block-high spot?
     const okSpot = (x, y, z) => {
-      if (!w.loaded(x, z) || y < 3 || y > CH - 4) return false;
+      if (!w.loaded(x, z) || y < 3 || y > CH - 4 || w.dungeonAt(x, y, z)) return false;   // dungeons hold only their own guardians
       const below = w.get(x, y - 1, z), here = BLOCKS[w.get(x, y, z)], up = BLOCKS[w.get(x, y + 1, z)];
       if (!BLOCKS[below].solid || below === 12 || here.solid || up.solid || here.fluid || up.fluid) return false;
       if (y > w.topY(x, z)) { if (this.daylight > 0.3) return false; }   // open sky: only at night
@@ -10498,12 +11673,205 @@ Object.assign(Game.prototype, {
   },
 });
 
+// ---- 13f_dungeons.js
+// ---------- dungeons at run time: guardians, floor gates, clearing, the visited flag ----------
+// Guardians appear when you come within 24 m of an uncleared dungeon. Each floor keeps a count of how many are left
+// (saved with the world), so leaving and coming back never undoes your kills. Guardians never despawn, stay on their
+// floor (strays are put back) and only notice you on their own floor. The last one dying opens the floor's hatch and
+// unlocks its chest; the boss dying clears the whole dungeon.
+const DNEAR = [], DLIVE = new Int32Array(8);
+// is (x, y, z) inside level k of dungeon d (k = floors.length is the roof)? `pad` widens the box
+function inDungeonLevel(d, k, x, y, z, pad) {
+  const ax = Math.abs(x - d.x - 0.5), az = Math.abs(z - d.z - 0.5);
+  if (k < d.floors.length) { const f = d.floors[k]; return ax < 5.6 + pad && az < 5.6 + pad && y >= f.y0 - 0.5 - pad && y < f.y1 + 1 + pad; }
+  return ax < 7.6 + pad && az < 7.6 + pad && y >= d.roof.y0 - 0.5 - pad && y < d.roof.y0 + 7 + pad;
+}
+const levelSpawns = (d, k) => k < d.floors.length ? d.floors[k].spawns : [d.roof.boss];
+// does this guardian notice the player? Only on its own level (the ground floor also sees you at the door)
+function guardSees(m, g) {
+  const d = m.guardD, p = g.player;
+  if (!d || inDungeonLevel(d, m.guard.k, p.x, p.y, p.z, 0.5)) return true;
+  return m.guard.k === 0 && Math.abs(p.x - d.x - 0.5) < 11 && Math.abs(p.z - d.z - 0.5) < 11 && Math.abs(p.y - d.y - 1) < 3;
+}
+// a guardian died: count it off; the last one on a floor opens the way up, the boss clears the dungeon
+function dungeonGuardDown(g, m) {
+  const d = m.guardD; if (!d) return;
+  const w = g.world, st = w.dState(d), k = m.guard.k;
+  if (st.cleared) return;
+  if (k < d.floors.length) {
+    if (st.left[k] > 0) st.left[k]--;
+    if (st.left[k] === 0) {
+      g.openHatches(d, d.floors[k], true);
+      g.toast(d.floors[k].def.name + ' cleared. Its chest is unlocked' + (k < d.floors.length - 1 ? ' and the way up is open' : ' and the roof is open'));
+      sfx('levelup');
+    }
+  } else {
+    st.boss = 0; st.cleared = true;
+    for (const f of d.floors) g.openHatches(d, f, true);
+    g.toast(d.def.name + ' cleared! The treasure chest is unlocked');
+    sfx('levelup');
+  }
+}
+
+Object.assign(Game.prototype, {
+  dungeonTick(dt) {
+    if (this.shakeT > 0) this.shakeT -= dt;
+    if (this.bossBarT > 0 && (this.bossBarT -= dt) <= 0) this.bossBar = null;
+    if (this.bossBar && (this.bossBar.dead || (this.bossBar.dying && this.bossBarT > 0.6))) this.bossBarT = 0.6;   // fades shortly after it falls
+    this.bossBarTick(); this.dungeonBanner(dt);
+    if ((this.dT = (this.dT || 0) - dt) > 0) return;
+    this.dT = 0.5;
+    const w = this.world, p = this.player;
+    for (const d of w.dungeonsIn(p.x - 64, p.z - 64, p.x + 64, p.z + 64, DNEAR)) {
+      const st = w.dState(d), cx = d.x + 0.5, cz = d.z + 0.5, dist = Math.hypot(p.x - cx, p.z - cz);
+      if (!st.visited && Math.abs(p.x - cx) < 6 && Math.abs(p.z - cz) < 6 && p.y > d.y && p.y < d.y + 26) { st.visited = true; this.dungeonVisited(d); }
+      for (const f of d.floors) if (st.cleared || st.left[f.k] === 0) this.openHatches(d, f, false);
+      if (st.cleared) continue;
+      // count the guardians about now; put strays back on their floor
+      DLIVE.fill(0);
+      for (const m of this.mobs) {
+        if (m.guardD !== d || m.dead || m.dying) continue;
+        if (dist > 128) { m.dead = true; continue; }   // you left: they wait in the counts until you come back
+        const k = m.guard.k; DLIVE[k]++;
+        if (inDungeonLevel(d, k, m.x, m.y, m.z, k === 0 ? 4 : 1.2)) { m.strayT = 0; continue; }
+        if ((m.strayT = (m.strayT || 0) + 0.5) > 1) {
+          const s = levelSpawns(d, k), sp = s[Math.random() * s.length | 0];
+          m.x = sp[0]; m.y = sp[1]; m.z = sp[2]; m.vx = m.vy = m.vz = 0; m.strayT = 0;
+        }
+      }
+      if (dist > 24 || !w.loaded(d.x - 7, d.z - 7) || !w.loaded(d.x + 7, d.z - 7) || !w.loaded(d.x - 7, d.z + 7) || !w.loaded(d.x + 7, d.z + 7)) continue;
+      for (const f of d.floors) if (st.left[f.k] > DLIVE[f.k]) this.spawnGuards(d, f.k, st.left[f.k]);
+      if (st.boss && !DLIVE[d.floors.length] && MOBS[d.def.boss] && MODELS[d.def.boss]) {
+        const b = d.roof.boss;
+        this.mobs.push(new Mob(d.def.boss, b[0], b[1], b[2], { guard: { id: d.id, k: d.floors.length }, guardD: d, boss: true, provoked: true, yaw: Math.PI }));
+      }
+    }
+  },
+  // bring floor k back up to `left` guardians; the toughest of the floor's list are the last to fall
+  spawnGuards(d, k, left) {
+    const list = [];
+    for (const [t, c] of d.floors[k].def.guards) for (let i = 0; i < c; i++) list.push(MOBS[t] ? t : 'zombie');
+    const want = list.slice(list.length - left);
+    for (const m of this.mobs) if (m.guardD === d && m.guard.k === k && !m.dead && !m.dying) { const i = want.indexOf(m.type); if (i >= 0) want.splice(i, 1); }
+    const sp = d.floors[k].spawns;
+    want.forEach((t, i) => {
+      const s = sp[i % sp.length];
+      this.mobs.push(new Mob(t, s[0] + (Math.random() - 0.5) * 0.3, s[1], s[2] + (Math.random() - 0.5) * 0.3, { guard: { id: d.id, k }, guardD: d, provoked: true }));
+    });
+  },
+  // a cleared floor's Warded Hatch crumbles away (a normal world edit, so it stays open)
+  openHatches(d, f, fx) {
+    const w = this.world, H = B.warded_hatch;
+    let any = false;
+    for (const h of f.hatch) {
+      if (!w.loaded(h[0], h[2]) || w.get(h[0], h[1], h[2]) !== H) continue;
+      w.set(h[0], h[1], h[2], 0, 0); any = true;
+      if (fx) for (let i = 0; i < 8; i++) this.particle(h[0] + Math.random(), h[1] + Math.random(), h[2] + Math.random(), FACES_OF[H][0], 0.8);
+    }
+    if (any && fx) sfx('break', 'wood');
+  },
+  // first time inside a dungeon: tracking moves on to the next one
+  dungeonVisited(d) { if (this.trackDungeons) this.trackDungeons(d); },
+});
+
+// ---- 13g_dungeonhud.js
+// ---------- dungeon HUD: the boss bar and the power banner near any dungeon ----------
+// Boss bar: name + health under the compass while a boss is fighting you (bosses set game.bossBar each frame).
+// Power banner: within 20 m of any dungeon, its name, size and recommended power, coloured against your own power
+// (green ready, yellow risky, red far too strong, grey once cleared). Both only touch the page when something changes.
+const DSIZE_NAME = {}; for (const [k, n] of DUNGEON_SIZES) DSIZE_NAME[k] = n;
+const DBANNER_NEAR = [];
+Object.assign(Game.prototype, {
+  bossBarTick() {
+    const ui = this.ui, bar = ui.el('bossbar'), b = this.bossBar, s = this._bb || (this._bb = { on: false, m: null, f: -1, rage: false, fade: false });
+    const on = !!b && !this.titleMode;
+    if (on !== s.on) { s.on = on; bar.classList.toggle('hidden', !on); }
+    if (!on) { s.m = null; return; }
+    if (s.m !== b) { s.m = b; s.f = -1; ui.el('bb-name').textContent = b.T.name; }
+    const f = Math.round(clamp(b.hp / b.maxHp, 0, 1) * 400) / 400;
+    if (f !== s.f) { s.f = f; ui.el('bb-fill').style.transform = 'scaleX(' + f + ')'; ui.el('bb-lag').style.transform = 'scaleX(' + f + ')'; }
+    const rage = !!b.enraged && !b.dying;
+    if (rage !== s.rage) { s.rage = rage; bar.classList.toggle('rage', rage); }
+    const fade = !!b.dying || b.dead;
+    if (fade !== s.fade) { s.fade = fade; bar.classList.toggle('fade', fade); }
+  },
+  // looks for a dungeon within 20 m four times a second
+  dungeonBanner(dt) {
+    const s = this._db || (this._db = { t: 0, d: null, txt: '', tone: '', on: false, fade: true });
+    if ((s.t -= dt) > 0) return;
+    s.t = 0.25;
+    const el = this.ui.el('dbanner'), p = this.player, w = this.world;
+    let best = null, bd = 20;
+    if (!this.titleMode && !this.bossBar) {
+      for (const d of w.dungeonsIn(p.x - 28, p.z - 28, p.x + 28, p.z + 28, DBANNER_NEAR)) {
+        const c = d.core, ex = Math.max(c[0] - p.x, 0, p.x - c[3] - 1), ez = Math.max(c[2] - p.z, 0, p.z - c[5] - 1), dd = Math.hypot(ex, ez);
+        if (dd <= bd) { bd = dd; best = d; }
+      }
+    }
+    if (best) {
+      const st = w.dState(best), rec = best.def.power, mine = p.powerLevel(), done = !!st.cleared;
+      const tone = done ? 'done' : powerTone(rec, mine);
+      const txt = (DSIZE_NAME[best.def.size] || 'Small') + ' dungeon · ' + (done ? '<b>Cleared</b>' : 'Recommended <b>' + rec + '</b> · You <b>' + mine + '</b>');
+      if (best !== s.d) { s.d = best; this.ui.el('db-name').textContent = best.def.name; }
+      if (txt !== s.txt) { s.txt = txt; this.ui.el('db-info').innerHTML = txt; }
+      if (tone !== s.tone) { if (s.tone) el.classList.remove(s.tone); s.tone = tone; el.classList.add(tone); }
+      if (!s.on) { s.on = true; el.classList.remove('hidden'); void el.offsetWidth; }
+      if (s.fade) { s.fade = false; el.classList.remove('fade'); }
+    } else if (s.on && !s.fade) {
+      s.fade = true; s.d = null; el.classList.add('fade');
+      clearTimeout(s.hideT); s.hideT = setTimeout(() => { if (s.fade) { s.on = false; el.classList.add('hidden'); } }, 650);
+    }
+  },
+});
+// ---- compass tracking: "Add to compass" on a dungeon page marks the nearest dungeon of that type you have not visited;
+// once you have been inside it the marker moves on to the next nearest. Saved with the world as game.tracked.
+const DTRACK = [];
+Object.assign(Game.prototype, {
+  nearestUnvisited(type) {
+    const p = this.player, w = this.world, R = 4000;
+    let best = null, bd = 1e18;
+    for (const d of w.dungeonsIn(p.x - R, p.z - R, p.x + R, p.z + R, DTRACK)) {
+      if (d.type !== type) continue;
+      const st = w.dState(d); if (st.visited || st.cleared) continue;
+      const dd = (d.x - p.x) ** 2 + (d.z - p.z) ** 2; if (dd < bd) { bd = dd; best = d; }
+    }
+    return best;
+  },
+  toggleTrack(type) {
+    if (this.tracked && this.tracked.type === type) { this.tracked = null; this.toast('Stopped tracking'); }
+    else {
+      const d = this.nearestUnvisited(type);
+      if (!d) { this.tracked = null; this.toast('No unvisited ' + DUNGEONS[type].name + ' within 4 km'); }
+      else { this.tracked = { type, id: d.id, x: d.x, z: d.z }; this.toast(DUNGEONS[type].name + ' added to your compass'); }
+    }
+    this.trackMark();
+  },
+  trackDungeons(d) {   // you just went inside d: move the marker on
+    if (!this.tracked || this.tracked.id !== d.id) return;
+    const n = this.nearestUnvisited(d.type);
+    this.tracked = n ? { type: d.type, id: n.id, x: n.x, z: n.z } : null;
+    this.toast(n ? 'Compass: next ' + d.def.name + ' marked' : 'No more unvisited ' + d.def.name + ' nearby');
+    this.trackMark();
+  },
+  trackInfo() {
+    const t = this.tracked; if (!t) return '';
+    return 'Tracking the nearest one you have not visited: ' + Math.round(Math.hypot(t.x + 0.5 - this.player.x, t.z + 0.5 - this.player.z)) + ' m away.';
+  },
+  // keep one compass/map marker for the tracked dungeon
+  trackMark() {
+    const ms = this.compassMarks, i = ms.findIndex(m => m.dtrack);
+    if (i >= 0) ms.splice(i, 1);
+    const t = this.tracked;
+    if (t && !this.titleMode) ms.push({ x: t.x + 0.5, z: t.z + 0.5, color: '#efba74', label: DUNGEONS[t.type].name, dtrack: true });
+  },
+});
+
 // ---- 13z_boot.js
 // ---------- start-up (must be the last module: it creates the Game) ----------
 // ---------- boot ----------
 (function boot() { window.__iconStyle = iconStyle;
   try {
-    buildTiles(); buildBuildTiles(); buildFarmTiles(); buildFoodTiles();
+    buildTiles(); buildBuildTiles(); buildFarmTiles(); buildFoodTiles(); buildTowerTiles();
     initMeshTables();
     ICON_GRID = buildIcons();
     document.documentElement.style.setProperty('--icons', `url("${iconSheetURL}")`);
@@ -10513,7 +11881,7 @@ Object.assign(Game.prototype, {
     return;
   }
   const game = new Game();
-  window.__game = game; window.__mob = Mob; window.__mobInteract = mobInteract; window.__B = B; window.__BLOCKS = BLOCKS; window.__blockBoxes = blockBoxes; window.__matchRecipe = matchRecipe; window.__RECIPES = RECIPES; window.__stepMove = stepMove; window.__raycast = raycast;
+  window.__game = game; window.__mob = Mob; window.__mobInteract = mobInteract; window.__B = B; window.__BLOCKS = BLOCKS; window.__blockBoxes = blockBoxes; window.__matchRecipe = matchRecipe; window.__RECIPES = RECIPES; window.__stepMove = stepMove; window.__raycast = raycast; window.__pics = { dungeonPicture, modelPortrait };
   initInput(game);
   setMouseMode(!(navigator.maxTouchPoints > 0 || 'ontouchstart' in window));
   window.addEventListener('resize', () => game.applySettings());
