@@ -5384,7 +5384,7 @@ function boxVisible(planes, x0, y0, z0, x1, y1, z1) {
 }
 
 // ---- per-frame drawing ----
-const R = { vp: null, proj: null, view: null, planes: null, fogCol: [0, 0, 0], fogNear: 60, fogFar: 90, cam: [0, 0, 0], skyCol: [1, 1, 1], amb: 0.05 };
+const R = { vp: null, proj: null, view: null, planes: null, fogCol: [0, 0, 0], fogNear: 60, fogFar: 90, cam: [0, 0, 0], skyCol: [1, 1, 1], fill: [0, 0, 0], amb: 0.05 };
 
 // uniforms every lit program shares: the sky, the light and the shadow map
 function fxCommon(P, env) {
@@ -6223,7 +6223,8 @@ const _light = [0, 0, 0], SKY_POW = Float32Array.from({ length: 16 }, (_, i) => 
 function lightAt(world, x, y, z, out = _light) {
   const packed = cellLight(world, x, y, z);
   const s = SKY_POW[packed >> 4], bl = BLK_POW[packed & 15];
-  out[0] = Math.max(R.skyCol[0] * s, bl, R.amb); out[1] = Math.max(R.skyCol[1] * s, bl * 0.83, R.amb); out[2] = Math.max(R.skyCol[2] * s, bl * 0.62, R.amb);
+  const f = R.fill;   // moonlight on creatures and the held item at night
+  out[0] = Math.max(R.skyCol[0] * s, bl, R.amb) + f[0] * s; out[1] = Math.max(R.skyCol[1] * s, bl * 0.83, R.amb) + f[1] * s; out[2] = Math.max(R.skyCol[2] * s, bl * 0.62, R.amb) + f[2] * s;
   return out;
 }
 // can a creature at (x0,y0,z0) see the point (x1,y1,z1)? solid blocks block the view
@@ -11148,19 +11149,19 @@ Object.assign(Game.prototype, {
     const day = smooth(-0.18, 0.3, sy);
     const glow = clamp(1 - Math.abs(sy) * 3.5, 0, 1);
     const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-    let zen = mix3([0.012, 0.018, 0.055], [0.26, 0.50, 0.95], day);
+    let zen = mix3([0.022, 0.034, 0.10], [0.26, 0.50, 0.95], day);
     zen = mix3(zen, [0.30, 0.30, 0.58], glow * 0.45);
-    let hor = mix3([0.025, 0.04, 0.09], [0.66, 0.80, 0.96], day);
+    let hor = mix3([0.06, 0.082, 0.17], [0.66, 0.80, 0.96], day);
     hor = mix3(hor, [1.0, 0.50, 0.24], glow * 0.62);
-    let sky = mix3([0.11, 0.13, 0.25], [1, 0.98, 0.94], day);
+    let sky = mix3([0.15, 0.185, 0.32], [1, 0.98, 0.94], day);
     sky = mix3(sky, [1, 0.75, 0.55], glow * 0.25);
-    const cloud = mix3(mix3([0.09, 0.10, 0.16], [0.92, 0.94, 0.98], day), [1, 0.66, 0.5], glow * 0.45);
+    const cloud = mix3(mix3([0.15, 0.17, 0.27], [0.92, 0.94, 0.98], day), [1, 0.66, 0.5], glow * 0.45);
     // the light that falls on the land: the sun by day, a faint blue moon by night
     const Lsun = smooth(-0.01, 0.1, sy), hi = smooth(0.04, 0.5, sy), moonK = (1 - Lsun) * smooth(-0.04, 0.2, -sy);
-    const warm = mix3([1.0, 0.50, 0.22], [1.0, 0.93, 0.80], hi), moon = [0.22, 0.30, 0.52];
+    const warm = mix3([1.0, 0.50, 0.22], [1.0, 0.93, 0.80], hi), moon = [0.36, 0.45, 0.66];
     const Lcol = [0, 1, 2].map(i => warm[i] * 0.72 * (1 + 0.9 * (1 - hi)) * Lsun + moon[i] * moonK);
     const Ldir = Lsun > 0.02 ? sun : [-sun[0], -sun[1], -sun[2]];
-    let grade = mix3([0.82, 0.92, 1.12], [1, 1, 1], day);
+    let grade = mix3([0.92, 0.97, 1.07], [1, 1, 1], day);
     grade = mix3(grade, [1.06, 0.97, 0.86], glow * 0.8 * smooth(-0.1, 0.05, sy));
     this.daylight = day;
     // weather: rain greys and darkens the sky and dims the sun; a lightning flash lights everything for a moment
@@ -11174,8 +11175,8 @@ Object.assign(Game.prototype, {
     }
     if (fl > 0) for (let i = 0; i < 3; i++) { Lcol[i] += fl * 1.4; sky[i] += fl * 0.9; zen[i] += fl * 0.5; hor[i] += fl * 0.5; }
     const cloudW = wet > 0 ? mix3(cloud, [cloud[0] * 0.55, cloud[1] * 0.56, cloud[2] * 0.6], wet) : cloud;
-    return { sun, zen, hor, sky, cloud: cloudW, night: 1 - day, glow, time: performance.now() / 1000, Ldir, Lcol, ang: a, shadow: sy > -0.005,
-      cover, grade, warm, wet };
+    return { sun, zen, hor, sky, cloud: cloudW, night: 1 - day, glow, time: performance.now() / 1000, Ldir, Lcol, ang: a, shadow: Lsun > 0.02 || moonK > 0.35,
+      cover, grade, warm, wet, fill: [0, 1, 2].map(i => moon[i] * moonK * 0.42) };
   },
   // ---- render ----
   render() {
@@ -11207,7 +11208,7 @@ Object.assign(Game.prototype, {
     const env = this.env();
     const eyeB = this.world.get(Math.floor(cx), Math.floor(cy), Math.floor(cz));
     env.underwater = BLOCKS[eyeB].fluid === 1; const inLava = BLOCKS[eyeB].fluid === 2;
-    R.skyCol = env.sky; R.amb = 0.025 + s.bright / 100 * 0.1;
+    R.skyCol = env.sky; R.fill = env.fill; R.amb = 0.025 + s.bright / 100 * 0.1 + env.night * 0.018;
     R.fogCol = env.underwater ? [0.06 + 0.1 * env.sky[0], 0.18 * env.sky[1] + 0.04, 0.42 * env.sky[2] + 0.08] : inLava ? [0.9, 0.3, 0.05] : env.hor;
     R.fogNear = env.underwater ? 0 : inLava ? 0 : far * 0.62; R.fogFar = env.underwater ? 18 : inLava ? 2 : far;
     if (inLava) env.underwater = true;
@@ -11307,7 +11308,7 @@ Object.assign(Game.prototype, {
       sunUV = [(V[0] * sx + V[4] * sy2 + V[8] * sz) / cw * 0.5 + 0.5, (V[1] * sx + V[5] * sy2 + V[9] * sz) / cw * 0.5 + 0.5];
       godAmt = (1 - smooth(0.55, 1.5, Math.hypot(sunUV[0] - 0.5, sunUV[1] - 0.5))) * smooth(-0.02, 0.18, sy2) * 0.6;
     }
-    fxEnd({ godAmt, sunUV, godCol: env.warm, exposure: 1.0 + env.night * 0.22, bloom: 0.5, vig: 0.08, grade: env.grade,
+    fxEnd({ godAmt, sunUV, godCol: env.warm, exposure: 1.0 + env.night * 0.34, bloom: 0.5, vig: 0.08, grade: env.grade,
       under: wUnder, underCol: [0.6, 0.82, 1.0], time: env.time });
   },
   fxLevel() { const f = this.settings.fx; return f === undefined ? 2 : f; },
