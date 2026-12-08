@@ -1407,7 +1407,14 @@ defBlock(230, 'warded_hatch', 'Warded Hatch', Object.assign({ tex: { top: 'warde
 defBlock(231, 'brazier', 'Brazier', { tex: { top: 'brazier_top', bottom: 'brazier_bottom', side: 'brazier_side' }, hard: 2, tool: 'pick', tier: 1, light: 14, glow: true });
 defBlock(232, 'cobweb', 'Cobweb', Object.assign({}, PLANT, { snd: 'wool', hard: 0.8, tex: 'cobweb', hangs: true, drop: (r) => r < 0.6 ? [[269, 1]] : null }));
 defBlock(233, 'tower_brick_stairs', 'Tower Brick Stairs', shapedLike(226, Object.assign({ geo: 'stairs' }, SEALED)));
-NBLOCKS = 234;
+// the Sunken Sun Temple's blocks (234-239)
+defBlock(234, 'sun_brick', 'Sun Bricks', Object.assign({ hard: 1.5, tool: 'pick', tier: 1 }, SEALED));
+defBlock(235, 'sun_brick_carved', 'Carved Sun Brick', Object.assign({ hard: 1.5, tool: 'pick', tier: 1 }, SEALED));
+defBlock(236, 'sun_brick_cracked', 'Cracked Sun Bricks', Object.assign({ hard: 1.2, tool: 'pick', tier: 1 }, SEALED));
+defBlock(237, 'sun_brick_stairs', 'Sun Brick Stairs', shapedLike(234, Object.assign({ geo: 'stairs' }, SEALED)));
+defBlock(238, 'sun_gate', 'Sun Gate', Object.assign({ hard: 3, tool: 'pick', tier: 1, light: 5, drop: 0 }, SEALED));
+defBlock(239, 'sun_lamp', 'Sun Lamp', Object.assign({ hard: 1.5, tool: 'pick', tier: 1, light: 15, glow: true }, SEALED));
+NBLOCKS = 240;
 
 // loot: [item, min, max, chance]; `ench` rows add an enchanted tool
 const LOOT = {
@@ -1416,6 +1423,14 @@ const LOOT = {
   tower_f3: [[258, 3, 5, 1], [259, 1, 3, 0.8], [257, 3, 8, 0.6], [312, 2, 4, 0.5], [300, 1, 1, 0.12], [301, 1, 1, 0.08], [302, 1, 1, 0.1], [303, 1, 1, 0.12]],
   tower_roof: [[258, 4, 8, 1], [259, 2, 5, 1], [319, 6, 14, 0.7], [312, 2, 5, 0.7], [266, 2, 4, 0.5], [260, 1, 2, 0.12],
     { ench: [293, 290], chance: 0.3, pool: [['sharpness', 1, 3], ['efficiency', 1, 3], ['unbreaking', 1, 2]] }],
+  // the Sunken Sun Temple: plain loot only (ores, food, tools, armour), nothing from the mod's own item set
+  temple_f1: [[266, 1, 3, 0.8], [257, 2, 6, 0.8], [269, 1, 4, 0.6], [319, 3, 8, 0.6], [264, 2, 5, 0.5], [258, 1, 2, 0.6]],
+  temple_f2: [[258, 2, 5, 1], [259, 1, 2, 0.7], [319, 4, 10, 0.6], [266, 2, 4, 0.5], [285, 1, 1, 0.25], [288, 1, 1, 0.2], [290, 1, 1, 0.15]],
+  temple_f3: [[258, 3, 6, 1], [259, 2, 4, 0.8], [257, 3, 8, 0.6], [312, 2, 4, 0.5], [300, 1, 1, 0.12], [301, 1, 1, 0.08], [302, 1, 1, 0.1], [303, 1, 1, 0.12]],
+  temple_vault: [[258, 4, 8, 1], [259, 2, 5, 1], [319, 6, 14, 0.7], [312, 2, 5, 0.7], [266, 2, 4, 0.5], [260, 1, 2, 0.12],
+    { ench: [293, 290], chance: 0.3, pool: [['sharpness', 1, 3], ['efficiency', 1, 3], ['unbreaking', 1, 2]] }],
+  // the Dune Warden: ores and odds and ends, a small chance of a diamond
+  warden: [[258, 3, 6, 1], [259, 2, 4, 1], [257, 4, 9, 1], [321, 1, 3, 0.5], [267, 1, 4, 0.6], [269, 1, 3, 0.5], [317, 2, 5, 0.7], [260, 1, 1, 0.08]],
   // the Rotten Colossus: ores and odds and ends, nothing too good, a small chance of a diamond
   colossus: [[258, 2, 5, 1], [259, 1, 3, 1], [257, 4, 8, 1], [321, 1, 3, 0.5], [267, 1, 4, 0.6], [269, 1, 3, 0.5], [317, 2, 6, 0.8], [260, 1, 1, 0.08]],
 };
@@ -1447,6 +1462,16 @@ const DUNGEONS = {
       { name: 'Third floor', guards: [['skeleton', 2], ['spider', 2], ['zombie_brute', 1]], loot: 'tower_f3' },
     ],
     boss: 'colossus', roofLoot: 'tower_roof',
+  },
+  temple: {
+    type: 'temple', name: 'Sunken Sun Temple', size: 'small', power: 35,
+    blurb: 'A stepped golden pyramid half buried in the dunes. Its halls run down into the sand, each one sealed behind a sun gate, and a warden waits in the vault at the bottom.',
+    floors: [
+      { name: 'Hall of Sand', guards: [['husk', 3]], loot: 'temple_f1' },
+      { name: 'The Crypt', guards: [['husk', 2], ['skeleton', 2]], loot: 'temple_f2' },
+      { name: 'Hall of Spiders', guards: [['skeleton', 2], ['spider', 2], ['sand_brute', 1]], loot: 'temple_f3' },
+    ],
+    boss: 'dune_warden', roofLoot: 'temple_vault', arenaName: 'The Vault', bossMove: 'Sand burst',
   },
 };
 
@@ -1523,7 +1548,7 @@ gTopic('small').entries.push({ id: 'tower', name: 'Ruined Watchtower', icon: 'to
   text: ['A crumbling stone watchtower standing alone on the open Plains (in older worlds, in Meadows). Within 20 m a banner shows its recommended power next to yours.',
     'Each floor is guarded, and the stair up is sealed by a Warded Hatch until every guardian on that floor is dead. Clearing a floor also unlocks its chest.',
     'The Rotten Colossus waits on the roof. Beat it to unlock the treasure chest. The whole tower then turns to normal stone you can mine and build in. Until then its stonework cannot be broken and you may only place 3 emergency blocks (torches are unlimited).'],
-  facts: [['Size', 'Small'], ['Levels', '3 floors + rooftop boss'], ['Found in', 'Plains (Meadows in older worlds)'], ['Guardians', '15 over 3 floors'], ['Boss', 'The Rotten Colossus']] });
+  facts: [['Size', 'Small'], ['Levels', '3 floors + rooftop boss'], ['Found in', 'Plains (Meadows in older worlds)'], ['Guardians', '12 over 3 floors'], ['Boss', 'The Rotten Colossus']] });
 gTopic('bosses').entries.push({ id: 'colossus', name: 'The Rotten Colossus', icon: 'colossus', pic: 'colossus', mob: 'colossus', lootTitle: 'What it drops',
   text: ['A hulking mass of rotten flesh and bone, the keeper of the Ruined Watchtower. It walks you down and swings its huge fists.',
     'If you keep your distance (or every 9 to 12 seconds anyway) it crouches, groans and leaps onto the spot where you stood. The landing shakes the ground out to 4.5 blocks, hurting less further out, and throws you back.',
@@ -1533,10 +1558,69 @@ gTopic('bosses').entries.push({ id: 'colossus', name: 'The Rotten Colossus', ico
 gTopic('monsters').entries.push({ id: 'zombie_brute', name: 'Tower Brute', icon: 'brute', pic: 'zombie_brute', mob: 'zombie_brute', lootTitle: 'What it drops',
   text: ['A big zombie in scavenged iron plate that guards the third floor of the Ruined Watchtower. It hits harder than a zombie, barely moves when hit and does not burn in daylight.'],
   facts: [['Health', '30 (15 hearts)'], ['Damage', '5 on Normal'], ['Found', 'Ruined Watchtower, third floor'], ['Burns in sunlight', 'No']] });
-gTopic('biomes').entries.push({ id: 'plains', name: 'Plains', icon: 'plains',
-  text: ['Wide, nearly flat grassland with drifts of wildflowers, the odd lone oak and a few bushes. Horses roam here, along with plenty of cows, sheep and rabbits.',
+// ---- the Sunken Sun Temple, its boss and the Sand Brute ----
+gTopic('small').entries.push({ id: 'temple', name: 'Sunken Sun Temple', icon: 'sun_brick_carved', dungeon: 'temple', pic: 'temple', power: DUNGEONS.temple.power,
+  text: ['A stepped golden pyramid standing half buried in the dunes, with a carved sun on every face and braziers burning on each ledge. Within 20 m a banner shows its recommended power next to yours.',
+    'The door in the south face leads into the Hall of Sand. The way down to each deeper hall is covered by a Sun Gate that stays shut until every guardian on that level is dead. Clearing a hall also unlocks its chest.',
+    'At the bottom is the Vault, where the Dune Warden waits. Beat it to unlock the treasure chest. The whole temple then turns to normal stone you can mine and build in. Until then its stonework cannot be broken and you may only place 3 emergency blocks (torches are unlimited).',
+    'You cannot climb back out of the Vault while the Warden lives: you are sent back into the arena.'],
+  facts: [['Size', 'Small'], ['Levels', '3 halls + the Vault'], ['Found in', 'Dunes'], ['Guardians', '12 over 3 halls'], ['Boss', 'The Dune Warden']] });
+gTopic('bosses').entries.push({ id: 'dune_warden', name: 'The Dune Warden', icon: 'sun_lamp', pic: 'dune_warden', mob: 'dune_warden', lootTitle: 'What it drops',
+  text: ['A tall bandaged king of the dunes in sun-gold plate, a mask with burning eyes and a curved blade in each fist. It is the keeper of the Sunken Sun Temple.',
+    'It closes in and cuts you twice in quick succession. If you keep your distance (or every 8 to 11 seconds anyway) it raises its blades and stamps: sand erupts in a ring around it, hurting less the further out you are, and throws you up.',
+    'Tip: when it raises its blades, back off past 5 blocks or run sideways. After the stamp it needs a moment to recover, so that is the time to strike. Below half health it is enraged, faster and with flaring eyes, and it calls two husks up out of the sand.'],
+  facts: [['Health', '200 (100 hearts)'], ['Cross slash', 'two quick cuts, 6 damage each on Normal'], ['Sand burst', 'up to 8 damage within 5 blocks'], ['Recovers after the stamp', 'about 0.75 seconds'],
+    ['Enraged', 'below half health, calls 2 husks'], ['Lives', 'The Vault of the Sunken Sun Temple'], ['Experience', '120'], ['Keeper boss', 'no trophy']] });
+gTopic('monsters').entries.push({ id: 'sand_brute', name: 'Sand Brute', icon: 'brute', pic: 'sand_brute', mob: 'sand_brute', lootTitle: 'What it drops',
+  text: ['A big husk in scavenged gold plate that guards the last hall of the Sunken Sun Temple. It hits harder than a husk, barely moves when hit and does not burn in daylight.'],
+  facts: [['Health', '34 (17 hearts)'], ['Damage', '5 on Normal'], ['Found', 'Sunken Sun Temple, Hall of Spiders'], ['Burns in sunlight', 'No']] });
+
+// ---- every biome ----
+const gBiome = (id, name, icon, text, facts) => gTopic('biomes').entries.push({ id, name, icon, text, facts });
+gBiome('ocean', 'Ocean', 'fish',
+  ['Deep water covering about a quarter of the world. The floor is sand in the shallows and gravel and clay in the deeps, and the surface freezes to ice in the coldest places.',
+    'Squid and fish swim here by day and night. There are no trees, plants or land animals.'],
+  [['Ground', 'Sand, then gravel and clay'], ['Plants', 'None'], ['Creatures', 'Squid, cod, salmon'], ['Weather', 'Rain; the surface freezes where it is very cold'], ['Worlds', 'All']]);
+gBiome('beach', 'Beach', 'sand',
+  ['A thin strip of sand where land meets sea. Sugar cane grows on the shore where the sand touches water.',
+    'Nothing else lives here and nothing is built here.'],
+  [['Ground', 'Sand over sand'], ['Plants', 'Sugar cane at the water line'], ['Creatures', 'None by day; monsters can appear at night'], ['Weather', 'Rain'], ['Worlds', 'All']]);
+gBiome('meadow', 'Meadow', 'grass',
+  ['Rolling green hills with tall grass, scattered flowers and the occasional lone oak. A good place to start: animals are easy to find.',
+    'Horses roam the meadows along with sheep, pigs, chickens, cows and rabbits. Pumpkins and melons grow wild in newer worlds.'],
+  [['Ground', 'Grass over dirt'], ['Plants', 'Tall grass, red, yellow and blue flowers, sparse oaks'], ['Creatures', 'Sheep, pigs, chickens, cows, rabbits, horses'], ['Weather', 'Rain'], ['Structures', 'Ruined Watchtower (old worlds only)'], ['Worlds', 'All']]);
+gBiome('plains', 'Plains', 'plains',
+  ['Wide, nearly flat grassland with drifts of wildflowers, the odd lone oak and a few bushes. Horses roam here, along with plenty of cows, sheep and rabbits.',
     'Ruined Watchtowers stand out on the Plains, easy to spot from far away.'],
-  facts: [['Ground', 'Grass, almost flat'], ['Plants', 'Tall grass, wildflowers, lone oaks, bushes'], ['Creatures', 'Horses, cows, sheep, rabbits'], ['Structures', 'Ruined Watchtower'], ['Worlds', 'New worlds']] });
+  [['Ground', 'Grass, almost flat'], ['Plants', 'Tall grass, wildflowers in drifts, lone oaks, bushes'], ['Creatures', 'Sheep, cows, horses, pigs, chickens, rabbits'], ['Weather', 'Rain'], ['Structures', 'Ruined Watchtower'], ['Worlds', 'New worlds']]);
+gBiome('oakwood', 'Oakwood', 'tree',
+  ['The densest forest in the world, mostly oak with some birch, with only a little tall grass under the canopy. Easy to get lost in.',
+    'Good for wood and for farm animals; monsters hide in the shade at night.'],
+  [['Ground', 'Grass over dirt'], ['Plants', 'Dense oak and birch, tall grass, a few flowers, pumpkins'], ['Creatures', 'Sheep, pigs, chickens, cows, rabbits'], ['Weather', 'Rain'], ['Worlds', 'All']]);
+gBiome('birch', 'Birch Grove', 'tree',
+  ['A warm, bright forest of pale birch trunks mixed with some oak, a little thinner than the Oakwood.',
+    'The same animals live here as in the Oakwood.'],
+  [['Ground', 'Grass over dirt'], ['Plants', 'Birch and oak, tall grass, a few flowers, pumpkins'], ['Creatures', 'Sheep, pigs, chickens, cows, rabbits'], ['Weather', 'Rain'], ['Worlds', 'All']]);
+gBiome('dunes', 'Dunes', 'cactus',
+  ['Hot, dry sand hills with cacti and dry shrubs and not a tree in sight. Under four blocks of sand lies a layer of sandstone. It never rains here.',
+    'No land animals live in the dunes, but husks, the sun-baked zombies that do not burn in daylight, walk the surface at night. The Sunken Sun Temple is buried in the dunes.'],
+  [['Ground', 'Sand, then sandstone'], ['Plants', 'Cactus (it hurts), dry shrubs'], ['Creatures', 'Husks at night; no land animals'], ['Weather', 'Dry: no rain or snow'], ['Structures', 'Sunken Sun Temple'], ['Worlds', 'All']]);
+gBiome('taiga', 'Frost Taiga', 'snow_grass',
+  ['Cold lowland of snowy grass and tall pines. Snow falls here instead of rain, and the water freezes over.',
+    'Wolves roam in packs. Rabbits here wear white coats.'],
+  [['Ground', 'Snowy grass over dirt'], ['Plants', 'Pine trees, some tall grass'], ['Creatures', 'Wolves, sheep, pigs, chickens, cows, white rabbits'], ['Weather', 'Snow'], ['Worlds', 'All']]);
+gBiome('peaks', 'Peaks', 'mountain',
+  ['Towering stone mountains, the highest land in the world. Above a certain height the rock is capped with snow, and there is little growth except patches of grass lower down.',
+    'Snow falls on the peaks. Animals only live on the grassy patches.'],
+  [['Ground', 'Stone, grass patches low down, snow at the top'], ['Plants', 'A few pines and tall grass on the grass patches'], ['Creatures', 'Few: sheep, pigs, chickens, cows, rabbits on the grass'], ['Weather', 'Snow'], ['Worlds', 'All']]);
+gBiome('stony', 'Stony Shore', 'gravel',
+  ['A bare shore of stone and gravel where mountains meet the sea. Very rare.',
+    'Nothing grows here and no animals live here.'],
+  [['Ground', 'Stone and gravel'], ['Plants', 'None'], ['Creatures', 'None'], ['Weather', 'Rain'], ['Worlds', 'Newer worlds']]);
+gBiome('alpine', 'Alpine Grove', 'pine_log',
+  ['Cold slopes of snowy grass and pines high above the sea, below the bare peaks. Snow falls here.',
+    'Wolves hunt here in packs, and rabbits wear white coats.'],
+  [['Ground', 'Snowy grass over dirt'], ['Plants', 'Pine trees, some tall grass'], ['Creatures', 'Wolves, sheep, pigs, chickens, cows, white rabbits'], ['Weather', 'Snow'], ['Worlds', 'Newer worlds']]);
 
 // ---- 02z_final.js
 // ---------- the creative palette: built last, after every block and item exists ----------
@@ -3704,6 +3788,67 @@ Object.assign(GUIDE_ICONS, {
     '................'],
 });
 
+// ---- 03j_suntex.js
+// ---------- dungeon textures: the Sunken Sun Temple (golden sun bricks, carved suns, a sun gate, a sun lamp) ----------
+const SUN_STONE = hx('#c9a35f'), SUN_GROUT = hx('#6e5434'), SUN_GOLD = hx('#f0c75a'), SUN_DARK = hx('#4a3a26');
+// big square slabs (8 px) with a bevel: lit top left, dark bottom right, every slab its own tone
+function sunBrickInto(p) {
+  const tones = []; for (let i = 0; i < 4; i++) tones.push(0.88 + p.r() * 0.2);
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const sx = x & 7, sy = y & 7;
+    if (sx === 7 || sy === 7) { p.set(x, y, mulc(SUN_GROUT, 0.9 + p.r() * 0.2)); continue; }
+    const k = tones[(y >> 3) * 2 + (x >> 3)] * (sy === 0 || sx === 0 ? 1.12 : sy === 6 || sx === 6 ? 0.88 : 1) * (1 + (p.r() - 0.5) * 0.09);
+    p.set(x, y, mulc(SUN_STONE, k));
+  }
+  for (let i = 0; i < 6; i++) { const x = p.r() * 16 | 0, y = p.r() * 16 | 0; if ((x & 7) !== 7 && (y & 7) !== 7) p.set(x, y, mulc(p.get(x, y), 0.8)); }   // pits
+}
+function buildSunTiles() {
+  tile('sun_brick', p => sunBrickInto(p));
+  tile('sun_brick_cracked', p => {
+    sunBrickInto(p);
+    const dark = hx('#3f301d'), lit = hx('#e2c488');
+    for (let c = 0; c < 2; c++) {
+      let x = 3 + (p.r() * 10 | 0);
+      for (let y = c ? 7 : 0; y < (c ? 16 : 10); y++) { p.set(x, y, dark); p.set(x + 1, y, mulc(lit, 0.95)); if (p.r() < 0.45) { x += p.r() < 0.5 ? -1 : 1; p.set(x, y, dark); } }
+    }
+  });
+  // one big slab carved with a sun: a gold disc with a ring and eight rays
+  tile('sun_brick_carved', p => {
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const e = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)), d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5);
+      let c = mulc(SUN_STONE, (e > 6.5 ? 0.78 : e > 5.5 ? 1.12 : 1) * (1 + (p.r() - 0.5) * 0.08));
+      if (e > 7) c = mulc(SUN_GROUT, 0.95);
+      else if (d < 2.6) c = mulc(SUN_GOLD, 1.1 - d * 0.05);
+      else if (d < 3.8) c = mulc(SUN_DARK, 1);
+      else if (d < 4.6) c = mulc(SUN_GOLD, 0.95);
+      else if (d < 6.6 && Math.abs(Math.sin(a * 4)) > 0.88) c = mulc(SUN_GOLD, 0.82);
+      p.set(x, y, c);
+    }
+  });
+  // the sun gate: dark slab in a gold frame with a glowing sun sigil
+  tile('sun_gate', p => {
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const e = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)), d = Math.hypot(x - 7.5, y - 7.5);
+      let c = mulc(SUN_DARK, 0.9 + p.r() * 0.2);
+      if (e > 6.5) c = mulc(SUN_GOLD, e > 7.2 ? 0.7 : 1.0);
+      else if (d < 2.4) c = hx('#ffe6a0');
+      else if (d > 3.4 && d < 4.4) c = hx('#f4b640');
+      else if (d < 7 && Math.abs(Math.sin(Math.atan2(y - 7.5, x - 7.5) * 4)) > 0.93) c = mulc(SUN_GOLD, 0.8);
+      p.set(x, y, c);
+    }
+  });
+  // the sun lamp: warm glass in a gold frame, bright in the middle
+  tile('sun_lamp', p => {
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const e = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)), d = Math.hypot(x - 7.5, y - 7.5);
+      if (e > 6.5) { p.set(x, y, mulc(hx('#a8802e'), e > 7.2 ? 0.75 : 1.05)); continue; }
+      const h = clamp(1 - d / 9 + (p.r() - 0.5) * 0.12, 0, 1);
+      p.set(x, y, mixc(hx('#f09a2a'), hx('#fff1b8'), h));
+      if (x === 7 || x === 8 || y === 7 || y === 8) p.set(x, y, mulc(p.get(x, y), 0.9));   // the cross bars of the lamp
+    }
+  });
+}
+
 // ---- 04_world.js
 // ---------- world: chunks, generation, block access, fluids, ticking ----------
 const CS = 16, CH = 224;
@@ -4624,31 +4769,38 @@ Object.assign(World.prototype, {
     if (d !== undefined) return d;
     const sk = gx + ',' + gz;
     let spot = this.dsaved[sk];
-    if (spot === undefined) { spot = this.towerSpot(gx, gz) || 0; this.dsaved[sk] = spot; }
-    d = spot ? makeTower(this, spot[0], spot[1], spot[2], gx, gz) : null;
+    if (spot === undefined) { spot = this.dungeonSpot('tower', gx, gz) || 0; this.dsaved[sk] = spot; }
+    if (spot) d = makeTower(this, spot[0], spot[1], spot[2], gx, gz);
+    else {   // no tower in this cell: it may hold a Sunken Sun Temple instead (its own saved decision, so old worlds can gain them)
+      const tk = 't:' + sk; let ts = this.dsaved[tk];
+      if (ts === undefined) { ts = this.dungeonSpot('temple', gx, gz) || 0; this.dsaved[tk] = ts; }
+      d = ts ? makeTemple(this, ts[0], ts[1], ts[2], gx, gz) : null;
+    }
     this.dcache.set(key, d);
     return d;
   },
-  // a flat, dry spot in the right biome (Plains in new worlds, Meadow in old ones), tried a few times per cell
-  towerSpot(gx, gz) {
-    const r = mulberry32((Math.imul(gx, 668265263) ^ Math.imul(gz, 374761393) ^ Math.imul(this.seed + 977, 1274126177)) | 0);
-    const want = this.generation >= 5 ? 10 : 2, flat = want === 10 ? 2 : 3, sea = this.sea;
-    for (let t = 0; t < 10; t++) {
+  // a flat, dry spot in the right biome, tried a few times per cell. tower: Plains in new worlds, Meadow in old ones; temple: Dunes
+  dungeonSpot(type, gx, gz) {
+    const tower = type === 'tower';
+    const r = mulberry32((Math.imul(gx, 668265263) ^ Math.imul(gz, 374761393) ^ Math.imul(this.seed + (tower ? 977 : 1913), 1274126177)) | 0);
+    const want = tower ? (this.generation >= 5 ? 10 : 2) : 5, flat = tower ? (want === 10 ? 2 : 3) : 4, sea = this.sea, half = tower ? 7 : 10;
+    const pts = tower ? [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, -10], [0, 10], [-10, 0], [10, 0]] : [[-10, -10], [10, -10], [-10, 10], [10, 10], [0, -12], [0, 12], [-12, 0], [12, 0]];
+    for (let t = 0; t < (tower ? 10 : 16); t++) {
       const x = gx * DCELL + 24 + (r() * (DCELL - 48) | 0), z = gz * DCELL + 24 + (r() * (DCELL - 48) | 0);
       const ci = this.colInfo(x, z);
       if (ci.b !== want || ci.h <= sea + 1) continue;
       let ok = true;
-      for (const [dx, dz] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, -10], [0, 10], [-10, 0], [10, 0]]) {
+      for (const [dx, dz] of pts) {
         const c2 = this.colInfo(x + dx, z + dz);
         if (Math.abs(c2.h - ci.h) > flat || c2.h <= sea + 1) { ok = false; break; }
       }
-      if (ok && !this.towerBlocked(x, z)) return [x, ci.h, z];
+      if (ok && !this.towerBlocked(x, z, half)) return [x, ci.h, z];
     }
     return null;
   },
   // never over the spawn point or the player, and in an old world never over anything the player built or dug
-  towerBlocked(x, z) {
-    const R = 7 + DMARGIN + 2;
+  towerBlocked(x, z, half = 7) {
+    const R = half + DMARGIN + 2;
     if (this.generation < 5) {
       for (let cz = (z - R) >> 4; cz <= (z + R) >> 4; cz++) for (let cx = (x - R) >> 4; cx <= (x + R) >> 4; cx++) if (this.edits.has(ck(cx, cz))) return true;
     }
@@ -4834,7 +4986,8 @@ function stampTower(w, d, c) {
     const k = (y << 8) | (lz << 4) | lx; b[k] = L[i + 3] & 255; m[k] = L[i + 3] >> 8;
   }
   // footings: stone under the foundation down to firm ground, in case the land dips or a cave runs underneath
-  for (let wz = d.z - 7; wz <= d.z + 7; wz++) for (let wx = d.x - 7; wx <= d.x + 7; wx++) {
+  const fr = d.foot === undefined ? 7 : d.foot;
+  if (fr > 0) for (let wz = d.z - fr; wz <= d.z + fr; wz++) for (let wx = d.x - fr; wx <= d.x + fr; wx++) {
     const lx = wx - x0, lz = wz - z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15) continue;
     for (let y = d.y - 5, n = 0; y > 0 && n < 14; y--, n++) {
       const k = (y << 8) | (lz << 4) | lx, cur = b[k];
@@ -4852,6 +5005,99 @@ function stampTower(w, d, c) {
       break;
     }
   }
+}
+
+// ---- 04g_temple.js
+// ---------- the Sunken Sun Temple: a stepped golden pyramid half buried in the dunes, its halls running down into the sand ----------
+// Above ground: three tiers (21, 17 and 13 wide), braziers on every ledge, a doorway in the south face. Inside, three
+// 11x11 halls one under the other (6 apart) and the vault (15x15) below them. A two-wide stair joins each level to the one
+// above, turning a quarter each time (the same stair as the tower, upside down); a Sun Gate covers the hole in the floor above
+// every stair until that level's guardians are dead. Floors are numbered from the top, so floors[0] is the first hall.
+function makeTemple(w, X, Y, Z, gx, gz) {
+  const T = DUNGEONS.temple, S = w.seed;
+  const R = 11, LO = -22, HI = 13, W = 2 * R + 1, H = HI - LO + 1;
+  const grid = new Uint16Array(W * W * H), meta = new Uint8Array(W * W * H);
+  const gi = (dx, dy, dz) => ((dy - LO) * W + (dz + R)) * W + (dx + R);
+  const put = (dx, dy, dz, id, m = 0) => { const i = gi(dx, dy, dz); grid[i] = id + 1; meta[i] = m; };
+  const at = (dx, dy, dz) => grid[gi(dx, dy, dz)] - 1;   // -1 = left as the terrain made it
+  const hs = (dx, dy, dz, k) => hash3(X + dx, Y + dy, Z + dz, S + k);
+  const SB = B.sun_brick, CV = B.sun_brick_carved, CR = B.sun_brick_cracked, ST = B.sun_brick_stairs, GA = B.sun_gate, LP = B.sun_lamp, BZ = B.brazier;
+  const stone = (dx, dy, dz) => hs(dx, dy, dz, 71) < 0.1 ? CR : SB;
+  const BASE = [0, -6, -12], ARENA = -18;
+  // clear the site above ground, then solid sun brick down to the vault's foundations
+  for (let dy = 1; dy <= 13; dy++) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) put(dx, dy, dz, 0);
+  for (let dy = -21; dy <= 0; dy++) for (let dz = -10; dz <= 10; dz++) for (let dx = -10; dx <= 10; dx++) put(dx, dy, dz, stone(dx, dy, dz));
+  // the pyramid: [half width, first row, last row]
+  for (const [h, y0, y1] of [[10, 1, 4], [8, 5, 7], [6, 8, 10]]) for (let dy = y0; dy <= y1; dy++) for (let dz = -h; dz <= h; dz++) for (let dx = -h; dx <= h; dx++) put(dx, dy, dz, stone(dx, dy, dz));
+  // a carved sun at the middle of every face, braziers burning on each ledge and the summit
+  for (const [dx, dy, dz] of [[0, 3, -10], [10, 3, 0], [-10, 3, 0], [0, 6, -8], [8, 6, 0], [-8, 6, 0], [0, 6, 8], [0, 9, -6], [6, 9, 0], [-6, 9, 0], [0, 9, 6]]) put(dx, dy, dz, CV);
+  for (const [e, y] of [[9, 5], [7, 8], [5, 11]]) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(e * sx, y, e * sz, BZ);
+  // the doorway: three wide and three high, a carved lintel, braziers either side
+  for (let dz = 6; dz <= 10; dz++) for (let dx = -1; dx <= 1; dx++) for (let dy = 1; dy <= 3; dy++) put(dx, dy, dz, 0);
+  for (let dx = -1; dx <= 1; dx++) put(dx, 4, 10, CV);
+  put(-3, 1, 11, BZ); put(3, 1, 11, BZ);
+  // the halls and the vault: carved out, a pattern in each floor, braziers and sun lamps for light
+  const hall = (base, half) => {
+    for (let dy = base + 1; dy <= base + 5; dy++) for (let dz = -half; dz <= half; dz++) for (let dx = -half; dx <= half; dx++) put(dx, dy, dz, 0);
+    for (let dz = -half; dz <= half; dz++) for (let dx = -half; dx <= half; dx++) put(dx, base, dz, (dx + dz) & 1 ? SB : stone(dx, base, dz));
+  };
+  for (const b of BASE) hall(b, 5);
+  hall(ARENA, 7);
+  // the stairs: from level k+1 up to the hole in level k's floor (the same plan as the tower's)
+  const floors = [], spawnsAt = [];
+  for (let k = 0; k < 3; k++) {
+    const base = BASE[k], bl = k < 2 ? BASE[k + 1] : ARENA, top = base, P = (lx, lz) => drot(lx, lz, k);
+    const fwd = drot(0, -1, k), hi = ddir(fwd[0], fwd[1]);
+    for (let j = 1; j <= 5; j++) for (const lx of [4, 5]) {
+      const [dx, dz] = P(lx, 5 - j);
+      for (let y = bl + 1; y < bl + j; y++) put(dx, y, dz, stone(dx, y, dz));
+      put(dx, bl + j, dz, ST, hi);
+    }
+    const hatch = [];
+    for (let j = 3; j <= 5; j++) for (const lx of [4, 5]) { const [dx, dz] = P(lx, 5 - j); put(dx, top, dz, GA); hatch.push([X + dx, Y + top, Z + dz]); }
+    for (const lx of [4, 5]) { const [dx, dz] = P(lx, -1); put(dx, top, dz, ST, hi); }   // the last step is set into the floor
+    const [cx, cz] = P(-5, -5), cf = drot(0, 1, k);
+    put(cx, base + 1, cz, B.chest, ddir(cf[0], cf[1]));
+    floors.push({ k, def: T.floors[k], base, y0: Y + base + 1, y1: Y + base + 5, hatch, chest: [X + cx, Y + base + 1, Z + cz], spawns: [] });
+  }
+  // light: a sun lamp in each corner of every ceiling and braziers round every hall, wherever the stairs leave room
+  for (const base of BASE) {
+    for (const [dx, dz] of [[-2, -2], [2, 2], [-2, 2], [2, -2]]) if (at(dx, base + 6, dz) > 0) put(dx, base + 6, dz, LP);
+    for (const [dx, dz] of [[-5, 5], [5, 5], [5, -5], [-5, 0], [5, 0], [0, 5], [0, -5], [-5, -5]]) if (at(dx, base + 1, dz) === 0 && at(dx, base + 2, dz) === 0) put(dx, base + 1, dz, BZ);
+  }
+  // the vault: pillars, a carved sun in the floor, lamps overhead, braziers all round and the treasure on a plinth
+  for (const [dx, dz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) for (let dy = ARENA + 1; dy <= ARENA + 5; dy++) put(dx, dy, dz, hs(dx, dy, dz, 89) < 0.3 ? CR : SB);
+  for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) { const d = Math.hypot(dx, dz); if (d < 1.6 || (d > 3.4 && d < 4.4)) put(dx, ARENA, dz, CV); }
+  for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4], [0, 0], [0, -6], [0, 6]]) put(dx, ARENA + 6, dz, LP);
+  for (const [dx, dz] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 7], [0, -7], [7, 3], [7, -3], [-3, 7], [3, -7]]) if (at(dx, ARENA + 1, dz) === 0) put(dx, ARENA + 1, dz, BZ);
+  put(6, ARENA + 1, 0, stone(6, ARENA + 1, 0)); put(6, ARENA + 2, 0, B.chest, 1);
+  // where each hall's guardians stand
+  const CAND = [[0, 0], [-2, 2], [2, -2], [-1, -3], [1, 3], [-3, 0], [0, -2], [2, 1], [-2, -1], [3, 0], [-1, 1], [1, -1]];
+  for (const f of floors) for (const [lx, lz] of CAND) {
+    const [dx, dz] = drot(lx, lz, f.k), y = f.base + 1;
+    if (at(dx, y, dz) === 0 && at(dx, y + 1, dz) === 0 && at(dx, f.base, dz) > 0) f.spawns.push([X + dx + 0.5, Y + y, Z + dz + 0.5]);
+  }
+  // blown sand against the pyramid's foot
+  const rubble = [];
+  for (let dz = -13; dz <= 13; dz++) for (let dx = -13; dx <= 13; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) < 11 || Math.abs(dx) > 12 || Math.abs(dz) > 12) continue;
+    if (hash2(X + dx, Z + dz, S + 103) < 0.12) rubble.push([X + dx, Z + dz, hash2(X + dx, Z + dz, S + 107) < 0.4 ? CR : SB, 0]);
+  }
+  const list = [];
+  for (let dy = LO; dy <= HI; dy++) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+    const i = gi(dx, dy, dz); if (grid[i]) list.push(X + dx, Y + dy, Z + dz, (grid[i] - 1) | (meta[i] << 8));
+  }
+  // the last stair leaves the vault: climbing it with the boss alive puts you back in the arena
+  const sx = [], sz = [];
+  for (const lx of [4, 5]) for (let lz = -1; lz <= 4; lz++) { const [dx, dz] = drot(lx, lz, 2); sx.push(X + dx); sz.push(Z + dz); }
+  return {
+    id: 'temple@' + X + ',' + Z, type: 'temple', def: T, x: X, y: Y, z: Z, gx, gz,
+    core: [X - 10, Y - 21, Z - 10, X + 10, Y + 11, Z + 10],
+    box: [X - 13, Y - 23, Z - 13, X + 13, Y + 16, Z + 13],
+    floors, roof: { y0: Y + ARENA + 1, y1: Y + ARENA + 5, chest: [X + 6, Y + ARENA + 2, Z], boss: [X + 0.5, Y + ARENA + 1, Z + 0.5] },
+    exit: { r: [Math.min(...sx), Math.min(...sz), Math.max(...sx) + 1, Math.max(...sz) + 1], back: [X + 4.5, Y + ARENA + 1.05, Z + 0.5] },
+    foot: 0, list: Int32Array.from(list), rubble,
+  };
 }
 
 // ---- 05_mesh.js
@@ -8044,61 +8290,73 @@ class Particles {
 }
 
 // ---- 07g_dungeonmobs.js
-// ---------- dungeon creatures: the Tower Brute (an armoured zombie) ----------
-// Plate is laid one voxel proud of the zombie underneath, so the iron reads as real pieces worn over the body.
+// ---------- dungeon creatures: the Tower Brute (an armoured zombie) and the Sand Brute (a husk in gold plate) ----------
+// Plate is laid one voxel proud of the creature underneath, so the metal reads as real pieces worn over the body.
 const IRONP = { m: H('#a7abb1'), l: H('#ccd0d5'), d: H('#7b8086'), dd: H('#555a61'), rivet: H('#e6e8eb'), strap: H('#4d3523'), strapL: H('#6a4a31') };
+const GOLDP = { m: H('#d2a443'), l: H('#f0cd6e'), d: H('#a67c2a'), dd: H('#6e5018'), rivet: H('#fff0b8'), strap: H('#5a3a22'), strapL: H('#7a5230') };
 const bruteOut = (x, y, z, x0, y0, z0, x1, y1, z1) => !inb(x, y, z, x0, y0, z0, x1, y1, z1);
-// shade a plate voxel: lighter on top edges, darker underneath, a dent here and there
-const brutePlate = (x, y, z, top, bot) => pj(y >= top ? IRONP.l : y <= bot ? IRONP.d : vr(x >> 1, y >> 1, z >> 1, 41) < 0.12 ? IRONP.dd : IRONP.m, x, y, z, 0.05);
-function bruteHead(x, y, z) {
-  // nose guard down the middle of the face
-  if (z === -10 && (x === -1 || x === 0) && y >= 5 && y <= 12) return y === 12 ? IRONP.l : brutePlate(x, y, z, 99, 5);
-  // the helmet: a cap with a brim, worn over the zombie's head
-  if (inb(x, y, z, -9, 9, -9, 9, 17, 9) && bruteOut(x, y, z, -8, 0, -8, 8, 16, 8)) {
-    if (z === -9 && y < 11) return null;                    // open face under the brim
-    if (y === 9 || y === 10) return (x + z) % 5 === 0 ? IRONP.rivet : pj(IRONP.dd, x, y, z, 0.04);   // the brim band
-    if (y === 16 && (x === -1 || x === 0)) return IRONP.l;  // a raised ridge over the crown
-    return brutePlate(x, y, z, 15, 11);
-  }
-  if (y === 17 && (x === -1 || x === 0) && z >= -8 && z <= 7) return IRONP.l;
-  return zHead(ZOM)(x, y, z);
+// a brute's four voxel painters, for a creature palette Z and a plate palette PL
+function brutePack(Z, PL) {
+  // shade a plate voxel: lighter on top edges, darker underneath, a dent here and there
+  const plate = (x, y, z, top, bot) => pj(y >= top ? PL.l : y <= bot ? PL.d : vr(x >> 1, y >> 1, z >> 1, 41) < 0.12 ? PL.dd : PL.m, x, y, z, 0.05);
+  const head = (x, y, z) => {
+    // nose guard down the middle of the face
+    if (z === -10 && (x === -1 || x === 0) && y >= 5 && y <= 12) return y === 12 ? PL.l : plate(x, y, z, 99, 5);
+    // the helmet: a cap with a brim, worn over the head
+    if (inb(x, y, z, -9, 9, -9, 9, 17, 9) && bruteOut(x, y, z, -8, 0, -8, 8, 16, 8)) {
+      if (z === -9 && y < 11) return null;                    // open face under the brim
+      if (y === 9 || y === 10) return (x + z) % 5 === 0 ? PL.rivet : pj(PL.dd, x, y, z, 0.04);   // the brim band
+      if (y === 16 && (x === -1 || x === 0)) return PL.l;     // a raised ridge over the crown
+      return plate(x, y, z, 15, 11);
+    }
+    if (y === 17 && (x === -1 || x === 0) && z >= -8 && z <= 7) return PL.l;
+    return zHead(Z)(x, y, z);
+  };
+  const body = (x, y, z) => {
+    if (inb(x, y, z, -9, -15, -5, 9, 1, 5) && bruteOut(x, y, z, -8, -24, -4, 8, 0, 4)) {
+      if (y <= -14) return pj((x & 3) === 0 ? PL.strapL : PL.strap, x, y, z, 0.04);   // belt
+      if (y === 0 && Math.abs(x + 0.5) < 3) return null;                              // neck opening
+      if ((z === -5 || z === 4) && (x === -6 || x === 5) && (y === -2 || y === -10)) return PL.rivet;
+      if (z === -5 && (x === -1 || x === 0) && y < -1) return PL.d;                  // the plate's centre ridge
+      return plate(x, y, z, -1, -12);
+    }
+    return zBody(Z)(x, y, z);
+  };
+  const arm = (x, y, z) => {
+    // a round pauldron over the shoulder
+    if (inb(x, y, z, -5, -8, -5, 5, 2, 5) && bruteOut(x, y, z, -4, -24, -4, 4, 0, 4)) {
+      if (y < -6 && (x === -5 || x === 4 || z === -5 || z === 4) && ((x + z) & 1)) return null;   // scalloped lower edge
+      if (y === 1 && (x <= -4 || x >= 3 || z <= -4 || z >= 3)) return null;
+      return plate(x, y, z, 0, -6);
+    }
+    // a bracer on the forearm
+    if (y >= -20 && y <= -14 && bruteOut(x, y, z, -4, -24, -4, 4, 0, 4) && inb(x, y, z, -5, -24, -5, 5, 0, 5)) return y === -14 || y === -20 ? PL.dd : plate(x, y, z, 99, -99);
+    return zArm(Z)(x, y, z);
+  };
+  const leg = (x, y, z) => {
+    if (z === -5 && x >= -3 && x <= 2 && y >= -16 && y <= -9) return y === -9 || y === -16 ? PL.dd : (x === -3 || x === 2) && y === -12 ? PL.rivet : plate(x, y, z, -10, -15);   // knee guard
+    return zLeg(Z)(x, y, z);
+  };
+  return { head, body, arm, leg };
 }
-function bruteBody(x, y, z) {
-  if (inb(x, y, z, -9, -15, -5, 9, 1, 5) && bruteOut(x, y, z, -8, -24, -4, 8, 0, 4)) {
-    if (y <= -14) return pj((x & 3) === 0 ? IRONP.strapL : IRONP.strap, x, y, z, 0.04);   // leather belt
-    if (y === 0 && Math.abs(x + 0.5) < 3) return null;                                     // neck opening
-    if ((z === -5 || z === 4) && (x === -6 || x === 5) && (y === -2 || y === -10)) return IRONP.rivet;
-    if (z === -5 && (x === -1 || x === 0) && y < -1) return IRONP.d;                     // the plate's centre ridge
-    return brutePlate(x, y, z, -1, -12);
-  }
-  return zBody(ZOM)(x, y, z);
+for (const [key, Z, PL] of [['zombie_brute', ZOM, IRONP], ['sand_brute', HUSK, GOLDP]]) {
+  const F = brutePack(Z, PL);
+  MODELS[key] = () => [
+    vpart(key + '_head', [-9, 0, -10, 9, 18, 9], F.head, [0, 24, 0], 'head'),
+    vpart(key + '_body', [-9, -24, -5, 9, 1, 5], F.body, [0, 24, 0]),
+    vpart(key + '_arm', [-5, -24, -5, 5, 2, 5], F.arm, [-6.5, 24, 0], 'armA'),
+    vpart(key + '_arm', [-5, -24, -5, 5, 2, 5], F.arm, [6.5, 24, 0], 'armB'),
+    vpart(key + '_leg', [-4, -24, -5, 4, 0, 4], F.leg, [-2, 12, 0], 'legA'),
+    vpart(key + '_leg', [-4, -24, -5, 4, 0, 4], F.leg, [2, 12, 0], 'legB'),
+  ];
 }
-function bruteArm(x, y, z) {
-  // a round pauldron over the shoulder
-  if (inb(x, y, z, -5, -8, -5, 5, 2, 5) && bruteOut(x, y, z, -4, -24, -4, 4, 0, 4)) {
-    if (y < -6 && (x === -5 || x === 4 || z === -5 || z === 4) && ((x + z) & 1)) return null;   // scalloped lower edge
-    if (y === 1 && (x <= -4 || x >= 3 || z <= -4 || z >= 3)) return null;
-    return brutePlate(x, y, z, 0, -6);
-  }
-  // an iron bracer on the forearm
-  if (y >= -20 && y <= -14 && bruteOut(x, y, z, -4, -24, -4, 4, 0, 4) && inb(x, y, z, -5, -24, -5, 5, 0, 5)) return y === -14 || y === -20 ? IRONP.dd : brutePlate(x, y, z, 99, -99);
-  return zArm(ZOM)(x, y, z);
-}
-function bruteLeg(x, y, z) {
-  if (z === -5 && x >= -3 && x <= 2 && y >= -16 && y <= -9) return y === -9 || y === -16 ? IRONP.dd : (x === -3 || x === 2) && y === -12 ? IRONP.rivet : brutePlate(x, y, z, -10, -15);   // knee guard
-  return zLeg(ZOM)(x, y, z);
-}
-MODELS.zombie_brute = () => [
-  vpart('brute_head', [-9, 0, -10, 9, 18, 9], bruteHead, [0, 24, 0], 'head'),
-  vpart('brute_body', [-9, -24, -5, 9, 1, 5], bruteBody, [0, 24, 0]),
-  vpart('brute_arm', [-5, -24, -5, 5, 2, 5], bruteArm, [-6.5, 24, 0], 'armA'),
-  vpart('brute_arm', [-5, -24, -5, 5, 2, 5], bruteArm, [6.5, 24, 0], 'armB'),
-  vpart('brute_leg', [-4, -24, -5, 4, 0, 4], bruteLeg, [-2, 12, 0], 'legA'),
-  vpart('brute_leg', [-4, -24, -5, 4, 0, 4], bruteLeg, [2, 12, 0], 'legB'),
-];
 MOBS.zombie_brute = Object.assign({}, MOBS.zombie, {
   name: 'Tower Brute', hp: 30, speed: 2.2, hw: 0.36, h: 2.15, scale: 1.1, dmg: [0, 3, 5, 6], burns: false, kbRes: 0.4,
   drops: r => [[317, 1 + (r() * 3 | 0)], [258, r() < 0.4 ? 1 + (r() * 2 | 0) : 0], [257, r() < 0.5 ? 1 + (r() * 2 | 0) : 0]],
+});
+MOBS.sand_brute = Object.assign({}, MOBS.husk, {
+  name: 'Sand Brute', hp: 34, speed: 2.3, hw: 0.36, h: 2.15, scale: 1.1, dmg: [0, 3, 5, 7], burns: false, kbRes: 0.45,
+  drops: r => [[317, 1 + (r() * 3 | 0)], [258, r() < 0.45 ? 1 + (r() * 2 | 0) : 0], [259, r() < 0.3 ? 1 : 0]],
 });
 
 // ---- 07h_colossus.js
@@ -8406,6 +8664,214 @@ function colossusLand(m, g) {
   }
 }
 Object.assign(MOBS.colossus, { hw: 1.0, h: 3.3, scale: 2, dieTime: 2, kbRes: 0.8, burns: false, xp: 100, anim: colossusAnim, ai: colossusAI });
+
+// ---- 07i_warden.js
+// ---------- The Dune Warden: keeper boss of the Sunken Sun Temple ----------
+// A tall bandaged husk-king in sun-gold plate: a gold mask with burning eyes and a crest, a sun on the breastplate, spiked
+// pauldrons, a torn red cape and a curved blade in each fist. Original model, built from the husk's own voxels.
+const WD = { lin: H('#d9d0b0'), linL: H('#ece5c8'), linD: H('#b5aa88'), linS: H('#8c8164'), gold: H('#d9ab3f'), goldL: H('#f3d472'), goldD: H('#a37a26'), goldDD: H('#6b4e18'),
+  eye: H('#ffb42e'), eyeL: H('#fff0a8'), steel: H('#c4ced6'), steelL: H('#eef3f6'), steelD: H('#8995a0'), steelDD: H('#5f6a74'), cloth: H('#8c2f2a'), clothD: H('#661f1d'), clothL: H('#a8423a'),
+  leather: H('#4a3320'), leatherL: H('#6b4a2e') };
+const wGold = (x, y, z, hi, lo) => pj(y >= hi ? WD.goldL : y <= lo ? WD.goldD : vr(x >> 1, y >> 1, z >> 1, 51) < 0.12 ? WD.goldDD : WD.gold, x, y, z, 0.05);
+const wWrap = (x, y, z, seed) => pj(((x + y * 2 + z) & 7) < 3 ? WD.linD : vr(x >> 1, y >> 1, z >> 1, seed) < 0.15 ? WD.linS : WD.lin, x, y, z, 0.05);   // linen bandages wound in diagonal bands
+function wHead(x, y, z) {
+  const fin = 17 + Math.round((8 - Math.abs(z + 0.5)) * 0.9);   // a tall gold crest over the crown, higher toward the middle
+  if ((x === -1 || x === 0) && z >= -8 && z <= 8 && y >= 16 && y <= fin + 2) return y === fin + 2 ? WD.goldL : wGold(x, y, z, fin, 17);
+  if (inb(x, y, z, -9, 14, -9, 9, 16, 9) && bruteOut(x, y, z, -8, 0, -8, 8, 14, 8)) return (x + z) % 4 === 0 ? WD.goldL : wGold(x, y, z, 99, 14);   // the headband
+  if ((x === -9 || x === 8) && z >= -8 && z <= 2 && y >= 1 && y <= 10) return wGold(x, y, z, 10, 1);                                                   // cheek guards
+  if (z === -10 && (x === -1 || x === 0) && y >= 5 && y <= 11) return y === 11 ? WD.goldL : WD.gold;                                                    // nose ridge
+  if (z === -10 && y >= 10 && y <= 11 && x >= -7 && x <= 6) return y === 11 ? WD.goldL : WD.goldD;                                                      // heavy brow
+  if (z === -9 && y >= 2 && y <= 13 && x >= -8 && x <= 7) {                                                                                             // the mask
+    const eye = y >= 7 && y <= 9 && ((x >= -6 && x <= -3) || (x >= 2 && x <= 5));
+    if (eye) return y === 8 && (x === -4 || x === -3 || x === 2 || x === 3) ? WD.eyeL : WD.eye;
+    if (y >= 3 && y <= 4 && x >= -4 && x <= 3) return WD.goldDD;                                                                                         // a grim slit of a mouth
+    return wGold(x, y, z, 13, 3);
+  }
+  if (z >= 3 && y >= 3 && y <= 13 && ((x + y) & 3) < 2) return wWrap(x, y, z, 52);                                                                        // wrapped at the back of the head
+  return zHead(HUSK)(x, y, z);
+}
+function wBody(x, y, z) {
+  // the breastplate: a shell one voxel proud of the torso, a sun on the front
+  if (inb(x, y, z, -9, -15, -5, 9, 1, 5) && bruteOut(x, y, z, -8, -24, -4, 8, 0, 4)) {
+    if (y === 0 && Math.abs(x + 0.5) < 3) return null;   // neck opening
+    if (z === -5) {
+      const d = Math.hypot(x + 0.5, y + 8);
+      if (d < 2.6) return pj(WD.eyeL, x, y, z, 0.03);
+      if (d < 3.6) return WD.goldDD;
+      if (d < 4.6) return WD.goldL;
+      if (d < 7 && Math.abs(Math.sin(Math.atan2(y + 8, x + 0.5) * 4)) > 0.9) return WD.goldD;
+    }
+    return wGold(x, y, z, -1, -12);
+  }
+  if (y >= -18 && y <= -16 && inb(x, y, z, -9, -24, -5, 9, 1, 5) && bruteOut(x, y, z, -8, -24, -4, 8, 0, 4)) return z === -5 && x >= -2 && x <= 1 ? WD.goldL : pj((x & 3) === 0 ? WD.leatherL : WD.leather, x, y, z, 0.04);   // belt and buckle
+  if (y < -15 && inb(x, y, z, -8, -24, -4, 8, 0, 4)) return wWrap(x, y, z, 53);   // wrapped hips
+  return zBody(HUSK)(x, y, z);
+}
+function wArm(x, y, z) {
+  // a spiked pauldron
+  if (x >= -1 && x <= 0 && z >= -1 && z <= 0 && y >= 3 && y <= 7) return y === 7 ? WD.goldL : WD.gold;
+  if (inb(x, y, z, -6, -9, -6, 6, 3, 6) && bruteOut(x, y, z, -4, -24, -4, 4, 0, 4)) {
+    if (y < -7 && (x === -6 || x === 5 || z === -6 || z === 5) && ((x + z) & 1)) return null;   // scalloped lower edge
+    return wGold(x, y, z, 2, -7);
+  }
+  // the gold cuff over the wrist and the grip
+  if (y <= -19 && y >= -24 && inb(x, y, z, -5, -24, -5, 5, -19, 5) && bruteOut(x, y, z, -3, -25, -3, 3, -18, 3)) return wGold(x, y, z, -19, -23);
+  if (y <= -20 && y >= -24 && inb(x, y, z, -4, -24, -6, 4, -20, 4)) return WD.leather;
+  // the cross guard and the curved blade, pointing forward and curving down at the tip
+  if (z >= -6 && z <= -5 && x >= -3 && x <= 2 && y >= -25 && y <= -20) return WD.goldL;
+  if (z <= -6 && z >= -27 && (x === -1 || x === 0)) {
+    const u = -z - 6, cy = -22.5 + 0.45 * u - 0.03 * u * u, hw = Math.max(1.1, 3.2 - u * 0.1);
+    if (y >= cy - hw && y <= cy + hw) return y >= cy + hw - 1 || y <= cy - hw + 1 ? WD.steelL : (x === 0 ? WD.steel : WD.steelD);
+  }
+  if (y < -10 && inb(x, y, z, -4, -24, -4, 4, 0, 4)) return wWrap(x, y, z, 54);   // bandaged forearm
+  return zArm(HUSK)(x, y, z);
+}
+function wLeg(x, y, z) {
+  if (z <= -5 && z >= -6 && x >= -3 && x <= 2 && y >= -20 && y <= -8) return wGold(x, y, z, -9, -19);   // a greave on the shin
+  if (y <= -21 && inb(x, y, z, -5, -24, -5, 5, -21, 5)) return pj((x & 3) === 0 ? WD.leatherL : WD.leather, x, y, z, 0.04);   // bound sandals
+  if (inb(x, y, z, -4, -24, -4, 4, 0, 4) && y > -21) return wWrap(x, y, z, 55);
+  return zLeg(HUSK)(x, y, z);
+}
+function wCape(x, y, z) {   // a torn red cape with a gold sun, hanging from the shoulders
+  const hem = -30 - Math.floor(vr(x >> 1, 7, 0, 61) * 6);
+  if (y < hem) return null;
+  if (y >= -2) return WD.goldD;
+  const d = Math.hypot(x + 0.5, y + 14);
+  if (d < 2.5) return WD.goldL;
+  if (d > 3.4 && d < 4.2) return WD.gold;
+  if (y <= hem + 1) return pj(WD.clothD, x, y, z, 0.05);
+  return pj(vr(x >> 1, y >> 2, 0, 62) < 0.2 ? WD.clothD : (x & 3) === 0 ? WD.clothL : WD.cloth, x, y, z, 0.05);
+}
+const wArmPose = side => (m, a) => { const ang = side < 0 ? a.aA : a.aB; M4.pRZ(m, side * (a.flare === undefined ? 0.1 : a.flare)); M4.pRX(m, ang === undefined ? 0.25 : ang); };
+MODELS.dune_warden = () => [
+  vpart('dw_head', [-9, 0, -11, 9, 25, 9], wHead, [0, 24, 0], 'head'),
+  vpart('dw_body', [-9, -24, -6, 9, 1, 6], wBody, [0, 24, 0]),
+  vpart('dw_arm', [-7, -36, -28, 7, 8, 7], wArm, [-6.6, 23, 0], 'dw_armA', { pose: wArmPose(-1) }),
+  vpart('dw_arm', [-7, -36, -28, 7, 8, 7], wArm, [6.6, 23, 0], 'dw_armB', { pose: wArmPose(1) }),
+  vpart('dw_leg', [-5, -24, -7, 5, 0, 5], wLeg, [-2.6, 12, 0], 'legA'),
+  vpart('dw_leg', [-5, -24, -7, 5, 0, 5], wLeg, [2.6, 12, 0], 'legB'),
+  vpart('dw_cape', [-9, -36, 0, 9, 0, 2], wCape, [0, 23, 3], 'dw_cape', { pose: (m, a) => M4.pRX(m, -(a.capeA || 0)) }),
+];
+// the boss's state (m.wp: slashA, slashB, stomp, call, enrage) into joint angles
+const WD_P0 = { slashA: 0, slashB: 0, stomp: 0, call: 0, enrage: 0 };
+function wardenAnim(m, a) {
+  const P = m.wp || WD_P0, T = performance.now() / 1000, die = m.dying ? clamp(1 - m.dying / m.T.dieTime, 0, 1) : 0;
+  const sw = Math.sin(a.walk) * a.amt, br = Math.sin(T * 1.6 + m.x) * 0.5 + 0.5;
+  a.aA = 0.3 + sw * 0.5 + P.slashA * 2.3 + P.stomp * 1.5 + P.call * 2.5 - die * 0.6;
+  a.aB = 0.3 - sw * 0.5 + P.slashB * 2.3 + P.stomp * 1.5 + P.call * 2.5 - die * 0.6;
+  a.flare = 0.1 + P.call * 0.85 + P.stomp * 0.25 + br * 0.02;
+  a.capeA = 0.04 * br + a.amt * 0.35 + P.stomp * 0.2 + die * 0.4;
+  a.headPitch = clamp(a.headPitch || 0, -0.3, 0.4) + P.call * -0.35 + die * 0.4;
+}
+// ---- the fight ----
+// Closes in and cuts you with two quick slashes. When you keep your distance (or every 8-11 s anyway) it raises its
+// blades and stamps: after a short wind-up a ring of sand erupts out to 5 blocks, hurting less further out and throwing
+// you up; it needs a moment to recover, the time to strike back. Below half health it is enraged (faster, eyes flaring)
+// and calls two husks up out of the sand, once.
+const WD_DIFF = [0, 0.6, 1, 1.3];
+function wardenAI(m, dt, g, dist) {
+  const w = g.world, p = g.player;
+  if (!m.wp) { m.wp = { slashA: 0, slashB: 0, stomp: 0, call: 0, enrage: 0 }; m.st = 'chase'; m.stT = 0; m.cool = 1; m.burstT = 7 + Math.random() * 3; m.burstCD = 3; m.slashT = 0; m.slashN = 0; }
+  const P = m.wp, canHurt = p.alive && g.difficulty > 0;
+  const engaged = canHurt && (m.guardD ? guardSees(m, g) : dist < 24) && Math.abs(p.y - m.y) < 8;
+  if (engaged || (m.guardD ? guardSees(m, g) && p.alive : dist < 20)) { g.bossBar = m; g.bossBarT = 2; }
+  if (!m.enraged && m.hp < m.maxHp / 2 && m.st !== 'call') { m.enraged = true; m.st = 'call'; m.stT = 1.4; m.slashT = 0; sfx('mob', 'dune_warden'); if (engaged) g.toast(m.T.name + ' is enraged!'); }
+  const rage = m.enraged ? 1 : 0;
+  let mx = 0, mz = 0;
+  const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz) || 1;
+  m.cool -= dt; m.burstCD -= dt;
+  if (m.st === 'call') {   // blades raised, the sand boiling: two husks rise at the end
+    m.stT -= dt; m.faceX = dx; m.faceZ = dz;
+    if ((m.dustT = (m.dustT || 0) - dt) <= 0) { m.dustT = 0.08; for (let i = 0; i < 3; i++) g.particle(m.x + (Math.random() - 0.5) * 5, m.y + 0.1, m.z + (Math.random() - 0.5) * 5, TILE.fx_smoke, 0.9); }
+    if (m.stT <= 0) {
+      m.st = 'chase'; m.cool = 1;
+      for (const s of [-1, 1]) { const hx = m.x + s * 2.6, hz = m.z + 1.2; if (!BLOCKS[w.get(Math.floor(hx), Math.floor(m.y), Math.floor(hz))].solid) g.mobs.push(new Mob('husk', hx, m.y, hz, { provoked: true })); }
+      g.shakeT = Math.max(g.shakeT || 0, 0.5); g.shakeAmp = 0.18; sfx('break', 'stone');
+    }
+  } else if (m.st === 'wind') {   // raised, gathering: the stamp comes at the end
+    m.stT -= dt; m.faceX = dx; m.faceZ = dz;
+    if ((m.dustT = (m.dustT || 0) - dt) <= 0) { m.dustT = 0.1; for (let i = 0; i < 2; i++) g.particle(m.x + (Math.random() - 0.5) * 2.4, m.y + 0.1, m.z + (Math.random() - 0.5) * 2.4, TILE.fx_smoke, 0.8); }
+    if (m.stT <= 0) wardenBurst(m, g);
+  } else if (m.st === 'recover') {   // having stamped, it needs a moment: free hits
+    m.stT -= dt;
+    if (m.stT <= 0) { m.st = 'chase'; m.burstT = (m.enraged ? 6 : 9) + Math.random() * 3; m.burstCD = 3; }
+  } else if (engaged) {
+    m.faceX = dx; m.faceZ = dz; m.burstT -= dt;
+    if (m.slashT > 0) {   // a slash in progress: the blade lands near the end of the swing
+      m.slashT -= dt;
+      if (!m.hit && m.slashT < 0.12) {
+        m.hit = true;
+        if (d < 3.1 + m.hw * 0.5 && p.y - m.y < 3 && p.y - m.y > -1.5) {
+          p.damage(g, m.T.dmg[g.difficulty], m.x, m.z, 'mob_dune_warden');
+          if (g.mode === 0) { p.vx += dx / d * 4; p.vz += dz / d * 4; }
+          sfx('attack');
+        }
+      }
+      if (m.slashT <= 0 && m.slashN === 1) { m.slashN = 2; m.slashT = 0.36; m.hit = false; m.arm = 1; }   // the second cut of the combo
+    } else if (m.onGround && m.burstCD <= 0 && ((d > 6 && d < 18) || m.burstT <= 0)) {
+      m.st = 'wind'; m.stT = 0.85; sfx('mob', 'dune_warden');
+    } else if (d < 2.6 + m.hw * 0.6 && m.cool <= 0) {
+      m.slashT = 0.36; m.slashN = 1; m.hit = false; m.arm = 0; m.cool = m.enraged ? 1.2 : 1.6;
+    } else if (d > 2) { mx = dx / d; mz = dz / d; }
+  } else {
+    m.faceX = m.faceZ = 0; m.slashT = 0;
+    if (dist < 16) { m.faceX = dx; m.faceZ = dz; }
+  }
+  // poses ease toward what it is doing
+  const k = Math.min(1, dt * 10), kf = Math.min(1, dt * 16);
+  const sw = m.slashT > 0 ? Math.sin((1 - m.slashT / 0.36) * Math.PI) : 0;
+  P.slashA += ((m.arm === 0 && m.slashN > 0 ? sw : 0) - P.slashA) * kf; P.slashB += ((m.arm === 1 && m.slashN > 0 ? sw : 0) - P.slashB) * kf;
+  P.stomp += ((m.st === 'wind' ? 1 : m.st === 'recover' && m.stT > 0.4 ? 0.5 : 0) - P.stomp) * k;
+  P.call += ((m.st === 'call' ? 1 : 0) - P.call) * k;
+  P.enrage += (rage - P.enrage) * k;
+  if (m.enraged && (m.eyeT = (m.eyeT || 0) - dt) <= 0) {   // the eyes flare
+    m.eyeT = 0.12;
+    const fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw);
+    g.particle(m.x + fx * 1.0 + (Math.random() - 0.5) * 0.4, m.y + 2.55 + Math.random() * 0.2, m.z + fz * 1.0 + (Math.random() - 0.5) * 0.4, TILE.fx_rot, 0.2);
+  }
+  // turning and moving
+  const fx = m.faceX || mx, fz = m.faceZ || mz;
+  if (fx || fz) {
+    let dy = Math.atan2(-fx, -fz) - m.yaw; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283;
+    m.yaw += dy * Math.min(1, dt * (m.st === 'wind' ? 6 : 5));
+  }
+  const speed = m.T.speed * (1 + rage * 0.3), accel = m.onGround ? 9 : 2;
+  const still = m.st !== 'chase' || m.slashT > 0;
+  m.vx += ((still ? 0 : mx * speed) - m.vx) * Math.min(1, accel * dt);
+  m.vz += ((still ? 0 : mz * speed) - m.vz) * Math.min(1, accel * dt);
+  m.vy -= GRAV * dt;
+  collide(w, m, m.vx * dt, m.vy * dt, m.vz * dt);
+  if (m.onGround || m.hitY) m.vy = 0;
+  if ((m.hitX || m.hitZ) && m.onGround && (mx || mz) && m.st === 'chase') m.vy = 8.6;   // climbs a block
+  const sp = m.onGround ? Math.hypot(m.vx, m.vz) : 0;
+  m.walk += sp * dt * 2.1; m.amt = lerp(m.amt, Math.min(1, sp / 2), Math.min(1, dt * 6));
+  m.headYaw = 0; m.headPitch = engaged ? clamp(Math.atan2(p.y + 1.5 - (m.y + 2.6), d), -0.3, 0.4) : 0;
+  m.chasing = engaged;
+  if (Math.random() < dt * 0.05 && dist < 24) sfx('mob', 'dune_warden');
+  if (m.y < -20) m.dead = true;
+}
+// the stamp: sand erupts in a ring, damage that falls off with distance, a throw, a shake, then it recovers
+function wardenBurst(m, g) {
+  const p = g.player, R = 5, d = Math.hypot(p.x - m.x, p.z - m.z), dy = p.y - m.y;
+  m.st = 'recover'; m.stT = 0.75; m.vx = m.vz = 0;
+  sfx('break', 'stone'); sfx('mobhurt', 'dune_warden');
+  for (let i = 0; i < 44; i++) {
+    const a = i / 44 * 6.283, r = 1.2 + (i % 4) * 1.1;
+    g.particle(m.x + Math.cos(a) * r, m.y + 0.15 + (i % 3) * 0.2, m.z + Math.sin(a) * r, i & 1 ? FACES_OF[B.sand][0] : TILE.fx_smoke, 0.9);
+  }
+  g.shakeT = Math.max(g.shakeT || 0, 0.55 * clamp(1.4 - d / 14, 0.25, 1)); g.shakeAmp = 0.22;
+  if (p.alive && g.difficulty > 0 && d < R && dy > -1.5 && dy < 2.5) {
+    const dmg = Math.max(2, Math.round(8 * (1 - (d / R) * 0.7) * WD_DIFF[g.difficulty]));
+    p.damage(g, dmg, m.x, m.z, 'mob_dune_warden');
+    const nx = (p.x - m.x) / (d || 1), nz = (p.z - m.z) / (d || 1);
+    if (g.mode === 0) { p.vx += nx * 7; p.vz += nz * 7; p.vy = Math.max(p.vy, 7); }
+  }
+}
+MOBS.dune_warden = {
+  name: 'The Dune Warden', hp: 200, speed: 2.9, hw: 0.6, h: 3.1, scale: 1.5, hostile: true, boss: true, dmg: [0, 4, 6, 8], reach: true,
+  dieTime: 2, kbRes: 0.7, burns: false, xp: 120, anim: wardenAnim, ai: wardenAI,
+  drops: r => typeof LOOT !== 'undefined' && LOOT.warden ? rollLoot('warden', r).map(s => [s.id, s.n]) : [[I.iron_ingot, 3 + (r() * 4 | 0)], [I.gem, r() < 0.08 ? 1 : 0]],
+};
 
 // ---- 08_player.js
 // ---------- player: movement, survival stats, mining, placing, inventory ----------
@@ -9193,7 +9659,7 @@ const SETTINGS_DEF = [
 ];
 const DEATH_MSG = { fall: 'You hit the ground too hard.', drown: 'You ran out of air.', fire: 'You went for a swim in lava.', cactus: 'You hugged a cactus.', starve: 'You starved.', void: 'You fell out of the world.', mob: 'A creature got you.',
   mob_zombie: 'A zombie got you.', mob_husk: 'A husk got you.', mob_skeleton: 'A skeleton shot you.', mob_spider: 'A spider got you.', mob_slime: 'A slime squashed you.', mob_wolf: 'A wolf pack got you.',
-  mob_colossus: 'The Rotten Colossus crushed you.' };
+  mob_colossus: 'The Rotten Colossus crushed you.', mob_dune_warden: 'The Dune Warden cut you down.', mob_sand_brute: 'A Sand Brute got you.' };
 
 class UI {
   constructor(g) {
@@ -10388,20 +10854,22 @@ function isoPicture(cells, k) {
 // a dungeon type's picture: its own layout on a round patch of grass with the fallen stones around it
 function dungeonPicture(type) {
   if (GPIC['d_' + type]) return GPIC['d_' + type];
-  if (type !== 'tower') return '';
-  const d = makeTower({ seed: 20261207 }, 0, 0, 0, 0, 0), L = d.list, cells = [], solid = new Set();
+  const temple = type === 'temple';
+  if (type !== 'tower' && !temple) return '';
+  const d = (temple ? makeTemple : makeTower)({ seed: 20261207 }, 0, 0, 0, 0, 0), L = d.list, cells = [], solid = new Set();
   const drawn = id => { const b = BLOCKS[id]; return id > 0 && b && (b.shape === 'cube' || b.geo === 'stairs' || id === B.chest); };
   for (let i = 0; i < L.length; i += 4) {
     const id = L[i + 3] & 255, y = L[i + 1];
     if (y < 0 || !drawn(id)) continue;
     cells.push([L[i], y, L[i + 2], id]); solid.add(L[i] + ',' + L[i + 2] + ',' + y);
   }
-  for (let z = -11; z <= 11; z++) for (let x = -11; x <= 11; x++) {
-    if (x * x + z * z > 11.2 * 11.2 || solid.has(x + ',' + z + ',0')) continue;
-    cells.push([x, 0, z, B.grass], [x, -1, z, B.dirt]);
+  const pr = temple ? 14 : 11, top = temple ? B.sand : B.grass, under = temple ? B.sandstone : B.dirt;
+  for (let z = -pr; z <= pr; z++) for (let x = -pr; x <= pr; x++) {
+    if (x * x + z * z > (pr + 0.2) * (pr + 0.2) || solid.has(x + ',' + z + ',0')) continue;
+    cells.push([x, 0, z, top], [x, -1, z, under]);
   }
-  for (const [x, z, id] of d.rubble) if (x * x + z * z < 11 * 11) cells.push([x, 1, z, id]);
-  return (GPIC['d_' + type] = gCanvasURL(isoPicture(cells, 0.62)));
+  for (const [x, z, id] of d.rubble) if (x * x + z * z < pr * pr) cells.push([x, 1, z, id]);
+  return (GPIC['d_' + type] = gCanvasURL(isoPicture(cells, temple ? 0.5 : 0.62)));
 }
 // a creature's portrait from its voxel model: every visible face posed, lit and painted back to front
 function modelPortrait(key, setup, yaw = 2.7, pitch = 0.18, size = 360) {
@@ -10465,8 +10933,8 @@ Object.assign(UI.prototype, {
       out += `<h4>Floors</h4>` + D.floors.map((f, k) => `<div class="gfloor"><b>${k + 1}</b><div class="gfl"><h5>${gesc(f.name)}</h5><span>${f.guards.map(([t, n]) => gplural(n, MOBS[t] ? MOBS[t].name : t)).join(', ')}</span>
         <div class="gitems">${lootItems(f.loot).filter(id => def(id)).map(gcard).join('')}</div></div></div>`).join('');
       const to = gFindEntry(D.boss), bp = modelPortrait(D.boss, PORTRAIT_SETUP[D.boss]);
-      out += `<div class="gfloor"><b>${gpx('crown')}</b><div class="gfl"><h5>Rooftop</h5>
-        <button class="gbosscard"${to ? ` data-gto="${to}"` : ''}>${bp ? `<img src="${bp}" alt="">` : ''}<span><b>${gesc(MOBS[D.boss].name)}</b><small>Keeper boss · ${MOBS[D.boss].hp} health · Leap smash</small></span></button>
+      out += `<div class="gfloor"><b>${gpx('crown')}</b><div class="gfl"><h5>${gesc(D.arenaName || 'Rooftop')}</h5>
+        <button class="gbosscard"${to ? ` data-gto="${to}"` : ''}>${bp ? `<img src="${bp}" alt="">` : ''}<span><b>${gesc(MOBS[D.boss].name)}</b><small>Keeper boss · ${MOBS[D.boss].hp} health · ${gesc(D.bossMove || 'Leap smash')}</small></span></button>
         <span>Treasure chest:</span><div class="gitems">${lootItems(D.roofLoot).filter(id => def(id)).map(gcard).join('')}</div></div></div>`;
     }
     if (E.mob && MOBS[E.mob]) { const dr = [...gMobDrops(MOBS[E.mob]).keys()].filter(id => def(id)); if (dr.length) out += `<h4>${gesc(E.lootTitle || 'Drops')}</h4><div class="gitems">${dr.map(gcard).join('')}</div>`; }
@@ -10645,7 +11113,8 @@ function sfx(kind, arg) {
       else if (arg === 'cow') vox({ f0: 210, f1: 140, dur: 0.4, gain: 0.2, fm: F_O, vib: [5, 6] });
       else if (arg === 'chicken') { vox({ f0: 1250, f1: 800, dur: 0.1, gain: 0.12, type: 'square', fm: [[2200, 6, 1]] }); vox({ f0: 1400, f1: 900, dur: 0.1, gain: 0.1, type: 'square', fm: [[2400, 6, 1]], at: 0.11 }); }
       else if (arg === 'wolf') { vox({ f0: 900, f1: 480, dur: 0.22, gain: 0.16, type: 'triangle', fm: F_E }); nz(0.1, 1500, 1, 0.08); }
-      else if (arg === 'zombie' || arg === 'husk' || arg === 'zombie_brute') { vox({ f0: 150, f1: 78, dur: 0.38, gain: 0.2, fm: F_U, vib: [9, 8] }); nz(0.2, 500, 1, 0.12, 'lowpass'); }
+      else if (arg === 'dune_warden') { vox({ f0: 120, f1: 68, dur: 0.5, gain: 0.26, fm: [[300, 5, 1], [700, 6, 0.7]], vib: [9, 7] }); nz(0.3, 2400, 2, 0.14, 'bandpass', 0, 900); tn(70, 44, 0.4, 'sine', 0.25, 0.02); }
+      else if (arg === 'zombie' || arg === 'husk' || arg === 'zombie_brute' || arg === 'sand_brute') { vox({ f0: 150, f1: 78, dur: 0.38, gain: 0.2, fm: F_U, vib: [9, 8] }); nz(0.2, 500, 1, 0.12, 'lowpass'); }
       else if (arg === 'skeleton') { for (let i = 0; i < 5; i++) nz(0.05, rnd(2200, 3400), 7, 0.9, 'bandpass', i * 0.045); tn(220, 150, 0.1, 'triangle', 0.1); }
       else if (arg === 'spider') { vox({ f0: 1300, f1: 700, dur: 0.14, gain: 0.1, type: 'square', fm: [[2600, 6, 1]] }); nz(0.14, 4000, 1.5, 0.12, 'bandpass', 0, 2400); }
       else if (arg === 'slime') { nz(0.2, 700, 1.2, 0.3, 'lowpass', 0, 200); tn(280, 110, 0.18, 'sine', 0.14); }
@@ -10663,7 +11132,8 @@ function sfx(kind, arg) {
       else if (arg === 'wolf') { vox({ f0: 120, f1: 95, dur: 0.5, gain: 0.14, fm: F_U, vib: [11, 7] }); nz(0.4, 600, 1, 0.1, 'lowpass', 0.05); }
       else if (arg === 'wolf_t') { vox({ f0: 680, f1: 1100, dur: 0.22, gain: 0.07, type: 'sine', fm: [[1500, 3, 1]] }); vox({ f0: 1100, f1: 780, dur: 0.3, gain: 0.06, type: 'sine', fm: [[1500, 3, 1]], at: 0.22 }); }
       else if (arg === 'zombie' || arg === 'husk') { vox({ f0: 105, f1: 78, dur: 1.1, gain: 0.17, fm: F_U, vib: [6, 7], att: 0.1 }); nz(0.8, 380, 1, 0.07, 'lowpass', 0.05, 160); }
-      else if (arg === 'zombie_brute') { vox({ f0: 85, f1: 60, dur: 1.3, gain: 0.22, fm: [[300, 6, 1], [620, 7, 0.7]], vib: [5, 6], att: 0.12 }); nz(1, 260, 1, 0.1, 'lowpass', 0.05, 110); }
+      else if (arg === 'dune_warden') { vox({ f0: 88, f1: 62, dur: 1.2, gain: 0.26, fm: [[280, 5, 1], [640, 6, 0.7]], vib: [6, 6], att: 0.12 }); nz(1, 1800, 1.5, 0.05, 'bandpass', 0.05, 700); vox({ f0: 132, f1: 80, dur: 0.9, gain: 0.08, fm: F_U, at: 0.25 }); }
+      else if (arg === 'zombie_brute' || arg === 'sand_brute') { vox({ f0: 85, f1: 60, dur: 1.3, gain: 0.22, fm: [[300, 6, 1], [620, 7, 0.7]], vib: [5, 6], att: 0.12 }); nz(1, 260, 1, 0.1, 'lowpass', 0.05, 110); }
       else if (arg === 'skeleton') { for (let i = 0; i < 6; i++) nz(0.04, 2300 + i * 130, 7, 0.65, 'bandpass', i * 0.075 * rnd(0.85, 1.15)); }
       else if (arg === 'spider') { for (let i = 0; i < 5; i++) nz(0.05, rnd(3800, 5200), 4, 0.1, 'bandpass', i * 0.05); }
       else if (arg === 'slime' || arg === 'rabbit' || arg === 'cod' || arg === 'salmon') { /* quiet */ }
@@ -11842,7 +12312,7 @@ function dungeonGuardDown(g, m) {
     if (st.left[k] > 0) st.left[k]--;
     if (st.left[k] === 0) {
       g.openHatches(d, d.floors[k], true);
-      g.toast(d.floors[k].def.name + ' cleared. Its chest is unlocked' + (k < d.floors.length - 1 ? ' and the way up is open' : ' and the roof is open'));
+      g.toast(d.floors[k].def.name + ' cleared. Its chest is unlocked' + (d.type === 'temple' ? (k < d.floors.length - 1 ? ' and the way down is open' : ' and the vault is open') : (k < d.floors.length - 1 ? ' and the way up is open' : ' and the roof is open')));
       sfx('levelup');
     }
   } else {
@@ -11870,7 +12340,7 @@ Object.assign(Game.prototype, {
       if (st.cleared) continue;
       // up on the roof with the boss alive: remember it, so the stairwell can send you back (see roofGuard)
       const last = d.floors[d.floors.length - 1];
-      if (p.alive && this.mode === 0 && st.boss && st.left[last.k] === 0 && p.y >= d.roof.y0 - 4 && inDungeonLevel(d, d.floors.length, p.x, Math.max(p.y, d.roof.y0), p.z, 0)) roofCtx = d; else if (roofCtx === d) roofCtx = null;
+      if (p.alive && this.mode === 0 && st.boss && st.left[last.k] === 0 && (d.exit ? inDungeonLevel(d, d.floors.length, p.x, p.y, p.z, 0.5) : p.y >= d.roof.y0 - 4 && inDungeonLevel(d, d.floors.length, p.x, Math.max(p.y, d.roof.y0), p.z, 0))) roofCtx = d; else if (roofCtx === d) roofCtx = null;
       // count the guardians about now; put strays back on their floor
       DLIVE.fill(0);
       for (const m of this.mobs) {
@@ -11905,6 +12375,16 @@ Object.assign(Game.prototype, {
   roofGuard(d) {
     const p = this.player, now = performance.now(), y0 = d.roof.y0, h = d.floors[d.floors.length - 1].hatch;
     if (!p.alive || this.mode !== 0 || this.world.dState(d).cleared) { roofCtx = null; return; }
+    if (d.exit) {   // the temple's vault: climbing the stair back out with the boss alive puts you back among the pillars
+      const e = d.exit, inR = p.x >= e.r[0] - 0.3 && p.x <= e.r[2] + 0.3 && p.z >= e.r[1] - 0.3 && p.z <= e.r[3] + 0.3;
+      if (!inR && p.y < y0 + 0.9) { roofSeenT = now; return; }
+      if (!inR || p.y < y0 + 1.4 || now - roofSeenT > 2500) return;
+      p.x = e.back[0]; p.y = e.back[1]; p.z = e.back[2]; p.vx = p.vy = p.vz = 0; p.peakY = p.y; roofSeenT = now;
+      for (let i = 0; i < 10; i++) this.particle(p.x + (Math.random() - 0.5), p.y + Math.random() * 1.8, p.z + (Math.random() - 0.5), TILE.fx_smoke, 0.8);
+      sfx('door');
+      if (dungeonNotice(this)) this.toast('You cannot leave until ' + (MOBS[d.def.boss] ? MOBS[d.def.boss].name.replace(/^The /, 'the ') : 'the guardian') + ' is beaten');
+      return;
+    }
     if (p.y >= y0 - 0.2) { roofSeenT = now; return; }
     if (now - roofSeenT > 2500 || p.y < y0 - 5) return;   // climbing up from below is fine: you were not just on the roof
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -11922,11 +12402,12 @@ Object.assign(Game.prototype, {
     const w = this.world, H = B.warded_hatch;
     let any = false;
     for (const h of f.hatch) {
-      if (!w.loaded(h[0], h[2]) || w.get(h[0], h[1], h[2]) !== H) continue;
+      if (!w.loaded(h[0], h[2])) continue;
+      const gb = w.get(h[0], h[1], h[2]); if (gb !== H && gb !== B.sun_gate) continue;
       w.set(h[0], h[1], h[2], 0, 0); any = true;
       if (fx) for (let i = 0; i < 8; i++) this.particle(h[0] + Math.random(), h[1] + Math.random(), h[2] + Math.random(), FACES_OF[H][0], 0.8);
     }
-    if (any && fx) sfx('break', 'wood');
+    if (any && fx) sfx('break', d.type === 'temple' ? 'stone' : 'wood');
   },
   // first time inside a dungeon: tracking moves on to the next one
   dungeonVisited(d) { /* visiting no longer moves the compass: only beating a dungeon does */ },
@@ -12030,7 +12511,7 @@ Object.assign(Game.prototype, {
 // ---------- boot ----------
 (function boot() { window.__iconStyle = iconStyle;
   try {
-    buildTiles(); buildBuildTiles(); buildFarmTiles(); buildFoodTiles(); buildTowerTiles();
+    buildTiles(); buildBuildTiles(); buildFarmTiles(); buildFoodTiles(); buildTowerTiles(); buildSunTiles();
     initMeshTables();
     ICON_GRID = buildIcons();
     document.documentElement.style.setProperty('--icons', `url("${iconSheetURL}")`);
