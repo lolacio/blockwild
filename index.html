@@ -11733,11 +11733,9 @@ Object.assign(Game.prototype, {
         if (m.guardD !== d || m.dead || m.dying) continue;
         if (dist > 128) { m.dead = true; continue; }   // you left: they wait in the counts until you come back
         const k = m.guard.k; DLIVE[k]++;
-        if (inDungeonLevel(d, k, m.x, m.y, m.z, k === 0 ? 4 : 1.2)) { m.strayT = 0; continue; }
-        if ((m.strayT = (m.strayT || 0) + 0.5) > 1) {
-          const s = levelSpawns(d, k), sp = s[Math.random() * s.length | 0];
-          m.x = sp[0]; m.y = sp[1]; m.z = sp[2]; m.vx = m.vy = m.vz = 0; m.strayT = 0;
-        }
+        if (inDungeonLevel(d, k, m.x, m.y, m.z, 0.8)) continue;
+        const s = levelSpawns(d, k), sp = s[Math.random() * s.length | 0];   // outside its level: straight back inside
+        m.x = sp[0]; m.y = sp[1]; m.z = sp[2]; m.vx = m.vy = m.vz = 0;
       }
       if (dist > 24 || !w.loaded(d.x - 7, d.z - 7) || !w.loaded(d.x + 7, d.z - 7) || !w.loaded(d.x - 7, d.z + 7) || !w.loaded(d.x + 7, d.z + 7)) continue;
       for (const f of d.floors) if (st.left[f.k] > DLIVE[f.k]) this.spawnGuards(d, f.k, st.left[f.k]);
